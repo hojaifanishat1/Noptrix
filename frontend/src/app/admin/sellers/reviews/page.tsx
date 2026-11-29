@@ -16,7 +16,12 @@ const EMPTY: PaginationMeta = {
 
 function refName(value: SellerReviewAdmin["productId"] | SellerReviewAdmin["userId"]) {
   if (typeof value === "string") return value;
-  return value?.name || value?.email || value?._id || "—";
+  return (
+    value?.name ||
+    (value as Record<string, unknown> | undefined)?.["email"] as string | undefined ||
+    value?._id ||
+    "—"
+  );
 }
 
 export default function AdminSellerReviewsPage() {

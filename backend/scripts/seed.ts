@@ -218,6 +218,7 @@ const permissions = [
   ["purchases", "read", "purchases.read"],
   ["push_campaigns", "read", "push_campaigns.read"],
   ["questions", "read", "questions.read"],
+  ["questions", "manage", "questions.manage"],
   ["ratings", "read", "ratings.read"],
   ["receipts", "read", "receipts.read"],
   ["recruitment_reports", "read", "recruitment_reports.read"],

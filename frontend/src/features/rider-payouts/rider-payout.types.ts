@@ -35,6 +35,8 @@ export interface RiderPayoutFilters {
   status?: RiderPayoutStatus | "";
   riderId?: string;
   currency?: string;
+  from?: string;
+  to?: string;
 }
 
 export interface RiderPayoutSummaryItem {

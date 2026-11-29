@@ -917,6 +917,13 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly AdminNavigationSection[] = [
         icon: FileBarChart,
         permission: "payment_reports.read",
       },
+      {
+        id: "payout-reports",
+        label: "Payout Reports",
+        href: "/admin/reports/payouts",
+        icon: FileBarChart,
+        permission: "payment_reports.read",
+      },
     ],
   },
 

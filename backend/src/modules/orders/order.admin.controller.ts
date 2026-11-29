@@ -12,6 +12,7 @@ import {
 import { getAdminOrderById, listAdminOrders } from "./order.admin.service";
 
 import { updateOrderStatus } from "./order.service";
+import { createActivityLog } from "../activity-logs/activity-log.service";
 
 const getOrderId = (req: Request): string => {
   const parsed = adminOrderParamsSchema.safeParse(req.params);
@@ -75,6 +76,43 @@ export const updateAdminOrderStatusController = asyncHandler(
       status: parsed.data.status,
       notes: parsed.data.internalNote,
     });
+
+    // Record administrative order status activity.
+    const owner = req.ownerAuth;
+    const admin = req.adminAuth;
+
+    const actorType = owner
+      ? "OWNER"
+      : admin?.role?.trim().toUpperCase() === "EMPLOYEE"
+        ? "EMPLOYEE"
+        : "ADMIN";
+
+    const actorId = owner?.ownerId || admin?.adminId;
+    const actorRole = owner?.role || admin?.role || actorType;
+
+    if (actorId) {
+      try {
+        await createActivityLog({
+          actorId,
+          actorType,
+          actorRole,
+          activityType: "ORDER",
+          action: "ORDER_STATUS_UPDATED",
+          description: `Order ${order.orderNumber} status updated to ${order.status}.`,
+          resource: "order",
+          resourceId: order._id.toString(),
+          method: req.method,
+          path: req.originalUrl,
+          ipAddress: req.ip,
+          metadata: {
+            orderNumber: order.orderNumber,
+            newStatus: order.status,
+          },
+        });
+      } catch (error) {
+        console.error("Failed to create order activity log:", error);
+      }
+    }
 
     res.status(200).json({
       success: true,

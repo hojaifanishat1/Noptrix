@@ -11,7 +11,18 @@ export const riderPayoutQuerySchema = z.object({
   status: z.enum(["PENDING", "APPROVED", "PAID", "CANCELLED"]).optional(),
   riderId: objectId.optional(),
   currency: z.string().trim().toUpperCase().length(3).optional(),
-});
+  from: z.string().datetime({ offset: true }).optional(),
+  to: z.string().datetime({ offset: true }).optional(),
+}).refine(
+  (value) =>
+    !value.from ||
+    !value.to ||
+    new Date(value.from).getTime() <= new Date(value.to).getTime(),
+  {
+    message: "'from' must be earlier than or equal to 'to'.",
+    path: ["from"],
+  },
+);
 
 export const generateRiderPayoutSchema = z.object({
   riderId: objectId.optional(),

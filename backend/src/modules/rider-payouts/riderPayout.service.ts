@@ -130,6 +130,13 @@ export const listRiderPayouts = async (
   if (query.riderId) filter.riderId = objectId(query.riderId, "rider ID");
   if (query.currency) filter.currency = query.currency.trim().toUpperCase();
 
+  if (query.from || query.to) {
+    const createdAt: Record<string, Date> = {};
+    if (query.from) createdAt.$gte = new Date(query.from);
+    if (query.to) createdAt.$lte = new Date(query.to);
+    filter.createdAt = createdAt;
+  }
+
   const [items, total, summary] = await Promise.all([
     RiderPayoutModel.find(filter)
       .populate("riderId")

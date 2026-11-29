@@ -44,6 +44,8 @@ export interface SellerPayoutFilters {
   status?: SellerPayoutStatus | "";
   sellerId?: string;
   currency?: string;
+  from?: string;
+  to?: string;
 }
 
 export interface SellerPayoutListResult {

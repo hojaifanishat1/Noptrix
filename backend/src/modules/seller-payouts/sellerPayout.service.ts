@@ -156,6 +156,13 @@ export const listSellerPayouts = async (
   if (filters.sellerId) query.sellerId = validId(filters.sellerId);
   if (filters.currency) query.currency = filters.currency;
 
+  if (filters.from || filters.to) {
+    const createdAt: Record<string, Date> = {};
+    if (filters.from) createdAt.$gte = new Date(filters.from);
+    if (filters.to) createdAt.$lte = new Date(filters.to);
+    query.createdAt = createdAt;
+  }
+
   const [items, total, summary] = await Promise.all([
     SellerPayoutModel.find(query)
       .populate("sellerId", "sellerCode businessName email")
