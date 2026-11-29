@@ -349,15 +349,32 @@ export default function AdminSidebar({
   |--------------------------------------------------------------------------
   */
 
+  // Only the most specific matching route can be active.
+  // Example: /admin/riders/status must not activate /admin/riders.
+  const activeNavigationHref = useMemo(() => {
+    const matchingItems = sectionsWithoutDashboard
+      .flatMap((section) => section.items)
+      .filter(
+        (item) =>
+          pathname === item.href ||
+          pathname.startsWith(`${item.href}/`),
+      );
+
+    if (matchingItems.length === 0) {
+      return null;
+    }
+
+    return matchingItems.reduce((best, current) =>
+      current.href.length > best.href.length ? current : best,
+    ).href;
+  }, [pathname, sectionsWithoutDashboard]);
+
   const isItemActive = (href: string): boolean => {
     if (href === ADMIN_DASHBOARD_PATH) {
       return pathname === href;
     }
 
-    return (
-      pathname === href ||
-      pathname.startsWith(`${href}/`)
-    );
+    return href === activeNavigationHref;
   };
 
   const isDashboardActive =

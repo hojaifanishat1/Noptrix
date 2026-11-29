@@ -128,19 +128,23 @@ export const findVisibleNavigationItem = (
 ): AdminNavigationItem | null => {
   const visibleSections = filterAdminNavigation(user, sections);
 
-  for (const section of visibleSections) {
-    const item = section.items.find(
+  const matchingItems = visibleSections
+    .flatMap((section) => section.items)
+    .filter(
       (navigationItem) =>
         navigationItem.href === pathname ||
         pathname.startsWith(`${navigationItem.href}/`),
     );
 
-    if (item) {
-      return item;
-    }
+  if (matchingItems.length === 0) {
+    return null;
   }
 
-  return null;
+  // Prefer the deepest matching route so child routes
+  // use their own navigation item and permission.
+  return matchingItems.reduce((best, current) =>
+    current.href.length > best.href.length ? current : best,
+  );
 };
 
 /*

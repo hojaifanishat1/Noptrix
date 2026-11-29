@@ -1,0 +1,358 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import apiClient from "@/services/api/client";
+
+type CampaignStatus =
+  | "DRAFT"
+  | "SCHEDULED"
+  | "READY"
+  | "SENDING"
+  | "SENT"
+  | "PARTIAL"
+  | "FAILED"
+  | "PAUSED"
+  | "ARCHIVED";
+
+type Campaign = {
+  _id: string;
+  name: string;
+  description?: string;
+  subject?: string;
+  message: string;
+  status: CampaignStatus;
+  stats?: {
+    recipients: number;
+    successful: number;
+    failed: number;
+    skipped: number;
+  };
+  createdAt?: string;
+};
+
+const emptyForm = {
+  name: "",
+  subject: "",
+  description: "",
+  message: "",
+};
+
+export default function CampaignsPage() {
+  const [items, setItems] = useState<Campaign[]>([]);
+  const [form, setForm] = useState(emptyForm);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const loadCampaigns = useCallback(async () => {
+    setLoading(true);
+    setError("");
+
+    try {
+      const response = await apiClient.get("/marketing/sms-campaigns", {
+        params: { page: 1, limit: 100, search: search || undefined },
+      });
+
+      setItems(response.data?.data ?? []);
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to load campaigns. Check your access.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [search]);
+
+  useEffect(() => {
+    void loadCampaigns();
+  }, [loadCampaigns]);
+
+  function resetForm() {
+    setForm(emptyForm);
+    setEditingId(null);
+  }
+
+  async function saveCampaign(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    setNotice("");
+
+    try {
+      if (editingId) {
+        await apiClient.patch(`/marketing/sms-campaigns/${editingId}`, form);
+        setNotice("Campaign updated successfully.");
+      } else {
+        await apiClient.post("/marketing/sms-campaigns", form);
+        setNotice("Campaign created successfully.");
+      }
+
+      resetForm();
+      await loadCampaigns();
+    } catch {
+      setError("Unable to save campaign. Check required fields and Owner access.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function editCampaign(item: Campaign) {
+    setEditingId(item._id);
+    setForm({
+      name: item.name,
+      subject: item.subject ?? "",
+      description: item.description ?? "",
+      message: item.message,
+    });
+    setNotice("");
+    setError("");
+  }
+
+  async function changeStatus(id: string, status: CampaignStatus) {
+    setError("");
+    setNotice("");
+
+    try {
+      await apiClient.patch(`/marketing/sms-campaigns/${id}/status`, { status });
+      setNotice("Campaign status updated.");
+      await loadCampaigns();
+    } catch {
+      setError("Unable to update campaign status.");
+    }
+  }
+
+  async function sendCampaign(id: string) {
+    if (!window.confirm("Send this campaign now?")) return;
+
+    setError("");
+    setNotice("");
+
+    try {
+      await apiClient.post(`/marketing/sms-campaigns/${id}/send`);
+      setNotice("Campaign delivery request completed.");
+      await loadCampaigns();
+    } catch {
+      setError("Campaign could not be sent. Check its status and delivery configuration.");
+    }
+  }
+
+  async function deleteCampaign(id: string) {
+    if (!window.confirm("Delete this campaign permanently?")) return;
+
+    setError("");
+    setNotice("");
+
+    try {
+      await apiClient.delete(`/marketing/sms-campaigns/${id}`);
+      setNotice("Campaign deleted.");
+      if (editingId === id) resetForm();
+      await loadCampaigns();
+    } catch {
+      setError("Unable to delete campaign.");
+    }
+  }
+
+  const total = items.length;
+  const ready = items.filter((item) => item.status === "READY").length;
+  const sent = items.filter((item) => item.status === "SENT").length;
+  const drafts = items.filter((item) => item.status === "DRAFT").length;
+
+  return (
+    <main className="space-y-6 p-4 md:p-6">
+      <header>
+        <h1 className="text-2xl font-bold">SMS Campaigns</h1>
+        <p className="mt-1 text-sm text-gray-500">
+          Create, manage and send general marketing campaigns.
+        </p>
+      </header>
+
+      <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {[
+          ["Total Campaigns", total],
+          ["Drafts", drafts],
+          ["Ready", ready],
+          ["Sent", sent],
+        ].map(([label, value]) => (
+          <div key={label} className="rounded-xl border bg-white p-4 shadow-sm">
+            <p className="text-sm text-gray-500">{label}</p>
+            <p className="mt-2 text-2xl font-bold">{value}</p>
+          </div>
+        ))}
+      </section>
+
+      {error && (
+        <div role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-700">
+          {error}
+        </div>
+      )}
+
+      {notice && (
+        <div role="status" className="rounded-lg border border-green-300 bg-green-50 p-3 text-sm text-green-700">
+          {notice}
+        </div>
+      )}
+
+      <section className="rounded-xl border bg-white p-4 shadow-sm">
+        <h2 className="mb-4 text-lg font-semibold">
+          {editingId ? "Edit Campaign" : "Create SMS Campaign"}
+        </h2>
+
+        <form onSubmit={saveCampaign} className="grid gap-4 md:grid-cols-2">
+          <label className="grid gap-1 text-sm">
+            SMS Campaign Name *
+            <input
+              required
+              minLength={2}
+              maxLength={150}
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              className="rounded-lg border p-2"
+              placeholder="Campaign name"
+            />
+          </label>
+
+          <label className="grid gap-1 text-sm">
+            Email Subject
+            <input
+              maxLength={300}
+              value={form.subject}
+              onChange={(e) => setForm({ ...form, subject: e.target.value })}
+              className="rounded-lg border p-2"
+              placeholder="Optional subject"
+            />
+          </label>
+
+          <label className="grid gap-1 text-sm md:col-span-2">
+            Description
+            <input
+              maxLength={2000}
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              className="rounded-lg border p-2"
+              placeholder="Campaign description"
+            />
+          </label>
+
+          <label className="grid gap-1 text-sm md:col-span-2">
+            SMS Message *
+            <textarea
+              required
+              minLength={1}
+              maxLength={10000}
+              rows={5}
+              value={form.message}
+              onChange={(e) => setForm({ ...form, message: e.target.value })}
+              className="rounded-lg border p-3"
+              placeholder="Write your campaign message..."
+            />
+          </label>
+
+          <div className="flex flex-wrap gap-2 md:col-span-2">
+            <button
+              type="submit"
+              disabled={saving}
+              className="rounded-lg bg-black px-5 py-2 text-white disabled:opacity-50"
+            >
+              {saving ? "Saving..." : editingId ? "Update SMS Campaign" : "Create SMS Campaign"}
+            </button>
+
+            {editingId && (
+              <button
+                type="button"
+                onClick={resetForm}
+                className="rounded-lg border px-5 py-2"
+              >
+                Cancel
+              </button>
+            )}
+          </div>
+        </form>
+      </section>
+
+      <section className="rounded-xl border bg-white p-4 shadow-sm">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className="text-lg font-semibold">SMS Campaign List</h2>
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search campaigns..."
+            className="rounded-lg border p-2"
+          />
+        </div>
+
+        {loading ? (
+          <p className="py-8 text-center text-gray-500">Loading campaigns...</p>
+        ) : items.length === 0 ? (
+          <p className="py-8 text-center text-gray-500">No campaigns found.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[850px] text-left text-sm">
+              <thead>
+                <tr className="border-b text-gray-500">
+                  <th className="p-3">Campaign</th>
+                  <th className="p-3">Status</th>
+                  <th className="p-3">Recipients</th>
+                  <th className="p-3">Successful</th>
+                  <th className="p-3">Failed</th>
+                  <th className="p-3">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((item) => (
+                  <tr key={item._id} className="border-b last:border-0">
+                    <td className="p-3">
+                      <p className="font-medium">{item.name}</p>
+                      <p className="text-xs text-gray-500">{item.subject || "No subject"}</p>
+                    </td>
+                    <td className="p-3">{item.status}</td>
+                    <td className="p-3">{item.stats?.recipients ?? 0}</td>
+                    <td className="p-3">{item.stats?.successful ?? 0}</td>
+                    <td className="p-3">{item.stats?.failed ?? 0}</td>
+                    <td className="p-3">
+                      <div className="flex flex-wrap gap-2">
+                        <button onClick={() => editCampaign(item)} className="rounded border px-2 py-1">
+                          Edit
+                        </button>
+
+                        <select
+                          aria-label={`Status for ${item.name}`}
+                          value={item.status}
+                          onChange={(e) => changeStatus(item._id, e.target.value as CampaignStatus)}
+                          className="rounded border px-2 py-1"
+                        >
+                          {["DRAFT", "READY", "PAUSED", "ARCHIVED"].map((status) => (
+                            <option key={status} value={status}>{status}</option>
+                          ))}
+                        </select>
+
+                        <button
+                          onClick={() => sendCampaign(item._id)}
+                          disabled={item.status !== "READY"}
+                          className="rounded bg-blue-600 px-2 py-1 text-white disabled:opacity-40"
+                        >
+                          Send
+                        </button>
+
+                        <button
+                          onClick={() => deleteCampaign(item._id)}
+                          className="rounded border border-red-300 px-2 py-1 text-red-600"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </main>
+  );
+}

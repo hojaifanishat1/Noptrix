@@ -6,6 +6,8 @@ import {
   ownerSecretVerified,
 } from "../../../middlewares/ownerAuth.middleware";
 import { validate } from "../../../middlewares/validation.middleware";
+import { uploadSingleImage } from "../../../middlewares/upload.middleware";
+import { uploadBufferToCloudinary } from "../../../services/cloudinary.service";
 import {
   MarketingBanner,
   BANNER_STATUSES,
@@ -67,6 +69,49 @@ router.get("/public", async (_req, res, next) => {
 });
 
 router.use(ownerAuth, ownerSecretVerified);
+
+router.use(ownerAuth, ownerSecretVerified);
+
+// Upload banner image to Cloudinary.
+router.post("/upload", uploadSingleImage, async (req, res, next) => {
+  try {
+    const file = req.file;
+
+    if (!file?.buffer?.length) {
+      res.status(400).json({
+        success: false,
+        message: "Banner image file is required.",
+      });
+      return;
+    }
+
+    const uploaded = await uploadBufferToCloudinary(
+      {
+        buffer: file.buffer,
+        filename: file.originalname,
+        mimeType: file.mimetype,
+      },
+      {
+        folder: "noptrix/marketing/banners",
+        resourceType: "image",
+        overwrite: false,
+        useUniqueFilename: true,
+      },
+    );
+
+    res.status(201).json({
+      success: true,
+      message: "Banner image uploaded successfully.",
+      data: {
+        imageUrl: uploaded.secureUrl,
+        publicId: uploaded.publicId,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
 
 router.post("/", validate(createSchema), async (req, res, next) => {
   try {
