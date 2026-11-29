@@ -63,9 +63,6 @@ interface AdminRefreshResponse {
 
 
 interface OwnerRefreshResponse {
-    readonly userId: string;
-    readonly ownerId: string;
-    readonly sessionId: string;
     readonly accessToken: string;
     readonly secretVerified: boolean;
 }
@@ -366,9 +363,6 @@ const refreshOwnerSession =
                     .getState()
                     .setUser({
                         ...currentUser,
-
-                        id:
-                            data.userId,
 
                         accountType:
                             "OWNER",

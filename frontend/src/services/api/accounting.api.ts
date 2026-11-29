@@ -26,6 +26,13 @@ type Query = {
   isActive?: boolean;
 };
 
+const recordPath: Record<RecordType, string> = {
+  INCOME: "income",
+  EXPENSE: "expenses",
+  ASSET: "assets",
+  LIABILITY: "liabilities",
+};
+
 export const accountingApi = {
   async listAccounts(query: {
     type?: AccountType;
@@ -160,7 +167,7 @@ export const accountingApi = {
   ): Promise<PageResult<AccountingRecord>> {
     const response = await apiClient.get<
       ApiResponse<PageResult<AccountingRecord>>
-    >(`/accounting/${type.toLowerCase()}`, { params: query });
+    >(`/accounting/${recordPath[type]}`, { params: query });
     return response.data.data;
   },
 
@@ -178,7 +185,7 @@ export const accountingApi = {
     },
   ): Promise<AccountingRecord> {
     const response = await apiClient.post<ApiResponse<AccountingRecord>>(
-      `/accounting/${type.toLowerCase()}`,
+      `/accounting/${recordPath[type]}`,
       input,
     );
     return response.data.data;
