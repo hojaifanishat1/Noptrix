@@ -16,7 +16,10 @@ import {
 
 export interface TicketFields {
   ticketNumber: string;
-  customerId: Types.ObjectId;
+  sourceType?: "CUSTOMER" | "SELLER" | "RIDER";
+  sourceId?: Types.ObjectId;
+  legacyTicketId?: Types.ObjectId;
+  customerId?: Types.ObjectId;
   subject: string;
   description: string;
   category: string;
@@ -43,10 +46,29 @@ const ticketSchema = new Schema<TicketFields>(
       trim: true,
     },
 
+    sourceType: {
+      type: String,
+      enum: ["CUSTOMER", "SELLER", "RIDER"],
+      default: "CUSTOMER",
+      index: true,
+    },
+
+    sourceId: {
+      type: Schema.Types.ObjectId,
+      index: true,
+    },
+
+    legacyTicketId: {
+      type: Schema.Types.ObjectId,
+      index: true,
+    },
+
     customerId: {
       type: Schema.Types.ObjectId,
       ref: "User",
-      required: true,
+      required: function (this: { sourceType?: string }) {
+        return (this.sourceType ?? "CUSTOMER") === "CUSTOMER";
+      },
       immutable: true,
       index: true,
     },
@@ -129,6 +151,12 @@ const ticketSchema = new Schema<TicketFields>(
 );
 
 ticketSchema.index({
+  sourceType: 1,
+  sourceId: 1,
+  updatedAt: -1,
+});
+
+ticketSchema.index({
   customerId: 1,
   updatedAt: -1,
 });
@@ -138,6 +166,17 @@ ticketSchema.index({
   priority: -1,
   updatedAt: -1,
 });
+
+ticketSchema.index({
+  sourceType: 1,
+  sourceId: 1,
+  updatedAt: -1,
+});
+
+ticketSchema.index(
+  { legacyTicketId: 1 },
+  { unique: true, sparse: true },
+);
 
 export const Ticket: Model<TicketFields> =
   (models.Ticket as Model<TicketFields> | undefined) ??

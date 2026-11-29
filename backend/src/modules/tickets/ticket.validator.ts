@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { TICKET_STATUSES, TICKET_PRIORITIES } from "./ticket.types";
+import { TICKET_STATUSES, TICKET_PRIORITIES, TICKET_SOURCE_TYPES } from "./ticket.types";
 
 const objectIdRegex = /^[0-9a-fA-F]{24}$/;
 
@@ -33,6 +33,12 @@ export const updateTicketSchema = z
       )
       .optional(),
 
+    sourceType: z.enum(
+      Object.values(TICKET_SOURCE_TYPES) as [
+        (typeof TICKET_SOURCE_TYPES)[keyof typeof TICKET_SOURCE_TYPES],
+        ...(typeof TICKET_SOURCE_TYPES)[keyof typeof TICKET_SOURCE_TYPES][],
+      ],
+    ).optional(),
     priority: z
       .enum(
         Object.values(TICKET_PRIORITIES) as [
@@ -76,6 +82,7 @@ export const assignTicketSchema = z.union([
 export const ticketListQuerySchema = z
   .object({
     page: z.coerce.number().int().min(1).default(1),
+    search: z.string().trim().max(150).optional(),
     limit: z.coerce.number().int().min(1).max(100).default(20),
     status: z
       .enum(
@@ -85,6 +92,12 @@ export const ticketListQuerySchema = z
         ],
       )
       .optional(),
+    sourceType: z.enum(
+      Object.values(TICKET_SOURCE_TYPES) as [
+        (typeof TICKET_SOURCE_TYPES)[keyof typeof TICKET_SOURCE_TYPES],
+        ...(typeof TICKET_SOURCE_TYPES)[keyof typeof TICKET_SOURCE_TYPES][],
+      ],
+    ).optional(),
     priority: z
       .enum(
         Object.values(TICKET_PRIORITIES) as [

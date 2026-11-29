@@ -99,11 +99,23 @@ export async function listAllTickets(options: {
   limit: number;
   status?: TicketStatus;
   priority?: TicketPriority;
+  sourceType?: "CUSTOMER" | "SELLER" | "RIDER";
+  search?: string;
 }) {
   const filter: Record<string, unknown> = {};
 
   if (options.status) filter.status = options.status;
   if (options.priority) filter.priority = options.priority;
+  if (options.sourceType) filter.sourceType = options.sourceType;
+  if (options.search) {
+    const escaped = options.search.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&");
+    const regex = new RegExp(escaped, "i");
+    filter.$or = [
+      { ticketNumber: regex },
+      { subject: regex },
+      { description: regex },
+    ];
+  }
 
   const [items, total] = await Promise.all([
     Ticket.find(filter)
@@ -335,4 +347,187 @@ export async function closeCustomerTicket(
 
   await ticket.save();
   return ticket;
+}
+
+
+/*
+|--------------------------------------------------------------------------
+| Seller / Rider Unified Ticket Services
+|--------------------------------------------------------------------------
+*/
+
+type ExternalSource = "SELLER" | "RIDER";
+
+export async function createSourceTicket(
+  sourceType: ExternalSource,
+  sourceId: string,
+  input: {
+    subject: string;
+    description: string;
+    category: string;
+  },
+) {
+  const id = objectId(sourceId);
+  const now = new Date();
+
+  const ticket = await Ticket.create({
+    ticketNumber: `NPT-${Date.now().toString(36).toUpperCase()}-${randomBytes(3).toString("hex").toUpperCase()}`,
+    sourceType,
+    sourceId: id,
+    subject: input.subject,
+    description: input.description,
+    category: input.category.toLowerCase(),
+    status: TICKET_STATUSES.OPEN,
+    priority: TICKET_PRIORITIES.MEDIUM,
+    lastMessageAt: now,
+  });
+
+  await TicketMessage.create({
+    ticketId: ticket._id,
+    authorId: id,
+    authorType: sourceType,
+    message: input.description,
+    isInternalNote: false,
+  });
+
+  return ticket;
+}
+
+export async function listSourceTickets(
+  sourceType: ExternalSource,
+  sourceId: string,
+  options: {
+    page: number;
+    limit: number;
+    status?: TicketStatus;
+    priority?: TicketPriority;
+  },
+) {
+  const filter: Record<string, unknown> = {
+    sourceType,
+    sourceId: objectId(sourceId),
+  };
+
+  if (options.status) filter.status = options.status;
+  if (options.priority) filter.priority = options.priority;
+
+  const [items, total] = await Promise.all([
+    Ticket.find(filter)
+      .sort({ updatedAt: -1 })
+      .skip((options.page - 1) * options.limit)
+      .limit(options.limit)
+      .lean(),
+    Ticket.countDocuments(filter),
+  ]);
+
+  return {
+    items,
+    pagination: {
+      page: options.page,
+      limit: options.limit,
+      total,
+      pages: Math.ceil(total / options.limit),
+    },
+  };
+}
+
+export async function getSourceTicket(
+  ticketId: string,
+  sourceType: ExternalSource,
+  sourceId: string,
+) {
+  const ticket = await Ticket.findOne({
+    _id: objectId(ticketId),
+    sourceType,
+    sourceId: objectId(sourceId),
+  }).lean();
+
+  if (!ticket) throw ApiError.notFound("Ticket not found.");
+
+  const messages = await TicketMessage.find({
+    ticketId: ticket._id,
+    isInternalNote: false,
+  }).sort({ createdAt: 1 }).lean();
+
+  return { ticket, messages };
+}
+
+export async function replyToSourceTicket(
+  ticketId: string,
+  sourceType: ExternalSource,
+  sourceId: string,
+  message: string,
+) {
+  const ticket = await Ticket.findOne({
+    _id: objectId(ticketId),
+    sourceType,
+    sourceId: objectId(sourceId),
+  });
+
+  if (!ticket) throw ApiError.notFound("Ticket not found.");
+
+  if (CLOSED_STATUSES.includes(ticket.status)) {
+    throw ApiError.conflict("This ticket is closed.");
+  }
+
+  await TicketMessage.create({
+    ticketId: ticket._id,
+    authorId: objectId(sourceId),
+    authorType: sourceType,
+    message,
+    isInternalNote: false,
+  });
+
+  ticket.lastMessageAt = new Date();
+  ticket.status = TICKET_STATUSES.OPEN;
+  await ticket.save();
+
+  return ticket;
+}
+
+
+/*
+|--------------------------------------------------------------------------
+| Admin Ticket Statistics
+|--------------------------------------------------------------------------
+*/
+
+export async function getTicketStatistics() {
+  const [statusCounts, sourceCounts, total] = await Promise.all([
+    Ticket.aggregate([
+      { $group: { _id: "$status", count: { $sum: 1 } } },
+    ]),
+    Ticket.aggregate([
+      {
+        $group: {
+          _id: { $ifNull: ["$sourceType", "CUSTOMER"] },
+          count: { $sum: 1 },
+        },
+      },
+    ]),
+    Ticket.countDocuments(),
+  ]);
+
+  const byStatus: Record<string, number> = {};
+  const bySource: Record<string, number> = {};
+
+  for (const item of statusCounts) {
+    byStatus[String(item._id)] = item.count;
+  }
+
+  for (const item of sourceCounts) {
+    bySource[String(item._id)] = item.count;
+  }
+
+  return {
+    total,
+    byStatus,
+    bySource,
+    open: byStatus.OPEN || 0,
+    inProgress: byStatus.IN_PROGRESS || 0,
+    waiting: (byStatus.WAITING_FOR_USER || 0) +
+      (byStatus.WAITING_FOR_CUSTOMER || 0),
+    resolved: byStatus.RESOLVED || 0,
+    closed: byStatus.CLOSED || 0,
+  };
 }

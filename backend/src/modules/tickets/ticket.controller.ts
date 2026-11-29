@@ -10,6 +10,10 @@ import {
   updateTicket,
   assignTicket,
   closeCustomerTicket,
+  createSourceTicket,
+  listSourceTickets,
+  getSourceTicket,
+  replyToSourceTicket,
 } from "./ticket.service";
 import {
   createTicketSchema,
@@ -227,5 +231,125 @@ export const assignTicketController: RequestHandler = asyncHandler(
       message: "Ticket assigned.",
       data: ticket,
     });
+  },
+);
+
+
+function sourceIdentity(req: Parameters<RequestHandler>[0]) {
+  if (req.sellerAuth?.sellerId) {
+    return { type: "SELLER" as const, id: req.sellerAuth.sellerId };
+  }
+  if (req.riderAuth?.riderId) {
+    return { type: "RIDER" as const, id: req.riderAuth.riderId };
+  }
+  throw new Error("Authenticated ticket source missing.");
+}
+
+export const createSellerTicketController: RequestHandler = asyncHandler(
+  async (req, res) => {
+    const input = parseOrThrow(createTicketSchema, req.body);
+    const actor = sourceIdentity(req);
+    const ticket = await createSourceTicket(actor.type, actor.id, input);
+    res.status(201).json({
+      success: true,
+      message: "Support ticket created.",
+      data: ticket,
+    });
+  },
+);
+
+export const listSellerTicketsController: RequestHandler = asyncHandler(
+  async (req, res) => {
+    const query = parseOrThrow(ticketListQuerySchema, req.query);
+    const actor = sourceIdentity(req);
+    const result = await listSourceTickets(actor.type, actor.id, query);
+    res.status(200).json({
+      success: true,
+      message: "Your tickets retrieved.",
+      data: result.items,
+      meta: result.pagination,
+    });
+  },
+);
+
+export const getSellerTicketController: RequestHandler = asyncHandler(
+  async (req, res) => {
+    const params = parseOrThrow(ticketIdParamSchema, req.params);
+    const actor = sourceIdentity(req);
+    const result = await getSourceTicket(params.ticketId, actor.type, actor.id);
+    res.status(200).json({ success: true, data: result });
+  },
+);
+
+export const replySellerTicketController: RequestHandler = asyncHandler(
+  async (req, res) => {
+    const params = parseOrThrow(ticketIdParamSchema, req.params);
+    const input = parseOrThrow(ticketMessageSchema, req.body);
+    const actor = sourceIdentity(req);
+    const ticket = await replyToSourceTicket(
+      params.ticketId, actor.type, actor.id, input.message,
+    );
+    res.status(201).json({ success: true, data: ticket });
+  },
+);
+
+
+/*
+|--------------------------------------------------------------------------
+| Rider-specific ticket controllers
+|--------------------------------------------------------------------------
+*/
+
+function riderIdentity(req: Parameters<RequestHandler>[0]) {
+  const id = req.riderAuth?.riderId;
+  if (!id) throw new Error("Rider authentication required.");
+  return { type: "RIDER" as const, id };
+}
+
+export const createRiderTicketController: RequestHandler = asyncHandler(
+  async (req, res) => {
+    const input = parseOrThrow(createTicketSchema, req.body);
+    const actor = riderIdentity(req);
+    const ticket = await createSourceTicket(actor.type, actor.id, input);
+    res.status(201).json({
+      success: true,
+      message: "Support ticket created.",
+      data: ticket,
+    });
+  },
+);
+
+export const listRiderTicketsController: RequestHandler = asyncHandler(
+  async (req, res) => {
+    const query = parseOrThrow(ticketListQuerySchema, req.query);
+    const actor = riderIdentity(req);
+    const result = await listSourceTickets(actor.type, actor.id, query);
+    res.status(200).json({
+      success: true,
+      message: "Your tickets retrieved.",
+      data: result.items,
+      meta: result.pagination,
+    });
+  },
+);
+
+export const getRiderTicketController: RequestHandler = asyncHandler(
+  async (req, res) => {
+    const params = parseOrThrow(ticketIdParamSchema, req.params);
+    const actor = riderIdentity(req);
+    const result = await getSourceTicket(params.ticketId, actor.type, actor.id);
+    res.status(200).json({ success: true, data: result });
+  },
+);
+
+export const replyRiderTicketController: RequestHandler = asyncHandler(
+  async (req, res) => {
+    const params = parseOrThrow(ticketIdParamSchema, req.params);
+    const input = parseOrThrow(ticketMessageSchema, req.body);
+    const actor = riderIdentity(req);
+    const ticket = await replyToSourceTicket(
+      params.ticketId, actor.type, actor.id, input.message,
+    );
+    res.status(201).json({ success: true, data: ticket });
   },
 );

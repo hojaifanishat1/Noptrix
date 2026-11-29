@@ -1645,6 +1645,13 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly AdminNavigationSection[] = [
         icon: MessageCircle,
         ownerOnly: true,
       },
+      {
+        id: "support-tickets",
+        label: "Support Tickets",
+        href: "/admin/support/tickets",
+        icon: MessageCircle,
+        permission: "tickets.read",
+      },
     ],
   },
   {

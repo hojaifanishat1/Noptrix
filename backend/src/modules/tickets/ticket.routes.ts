@@ -1,6 +1,8 @@
 import { Router, type RequestHandler } from "express";
 
 import { userAuth } from "../../middlewares/userAuth.middleware";
+import { sellerAuth } from "../../middlewares/sellerAuth.middleware";
+import { riderAuth } from "../../middlewares/riderAuth.middleware";
 import {
   adminAuth,
   adminSecretVerified,
@@ -19,6 +21,14 @@ import {
   adminInternalNoteController,
   updateTicketController,
   assignTicketController,
+  createSellerTicketController,
+  listSellerTicketsController,
+  getSellerTicketController,
+  replySellerTicketController,
+  createRiderTicketController,
+  listRiderTicketsController,
+  getRiderTicketController,
+  replyRiderTicketController,
 } from "./ticket.controller";
 
 const router = Router();
@@ -53,6 +63,22 @@ function requireTicketPermission(permission: string): RequestHandler {
     next();
   };
 }
+
+/*
+ * Seller support ticket endpoints
+ */
+router.post("/seller", sellerAuth, createSellerTicketController);
+router.get("/seller/my", sellerAuth, listSellerTicketsController);
+router.get("/seller/:ticketId", sellerAuth, getSellerTicketController);
+router.post("/seller/:ticketId/replies", sellerAuth, replySellerTicketController);
+
+/*
+ * Rider support ticket endpoints
+ */
+router.post("/rider", riderAuth, createRiderTicketController);
+router.get("/rider/my", riderAuth, listRiderTicketsController);
+router.get("/rider/:ticketId", riderAuth, getRiderTicketController);
+router.post("/rider/:ticketId/replies", riderAuth, replyRiderTicketController);
 
 /*
  * Customer endpoints
