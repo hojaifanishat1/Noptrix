@@ -355,3 +355,53 @@ export async function getMyReviews(
     },
   };
 }
+
+
+/**
+ * Admin review moderation queue.
+ * Supports status, rating and product filters with pagination.
+ */
+export async function listAdminReviews(options: {
+  page: number;
+  limit: number;
+  status?: (typeof REVIEW_STATUSES)[keyof typeof REVIEW_STATUSES];
+  rating?: number;
+  productId?: string;
+}) {
+  const filter: Record<string, unknown> = {};
+
+  if (options.status) filter.status = options.status;
+  if (options.rating !== undefined) filter.rating = options.rating;
+
+  if (options.productId) {
+    if (!validObjectId(options.productId)) {
+      throw ApiError.badRequest("Invalid product ID");
+    }
+    filter.productId = new Types.ObjectId(options.productId);
+  }
+
+  const skip = (options.page - 1) * options.limit;
+
+  const [items, total] = await Promise.all([
+    ReviewModel.find(filter)
+      .populate("productId", "name slug")
+      .populate("userId", "name email")
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(options.limit)
+      .lean(),
+    ReviewModel.countDocuments(filter),
+  ]);
+
+  return {
+    items,
+    pagination: {
+      page: options.page,
+      limit: options.limit,
+      total,
+      totalPages: Math.ceil(total / options.limit),
+      hasNextPage: options.page * options.limit < total,
+      hasPreviousPage: options.page > 1,
+    },
+  };
+}

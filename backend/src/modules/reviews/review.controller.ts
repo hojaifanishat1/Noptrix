@@ -7,6 +7,7 @@ import {
   deleteMyReview,
   getMyReviews,
   getProductReviews,
+  listAdminReviews,
   moderateReview,
   updateMyReview,
 } from "./review.service";
@@ -109,5 +110,27 @@ export const moderateReviewController = asyncHandler(
     res
       .status(200)
       .json(ApiResponse.ok(review, "Review moderation completed").serialize());
+  },
+);
+
+
+export const listAdminReviewsController = asyncHandler(
+  async (req: Request, res: Response): Promise<void> => {
+    const query = reviewListQuerySchema.parse(req.query);
+
+    const result = await listAdminReviews({
+      page: query.page,
+      limit: query.limit,
+      status: query.status,
+      rating: query.rating,
+      productId: query.productId,
+    });
+
+    res.status(200).json({
+      success: true,
+      message: "Reviews retrieved successfully.",
+      data: result.items,
+      pagination: result.pagination,
+    });
   },
 );

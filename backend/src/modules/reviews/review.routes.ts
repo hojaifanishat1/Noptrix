@@ -7,6 +7,7 @@ import {
   deleteMyReviewController,
   getMyReviewsController,
   getProductReviewsController,
+  listAdminReviewsController,
   moderateReviewController,
   updateMyReviewController,
 } from "./review.controller";
@@ -26,6 +27,8 @@ router.patch(
 );
 
 // Customer-authenticated routes.
+router.get("/admin", ownerOrAdminAuth, listAdminReviewsController);
+
 router.use(userAuth);
 router.post("/", createReviewController);
 router.get("/me", getMyReviewsController);
