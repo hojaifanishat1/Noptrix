@@ -60,7 +60,7 @@ function dateLabel(value?: string) {
   });
 }
 
-export function RiderChatWorkspace({ mode, participantTypeFilter }: { mode: Mode; participantTypeFilter?: "RIDER" | "ADMIN_EMPLOYEE" }) {
+export function RiderChatWorkspace({ mode, participantTypeFilter }: { mode: Mode; participantTypeFilter?: "RIDER" | "SELLER" | "ADMIN_EMPLOYEE" }) {
   const authUser = useAuthStore((state) => state.user);
   const [riderId, setRiderId] = useState("");
   const [messages, setMessages] = useState<InternalMessage[]>([]);
@@ -194,7 +194,9 @@ export function RiderChatWorkspace({ mode, participantTypeFilter }: { mode: Mode
         limit: 100,
         ...(participantTypeFilter === "RIDER"
           ? { accountType: "RIDER" as const }
-          : participantTypeFilter === "ADMIN_EMPLOYEE"
+          : participantTypeFilter === "SELLER"
+            ? { accountType: "SELLER" as const }
+            : participantTypeFilter === "ADMIN_EMPLOYEE"
             ? { accountTypes: "ADMIN,EMPLOYEE" }
             : {}),
         ...(recipientSearch.trim()
@@ -232,11 +234,11 @@ export function RiderChatWorkspace({ mode, participantTypeFilter }: { mode: Mode
 
       if (showNewChat && mode === "admin") {
         if (!selectedRecipient) {
-          throw new Error(participantTypeFilter === "RIDER" ? "Select a rider first." : "Select a recipient first.");
+          throw new Error(participantTypeFilter === "RIDER" ? "Select a rider first." : participantTypeFilter === "SELLER" ? "Select a seller first." : "Select a recipient first.");
         }
         await communicationApi.create({
           recipientId: selectedRecipient.userId,
-          subject: participantTypeFilter === "RIDER" ? "Rider conversation" : "Conversation",
+          subject: participantTypeFilter === "RIDER" ? "Rider conversation" : participantTypeFilter === "SELLER" ? "Seller conversation" : "Conversation",
           body: text,
           priority: "NORMAL",
         });
@@ -292,13 +294,15 @@ export function RiderChatWorkspace({ mode, participantTypeFilter }: { mode: Mode
             </span>
             <div>
               <h1 className="text-2xl font-bold text-slate-900">
-                {mode === "admin" ? (participantTypeFilter === "RIDER" ? "Rider Messages" : "Messages") : "NOPTRIX Support"}
+                {mode === "admin" ? (participantTypeFilter === "RIDER" ? "Rider Messages" : participantTypeFilter === "SELLER" ? "Seller Messages" : "Messages") : "NOPTRIX Support"}
               </h1>
               <p className="text-sm text-slate-500">
                 {mode === "admin"
                   ? participantTypeFilter === "RIDER"
                     ? "Direct conversations with your riders"
-                    : "All your conversations across NOPTRIX"
+                    : participantTypeFilter === "SELLER"
+                      ? "Direct conversations with your sellers"
+                      : "All your conversations across NOPTRIX"
                   : "Chat with the NOPTRIX Support team"}
               </p>
             </div>
@@ -406,17 +410,17 @@ export function RiderChatWorkspace({ mode, participantTypeFilter }: { mode: Mode
                 </button>
                 <div>
                   <h2 className="font-semibold">Start a new chat</h2>
-                  <p className="text-xs text-slate-500">{participantTypeFilter === "RIDER" ? "Choose an active rider" : "Choose a recipient"}</p>
+                  <p className="text-xs text-slate-500">{participantTypeFilter === "RIDER" ? "Choose an active rider" : participantTypeFilter === "SELLER" ? "Choose an active seller" : "Choose a recipient"}</p>
                 </div>
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto p-4">
                 <input
                   value={recipientSearch}
                   onChange={(event) => setRecipientSearch(event.target.value)}
-                  placeholder={participantTypeFilter === "RIDER" ? "Search riders by name, email or phone" : "Search people by name, email or phone"}
+                  placeholder={participantTypeFilter === "RIDER" ? "Search riders by name, email or phone" : participantTypeFilter === "SELLER" ? "Search sellers by business name, email or phone" : "Search people by name, email or phone"}
                   className="mb-3 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-emerald-500"
                 />
-                {recipientLoading && <p className="p-3 text-sm text-slate-500">Searching riders...</p>}
+                {recipientLoading && <p className="p-3 text-sm text-slate-500">{participantTypeFilter === "SELLER" ? "Searching sellers..." : "Searching riders..."}</p>}
                 {recipients.map((recipient) => (
                   <button
                     key={recipient.userId}
@@ -440,7 +444,7 @@ export function RiderChatWorkspace({ mode, participantTypeFilter }: { mode: Mode
                   </button>
                 ))}
                 {!recipientLoading && recipients.length === 0 && (
-                  <p className="p-4 text-center text-sm text-slate-500">{participantTypeFilter === "RIDER" ? "No active riders found." : "No recipients found."}</p>
+                  <p className="p-4 text-center text-sm text-slate-500">{participantTypeFilter === "RIDER" ? "No active riders found." : participantTypeFilter === "SELLER" ? "No active sellers found." : "No recipients found."}</p>
                 )}
               </div>
               {selectedRecipient && (
@@ -469,7 +473,7 @@ export function RiderChatWorkspace({ mode, participantTypeFilter }: { mode: Mode
                 </span>
                 <div className="min-w-0">
                   <h2 className="truncate font-semibold text-slate-900">{otherName}</h2>
-                  <p className="text-xs text-emerald-600">{mode === "admin" ? (participantTypeFilter === "RIDER" ? "Rider conversation" : "NOPTRIX conversation") : "NOPTRIX Support"}</p>
+                  <p className="text-xs text-emerald-600">{mode === "admin" ? (participantTypeFilter === "RIDER" ? "Rider conversation" : participantTypeFilter === "SELLER" ? "Seller conversation" : "NOPTRIX conversation") : "NOPTRIX Support"}</p>
                 </div>
               </div>
 

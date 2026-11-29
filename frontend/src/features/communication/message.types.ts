@@ -52,7 +52,7 @@ export interface MessageListQuery {
   fromDate?: string;
   toDate?: string;
   sort?: "newest" | "oldest";
-  participantType?: "RIDER" | "ADMIN_EMPLOYEE";
+  participantType?: "RIDER" | "SELLER" | "ADMIN_EMPLOYEE";
 }
 
 export interface MessageListResult {

@@ -436,7 +436,7 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly AdminNavigationSection[] = [
       {
         id: "seller-suspensions",
         label: "Seller Suspensions",
-        href: "/admin/sellers/suspensions",
+        href: "/admin/seller-suspensions",
         icon: ShieldCheck,
         permission: "sellers.suspend",
       },

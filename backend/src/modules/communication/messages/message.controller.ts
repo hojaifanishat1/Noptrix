@@ -270,7 +270,7 @@ export const getMessageInboxController = async (
         ? req.query.sort
         : undefined,
     participantType:
-      req.query.participantType === "RIDER" || req.query.participantType === "ADMIN_EMPLOYEE"
+      req.query.participantType === "RIDER" || req.query.participantType === "SELLER" || req.query.participantType === "ADMIN_EMPLOYEE"
         ? req.query.participantType
         : undefined,
   });
@@ -318,7 +318,7 @@ export const getSentMessagesController = async (
         ? req.query.sort
         : undefined,
     participantType:
-      req.query.participantType === "RIDER" || req.query.participantType === "ADMIN_EMPLOYEE"
+      req.query.participantType === "RIDER" || req.query.participantType === "SELLER" || req.query.participantType === "ADMIN_EMPLOYEE"
         ? req.query.participantType
         : undefined,
   });

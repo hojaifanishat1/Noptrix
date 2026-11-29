@@ -33,6 +33,7 @@ import sellerPayoutRoutes from "../modules/seller-payouts/sellerPayout.routes";
 import onboardingRoutes from "../modules/onboarding/onboarding.routes";
 import sellerProductRoutes from "../modules/seller-products/seller-product.routes";
 import sellerOrderRoutes from "../modules/seller-orders/seller-order.routes";
+import sellerManagementAdminRoutes from "../modules/seller-management/seller-management.admin.routes";
 import riderRoutes from "../modules/riders/rider.routes";
 import riderInvitationRoutes from "../modules/rider-invitations/rider-invitation.routes";
 import trackingRoutes from "../modules/tracking/tracking.routes";
@@ -272,6 +273,7 @@ router.use("/seller-applications", sellerApplicationRoutes);
 router.use("/seller-invitations", sellerInvitationRoutes);
 
 router.use("/seller-orders", sellerOrderRoutes);
+router.use("/seller-management/admin", sellerManagementAdminRoutes);
 
 /*
 |--------------------------------------------------------------------------

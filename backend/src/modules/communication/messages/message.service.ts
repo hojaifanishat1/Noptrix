@@ -57,7 +57,7 @@ export interface MessageListServiceInput {
   fromDate?: Date;
   toDate?: Date;
   sort?: "newest" | "oldest";
-  participantType?: "RIDER" | "ADMIN_EMPLOYEE";
+  participantType?: "RIDER" | "SELLER" | "ADMIN_EMPLOYEE";
 }
 
 export interface MessageRecipientListInput {
@@ -524,13 +524,13 @@ const assertCanMessage = async (
 
   await assertActiveAdministrativeSender(senderId);
 
-  const directRider = await Rider.exists({
-    _id: recipientId,
-    status: "ACTIVE",
-  });
+  const [directRider, directSeller] = await Promise.all([
+    Rider.exists({ _id: recipientId, status: "ACTIVE" }),
+    Seller.exists({ _id: recipientId, status: "ACTIVE" }),
+  ]);
 
-  // Rider accounts authenticate with Rider._id and may not have a User record.
-  if (!directRider) {
+  // Rider and Seller accounts use their own profile IDs, not User IDs.
+  if (!directRider && !directSeller) {
     await validateActiveUser(recipientId);
   }
 
@@ -549,7 +549,7 @@ const assertCanMessage = async (
         status: EMPLOYEE_STATUSES.ACTIVE,
       }),
       Seller.exists({
-        userId: recipientId,
+        _id: recipientId,
         status: "ACTIVE",
       }),
       Rider.exists({
@@ -734,6 +734,48 @@ export const getMessageRecipients = async (
         ...(rider.email ? { email: rider.email } : {}),
         accountType: "RIDER" as const,
         profileName: rider.name,
+      })),
+      page: input.page,
+      limit: input.limit,
+      total,
+      totalPages: Math.ceil(total / input.limit),
+    };
+  }
+
+  // Seller accounts are independent accounts; resolve them by Seller._id.
+  if (input.accountType === "SELLER") {
+    const sellerFilter = {
+      status: "ACTIVE" as const,
+      ...(escapedSearch
+        ? {
+            $or: [
+              { businessName: { $regex: escapedSearch, $options: "i" } },
+              { email: { $regex: escapedSearch, $options: "i" } },
+              { phone: { $regex: escapedSearch, $options: "i" } },
+            ],
+          }
+        : {}),
+    };
+
+    const skip = (input.page - 1) * input.limit;
+    const [activeSellers, total] = await Promise.all([
+      Seller.find(sellerFilter)
+        .select("_id businessName email")
+        .sort({ businessName: 1, _id: 1 })
+        .skip(skip)
+        .limit(input.limit)
+        .lean()
+        .exec(),
+      Seller.countDocuments(sellerFilter).exec(),
+    ]);
+
+    return {
+      recipients: activeSellers.map((seller) => ({
+        userId: seller._id.toString(),
+        name: seller.businessName,
+        ...(seller.email ? { email: seller.email } : {}),
+        accountType: "SELLER" as const,
+        profileName: seller.businessName,
       })),
       page: input.page,
       limit: input.limit,
@@ -1118,6 +1160,35 @@ const applyParticipantTypeFilter = async (
     ].map((id) => new Types.ObjectId(id));
 
     const conditions = Array.isArray(filter.$and) ? filter.$and : [];
+    if (filter.$or) {
+      conditions.push({ $or: filter.$or });
+      delete filter.$or;
+    }
+
+    conditions.push(
+      participantIds.length
+        ? {
+            $or: [
+              { senderId: { $in: participantIds } },
+              { recipientId: { $in: participantIds } },
+            ],
+          }
+        : { _id: { $exists: false } },
+    );
+    filter.$and = conditions;
+    return;
+  }
+
+  if (input.participantType === "SELLER") {
+    const sellers = await Seller.find({ status: "ACTIVE" })
+      .select("_id")
+      .lean()
+      .exec();
+
+    const participantIds = sellers.map((seller) => seller._id.toString())
+      .map((id) => new Types.ObjectId(id));
+    const conditions = Array.isArray(filter.$and) ? filter.$and : [];
+
     if (filter.$or) {
       conditions.push({ $or: filter.$or });
       delete filter.$or;
