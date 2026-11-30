@@ -1162,7 +1162,7 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly AdminNavigationSection[] = [
       {
         id: "program-gift-cards",
         label: "Gift Cards",
-        href: "/admin/gift-cards",
+        href: "/admin/customer-programs/gift-cards",
         icon: Gift,
         permission: "gift_cards.read",
       },
