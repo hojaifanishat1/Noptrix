@@ -6,6 +6,7 @@ export interface GiftCardDocument {
   code: string;
   initialBalance: number;
   balance: number;
+  reservedBalance: number;
   currency: string;
   status: GiftCardStatus;
   expiresAt?: Date | null;
@@ -23,6 +24,12 @@ const giftCardSchema = new Schema<GiftCardDocument>(
     code: { type: String, required: true, unique: true, trim: true },
     initialBalance: { type: Number, required: true, min: 0.01 },
     balance: { type: Number, required: true, min: 0, default: 0 },
+    reservedBalance: {
+      type: Number,
+      required: true,
+      min: 0,
+      default: 0,
+    },
     currency: {
       type: String,
       required: true,

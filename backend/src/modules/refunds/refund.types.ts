@@ -76,7 +76,9 @@ export interface ProcessRefundInput {
 
 export interface ManualRefundInput {
   internalNote?: string;
-  manualReference: string;
+  refundDestination: "MANUAL" | "GIFT_CARD";
+  manualReference?: string;
+  giftCardCode?: string;
 }
 
 export interface RefundListFilters {

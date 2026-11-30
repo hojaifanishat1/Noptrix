@@ -6,6 +6,8 @@ import { RefundModel } from "./refund.model";
 import { OrderModel } from "../orders/order.model";
 import { Payment } from "../payments/payment.model";
 import { Transaction, TRANSACTION_TYPES } from "../transactions/transaction.model";
+import GiftCardModel from "../gift-cards/gift-card.model";
+import GiftCardTransactionModel from "../gift-cards/gift-card-transaction.model";
 import type { RefundListFilters, ManualRefundInput } from "./refund.types";
 
 const toObjectId = (value: string) => {
@@ -180,17 +182,36 @@ export const confirmManualRefund = async (
         }
       }
 
-      const reference = input.manualReference.trim();
+      const destination = input.refundDestination ?? "MANUAL";
+      const reference = input.manualReference?.trim();
+      const giftCardCode = input.giftCardCode?.trim().toUpperCase();
+
+      if (destination === "MANUAL" && !reference) {
+        throw ApiError.badRequest(
+          "Manual reference is required for manual refunds.",
+        );
+      }
+
+      if (destination === "GIFT_CARD" && !giftCardCode) {
+        throw ApiError.badRequest(
+          "Gift Card code is required for Gift Card refunds.",
+        );
+      }
 
       refund.status = "SUCCEEDED";
       refund.processedBy = toObjectId(adminId);
       refund.processedAt = new Date();
       refund.internalNote = input.internalNote?.trim() || refund.internalNote;
       refund.transaction = {
-        provider: "manual",
-        manualReference: reference,
+        provider: destination === "GIFT_CARD" ? "gift_card" : "manual",
+        manualReference: destination === "MANUAL" ? reference : undefined,
+        refundDestination: destination,
+        giftCardCode: destination === "GIFT_CARD" ? giftCardCode : undefined,
         status: "SUCCEEDED",
-        responseMessage: "Manually confirmed by an authorized administrator.",
+        responseMessage:
+          destination === "GIFT_CARD"
+            ? "Refund credited to Gift Card by an authorized administrator."
+            : "Manually confirmed by an authorized administrator.",
         processedAt: new Date(),
       };
 
@@ -213,7 +234,60 @@ export const confirmManualRefund = async (
       order.totals.refundedAmount = nextRefunded;
       await order.save({ session });
 
-      if (refund.paymentId) {
+      // Gift Card credit and its ledger record are committed atomically
+      // with the successful refund. No credit is made before this point.
+      if (destination === "GIFT_CARD") {
+        const now = new Date();
+
+        const giftCard = await GiftCardModel.findOneAndUpdate(
+          {
+            code: giftCardCode,
+            currency: refund.currency.toUpperCase(),
+            status: { $in: ["ACTIVE", "DEPLETED"] },
+            $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }],
+          },
+          {
+            $inc: { balance: refund.amount },
+            $set: { status: "ACTIVE" },
+          },
+          {
+            new: true,
+            session,
+            runValidators: true,
+          },
+        );
+
+        if (!giftCard) {
+          throw ApiError.badRequest(
+            "Gift Card was not found, is inactive or expired, or has a different currency.",
+          );
+        }
+
+        const balanceAfter =
+          Math.round(giftCard.balance * 100) / 100;
+        const balanceBefore =
+          Math.round((balanceAfter - refund.amount) * 100) / 100;
+
+        await GiftCardTransactionModel.create(
+          [
+            {
+              giftCardId: giftCard._id,
+              customerId: refund.userId,
+              orderId: refund.orderId,
+              refundId: refund._id,
+              code: giftCard.code,
+              type: "REFUND",
+              amount: refund.amount,
+              balanceBefore,
+              balanceAfter,
+              currency: giftCard.currency,
+            },
+          ],
+          { session },
+        );
+      }
+
+      if (destination !== "GIFT_CARD" && refund.paymentId) {
         const payment = await Payment.findById(refund.paymentId).session(
           session,
         );
@@ -277,6 +351,8 @@ export const confirmManualRefund = async (
         amount: refund.amount,
         currency: refund.currency,
         status: refund.status,
+        refundDestination: destination,
+        giftCardCode: destination === "GIFT_CARD" ? giftCardCode : undefined,
       };
     });
 

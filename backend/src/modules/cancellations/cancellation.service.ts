@@ -4,6 +4,7 @@ import mongoose, { Types } from "mongoose";
 import { ApiError } from "../../utils/ApiError";
 import { OrderModel } from "../orders/order.model";
 import { releaseOrderInventoryAllocations } from "../orders/order.service";
+import { releaseGiftCardReservation } from "../gift-cards/gift-card.service";
 import { CancellationModel } from "./cancellation.model";
 
 import type {
@@ -269,6 +270,7 @@ export const reviewCancellation = async (
         }
 
         await releaseOrderInventoryAllocations(order, session);
+        await releaseGiftCardReservation(order._id.toString(), session);
 
         order.status = "CANCELLED";
         order.cancellationReason =

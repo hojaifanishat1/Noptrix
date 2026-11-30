@@ -5,8 +5,9 @@ export interface GiftCardTransactionDocument {
   giftCardId: Types.ObjectId;
   customerId: Types.ObjectId;
   orderId: Types.ObjectId;
+  refundId?: Types.ObjectId;
   code: string;
-  type: "REDEEM";
+  type: "REDEEM" | "REFUND";
   amount: number;
   balanceBefore: number;
   balanceAfter: number;
@@ -35,6 +36,12 @@ const giftCardTransactionSchema = new Schema<GiftCardTransactionDocument>(
       required: true,
       index: true,
     },
+    refundId: {
+      type: Schema.Types.ObjectId,
+      ref: "Refund",
+      immutable: true,
+      index: true,
+    },
     code: {
       type: String,
       required: true,
@@ -43,7 +50,7 @@ const giftCardTransactionSchema = new Schema<GiftCardTransactionDocument>(
     },
     type: {
       type: String,
-      enum: ["REDEEM"],
+      enum: ["REDEEM", "REFUND"],
       required: true,
       default: "REDEEM",
     },
@@ -80,6 +87,18 @@ const giftCardTransactionSchema = new Schema<GiftCardTransactionDocument>(
 giftCardTransactionSchema.index(
   { giftCardId: 1, orderId: 1, type: 1 },
   { unique: true, name: "unique_gift_card_redemption_per_order" },
+);
+
+giftCardTransactionSchema.index(
+  { giftCardId: 1, refundId: 1, type: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      refundId: { $type: "objectId" },
+      type: "REFUND",
+    },
+    name: "unique_gift_card_refund_credit",
+  },
 );
 
 giftCardTransactionSchema.index({ customerId: 1, createdAt: -1 });

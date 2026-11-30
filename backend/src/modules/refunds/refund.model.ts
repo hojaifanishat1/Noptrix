@@ -36,6 +36,18 @@ const refundTransactionSchema = new Schema(
       trim: true,
       maxlength: 200,
     },
+    refundDestination: {
+      type: String,
+      enum: ["MANUAL", "GIFT_CARD"],
+      required: true,
+      default: "MANUAL",
+    },
+    giftCardCode: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      maxlength: 100,
+    },
   },
   { _id: false, strict: "throw" },
 );

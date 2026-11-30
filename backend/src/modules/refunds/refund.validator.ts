@@ -56,9 +56,36 @@ export const processRefundSchema = z
 export const manualRefundSchema = z
   .object({
     internalNote: z.string().trim().max(2000).optional(),
-    manualReference: z.string().trim().min(3).max(200),
+    refundDestination: z.enum(["MANUAL", "GIFT_CARD"]).default("MANUAL"),
+    manualReference: z.string().trim().min(3).max(200).optional(),
+    giftCardCode: z.string().trim().min(3).max(100).optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((data, ctx) => {
+    if (data.refundDestination === "MANUAL" && !data.manualReference) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["manualReference"],
+        message: "Manual reference is required for manual refunds.",
+      });
+    }
+
+    if (data.refundDestination === "GIFT_CARD" && !data.giftCardCode) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["giftCardCode"],
+        message: "Gift Card code is required for Gift Card refunds.",
+      });
+    }
+
+    if (data.refundDestination === "GIFT_CARD" && data.manualReference) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["manualReference"],
+        message: "Manual reference is not used for Gift Card refunds.",
+      });
+    }
+  });
 
 export const refundQuerySchema = z
   .object({

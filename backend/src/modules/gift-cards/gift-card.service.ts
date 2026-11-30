@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { Types, type ClientSession } from "mongoose";
 import GiftCardModel from "./gift-card.model";
 import GiftCardTransactionModel from "./gift-card-transaction.model";
+import GiftCardReservationModel from "./gift-card-reservation.model";
 import type { CreateGiftCardInput, GiftCardListQuery } from "./gift-card.types";
 import { ApiError } from "../../utils/ApiError";
 
@@ -114,7 +115,7 @@ export async function listGiftCards(query: GiftCardListQuery) {
 export async function getGiftCardBalance(code: string) {
   const card = await GiftCardModel.findOne({
     code: normalizeCode(code),
-  }).select("code balance currency status expiresAt");
+  }).select("code balance reservedBalance currency status expiresAt");
 
   if (!card) throw ApiError.notFound("Gift card not found");
 
@@ -126,9 +127,17 @@ export async function getGiftCardBalance(code: string) {
     throw ApiError.badRequest("Gift card is not available");
   }
 
+  const availableBalance = Math.round(
+    (card.balance - Number(card.reservedBalance ?? 0)) * 100,
+  ) / 100;
+
+  if (availableBalance <= 0) {
+    throw ApiError.badRequest("Gift card has no available balance");
+  }
+
   return {
     code: card.code,
-    balance: card.balance,
+    balance: availableBalance,
     currency: card.currency,
     expiresAt: card.expiresAt ?? null,
   };
@@ -157,9 +166,177 @@ export async function setGiftCardStatus(
 }
 
 /**
- * Atomically deducts balance. Call this only within the same database
- * transaction that creates/updates the order. Pass the transaction session.
- * This function intentionally does not create an order or payment by itself.
+ * Reserve Gift Card balance for an order. This does not deduct the
+ * actual balance; it reduces the amount available to other orders.
+ */
+export async function reserveGiftCardBalance(
+  input: {
+    code: string;
+    amount: number;
+    currency: string;
+    customerId: string;
+    orderId: string;
+  },
+  session: ClientSession,
+) {
+  const code = normalizeCode(input.code);
+  const currency = input.currency.trim().toUpperCase();
+
+  if (
+    !Types.ObjectId.isValid(input.customerId) ||
+    !Types.ObjectId.isValid(input.orderId)
+  ) {
+    throw ApiError.badRequest("Invalid customer or order reference");
+  }
+
+  if (
+    !Number.isFinite(input.amount) ||
+    input.amount <= 0 ||
+    Math.abs(input.amount * 100 - Math.round(input.amount * 100)) > 1e-7
+  ) {
+    throw ApiError.badRequest(
+      "Gift Card reservation amount must be positive and have at most two decimal places",
+    );
+  }
+
+  const customerId = new Types.ObjectId(input.customerId);
+  const orderId = new Types.ObjectId(input.orderId);
+
+  const existing = await GiftCardReservationModel.findOne({
+    orderId,
+  }).session(session);
+
+  if (existing) {
+    if (
+      existing.customerId.toString() !== customerId.toString() ||
+      existing.code !== code ||
+      Math.round(existing.amount * 100) !== Math.round(input.amount * 100)
+    ) {
+      throw ApiError.conflict(
+        "This order already has a different Gift Card reservation.",
+      );
+    }
+
+    if (existing.status === "RESERVED") {
+      return { reservation: existing, reused: true };
+    }
+
+    if (existing.status === "REDEEMED") {
+      return { reservation: existing, reused: true };
+    }
+
+    throw ApiError.conflict(
+      "The Gift Card reservation for this order was already released.",
+    );
+  }
+
+  const now = new Date();
+
+  const card = await GiftCardModel.findOneAndUpdate(
+    {
+      code,
+      status: "ACTIVE",
+      currency,
+      $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }],
+      $expr: {
+        $gte: [
+          {
+            $subtract: [
+              "$balance",
+              { $ifNull: ["$reservedBalance", 0] },
+            ],
+          },
+          input.amount,
+        ],
+      },
+    },
+    {
+      $inc: { reservedBalance: input.amount },
+    },
+    {
+      new: true,
+      session,
+      runValidators: true,
+    },
+  );
+
+  if (!card) {
+    throw ApiError.badRequest(
+      "Gift Card is invalid, expired, wrong currency, or has insufficient available balance.",
+    );
+  }
+
+  const [reservation] = await GiftCardReservationModel.create(
+    [
+      {
+        giftCardId: card._id,
+        customerId,
+        orderId,
+        code: card.code,
+        amount: input.amount,
+        currency: card.currency,
+        status: "RESERVED",
+        reservedAt: new Date(),
+      },
+    ],
+    { session },
+  );
+
+  return { reservation, reused: false };
+}
+
+/**
+ * Release a still-reserved Gift Card amount when its order is cancelled.
+ * This function is idempotent and must be called inside the order's
+ * database transaction.
+ */
+export async function releaseGiftCardReservation(
+  orderIdInput: string,
+  session: ClientSession,
+) {
+  if (!Types.ObjectId.isValid(orderIdInput)) {
+    throw ApiError.badRequest("Invalid order reference.");
+  }
+
+  const orderId = new Types.ObjectId(orderIdInput);
+
+  const reservation = await GiftCardReservationModel.findOne({
+    orderId,
+    status: "RESERVED",
+  }).session(session);
+
+  if (!reservation) {
+    return { released: false };
+  }
+
+  const cardUpdate = await GiftCardModel.updateOne(
+    {
+      _id: reservation.giftCardId,
+      reservedBalance: { $gte: reservation.amount },
+    },
+    {
+      $inc: { reservedBalance: -reservation.amount },
+    },
+    { session },
+  );
+
+  if (cardUpdate.modifiedCount !== 1) {
+    throw ApiError.conflict(
+      "Gift Card reserved balance could not be released safely.",
+    );
+  }
+
+  reservation.status = "RELEASED";
+  reservation.releasedAt = new Date();
+  await reservation.save({ session });
+
+  return { released: true };
+}
+
+/**
+ * Redeem the Gift Card amount for an order.
+ * A reservation is consumed when present. The fallback supports orders
+ * created before reservation support was deployed.
  */
 export async function redeemGiftCardBalance(
   input: {
@@ -187,14 +364,13 @@ export async function redeemGiftCardBalance(
     Math.abs(input.amount * 100 - Math.round(input.amount * 100)) > 1e-7
   ) {
     throw ApiError.badRequest(
-      "Gift card redemption amount must be positive and have at most two decimal places",
+      "Gift Card redemption amount must be positive and have at most two decimal places",
     );
   }
 
   const customerId = new Types.ObjectId(input.customerId);
   const orderId = new Types.ObjectId(input.orderId);
 
-  // Idempotency: an order can redeem the same gift card only once.
   const existingTransaction = await GiftCardTransactionModel.findOne({
     orderId,
     customerId,
@@ -214,29 +390,99 @@ export async function redeemGiftCardBalance(
     };
   }
 
-  const now = new Date();
+  const reservation = await GiftCardReservationModel.findOne({
+    orderId,
+    customerId,
+    code,
+    status: "RESERVED",
+  }).session(session);
 
-  const card = await GiftCardModel.findOneAndUpdate(
-    {
-      code,
-      status: "ACTIVE",
-      currency,
-      balance: { $gte: input.amount },
-      $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }],
-    },
-    { $inc: { balance: -input.amount } },
-    { new: true, session, runValidators: true },
-  );
-
-  if (!card) {
-    throw ApiError.badRequest(
-      "Gift card is invalid, expired, wrong currency, or has insufficient balance",
+  if (
+    reservation &&
+    Math.round(reservation.amount * 100) !== Math.round(input.amount * 100)
+  ) {
+    throw ApiError.conflict(
+      "Gift Card redemption amount does not match its reservation.",
     );
   }
 
+  let card;
+
+  if (reservation) {
+    card = await GiftCardModel.findOneAndUpdate(
+      {
+        _id: reservation.giftCardId,
+        code,
+        currency,
+        balance: { $gte: input.amount },
+        reservedBalance: { $gte: input.amount },
+      },
+      {
+        $inc: {
+          balance: -input.amount,
+          reservedBalance: -input.amount,
+        },
+      },
+      {
+        new: true,
+        session,
+        runValidators: true,
+      },
+    );
+
+    if (!card) {
+      throw ApiError.conflict(
+        "Reserved Gift Card balance could not be redeemed safely.",
+      );
+    }
+
+    reservation.status = "REDEEMED";
+    reservation.redeemedAt = new Date();
+    await reservation.save({ session });
+  } else {
+    // Backward compatibility for orders created before reservations existed.
+    const now = new Date();
+
+    card = await GiftCardModel.findOneAndUpdate(
+      {
+        code,
+        status: "ACTIVE",
+        currency,
+        balance: { $gte: input.amount },
+        $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }],
+        $expr: {
+          $gte: [
+            {
+              $subtract: [
+                "$balance",
+                { $ifNull: ["$reservedBalance", 0] },
+              ],
+            },
+            input.amount,
+          ],
+        },
+      },
+      {
+        $inc: { balance: -input.amount },
+      },
+      {
+        new: true,
+        session,
+        runValidators: true,
+      },
+    );
+
+    if (!card) {
+      throw ApiError.badRequest(
+        "Gift Card is invalid, expired, wrong currency, or has insufficient available balance.",
+      );
+    }
+  }
+
   const balanceAfter = Math.round(card.balance * 100) / 100;
-  const balanceBefore =
-    Math.round((balanceAfter + input.amount) * 100) / 100;
+  const balanceBefore = Math.round(
+    (balanceAfter + input.amount) * 100,
+  ) / 100;
 
   const [transaction] = await GiftCardTransactionModel.create(
     [

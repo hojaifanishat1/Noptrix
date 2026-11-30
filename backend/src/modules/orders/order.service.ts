@@ -9,6 +9,10 @@ import { InventoryModel } from "../inventory/inventory.model";
 import { syncInventoryStockQuantity } from "../inventory/inventory.service";
 import { awardLoyaltyPointsForOrder } from "../loyalty/loyalty.service";
 import { StockMovementModel } from "../stock-movements/stockMovement.model";
+import {
+  releaseGiftCardReservation,
+  reserveGiftCardBalance,
+} from "../gift-cards/gift-card.service";
 import { WarehouseModel } from "../warehouses/warehouse.model";
 import OrderModel from "./order.model";
 
@@ -372,6 +376,20 @@ export const createOrderFromCheckout = async (
 
       const order = orderDocuments[0];
 
+      // Reserve Gift Card balance in the same transaction as order creation.
+      if (order.giftCardCode && Number(order.giftCardAmount ?? 0) > 0) {
+        await reserveGiftCardBalance(
+          {
+            code: order.giftCardCode,
+            amount: Number(order.giftCardAmount),
+            currency: order.totals.currency,
+            customerId: order.userId.toString(),
+            orderId: order._id.toString(),
+          },
+          session,
+        );
+      }
+
       checkout.status = "COMPLETED";
       checkout.orderId = order._id;
       checkout.completedAt = new Date();
@@ -531,6 +549,7 @@ export const updateOrderStatus = async (
 
       if (nextStatus === "CANCELLED") {
         await releaseOrderInventoryAllocations(order, session);
+        await releaseGiftCardReservation(order._id.toString(), session);
         order.cancelledAt = new Date();
       }
 
