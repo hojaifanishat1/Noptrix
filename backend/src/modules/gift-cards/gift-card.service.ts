@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { Types, type ClientSession } from "mongoose";
 import GiftCardModel from "./gift-card.model";
+import GiftCardTransactionModel from "./gift-card-transaction.model";
 import type { CreateGiftCardInput, GiftCardListQuery } from "./gift-card.types";
 import { ApiError } from "../../utils/ApiError";
 
@@ -161,14 +162,56 @@ export async function setGiftCardStatus(
  * This function intentionally does not create an order or payment by itself.
  */
 export async function redeemGiftCardBalance(
-  input: { code: string; amount: number; currency: string },
+  input: {
+    code: string;
+    amount: number;
+    currency: string;
+    customerId: string;
+    orderId: string;
+  },
   session: ClientSession,
 ) {
   const code = normalizeCode(input.code);
   const currency = input.currency.trim().toUpperCase();
 
-  if (!Number.isFinite(input.amount) || input.amount <= 0) {
-    throw ApiError.badRequest("Gift card redemption amount must be positive");
+  if (
+    !Types.ObjectId.isValid(input.customerId) ||
+    !Types.ObjectId.isValid(input.orderId)
+  ) {
+    throw ApiError.badRequest("Invalid customer or order reference");
+  }
+
+  if (
+    !Number.isFinite(input.amount) ||
+    input.amount <= 0 ||
+    Math.abs(input.amount * 100 - Math.round(input.amount * 100)) > 1e-7
+  ) {
+    throw ApiError.badRequest(
+      "Gift card redemption amount must be positive and have at most two decimal places",
+    );
+  }
+
+  const customerId = new Types.ObjectId(input.customerId);
+  const orderId = new Types.ObjectId(input.orderId);
+
+  // Idempotency: an order can redeem the same gift card only once.
+  const existingTransaction = await GiftCardTransactionModel.findOne({
+    orderId,
+    customerId,
+    code,
+    type: "REDEEM",
+  }).session(session);
+
+  if (existingTransaction) {
+    return {
+      giftCardId: String(existingTransaction.giftCardId),
+      code: existingTransaction.code,
+      redeemedAmount: existingTransaction.amount,
+      remainingBalance: existingTransaction.balanceAfter,
+      currency: existingTransaction.currency,
+      transactionId: String(existingTransaction._id),
+      reused: true,
+    };
   }
 
   const now = new Date();
@@ -191,7 +234,28 @@ export async function redeemGiftCardBalance(
     );
   }
 
-  if (card.balance === 0) {
+  const balanceAfter = Math.round(card.balance * 100) / 100;
+  const balanceBefore =
+    Math.round((balanceAfter + input.amount) * 100) / 100;
+
+  const [transaction] = await GiftCardTransactionModel.create(
+    [
+      {
+        giftCardId: card._id,
+        customerId,
+        orderId,
+        code: card.code,
+        type: "REDEEM",
+        amount: input.amount,
+        balanceBefore,
+        balanceAfter,
+        currency: card.currency,
+      },
+    ],
+    { session },
+  );
+
+  if (balanceAfter === 0) {
     await GiftCardModel.updateOne(
       { _id: card._id, balance: 0 },
       { $set: { status: "DEPLETED" } },
@@ -203,7 +267,9 @@ export async function redeemGiftCardBalance(
     giftCardId: String(card._id),
     code: card.code,
     redeemedAmount: input.amount,
-    remainingBalance: card.balance,
+    remainingBalance: balanceAfter,
     currency: card.currency,
+    transactionId: String(transaction._id),
+    reused: false,
   };
 }

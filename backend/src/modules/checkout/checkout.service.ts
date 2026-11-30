@@ -12,6 +12,7 @@ import { ProductModel } from "../products/product.model";
 import ProductVariantModel from "../product-variants/variant.model";
 import type { ProductVariantDocument } from "../product-variants/variant.model";
 import { DeliveryEligibilityService } from "../delivery-areas/delivery-eligibility.service";
+import { validateCoupon } from "../coupons/coupon.service";
 
 import CheckoutModel from "./checkout.model";
 import type {
@@ -258,11 +259,16 @@ export const createCheckout = async (
       );
 
       /*
-       * Coupon validation, shipping fees and tax calculation must be
-       * connected to the corresponding project services before charging.
+       * Coupon discounts are calculated on the server.
        * Never trust discount, shipping or tax amounts from the client.
        */
-      const discountAmount = 0;
+      const couponValidation = input.couponCode
+        ? await validateCoupon(input.couponCode, subtotal)
+        : null;
+
+      const discountAmount = roundMoney(
+        couponValidation?.discountAmount ?? 0,
+      );
       const taxAmount = 0;
 
       if (input.paymentMethod !== "cod" && input.paymentMethod !== "online") {
