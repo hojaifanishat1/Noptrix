@@ -92,6 +92,8 @@ export interface Checkout {
   delivery?: CheckoutDeliverySnapshot;
   paymentMethod: string;
   couponCode?: string;
+  giftCardCode?: string;
+  giftCardAmount: number;
   totals: CheckoutTotals;
   orderId?: Types.ObjectId;
   expiresAt: Date;
@@ -106,6 +108,7 @@ export interface CreateCheckoutInput {
   shippingMethod?: string;
   paymentMethod: string;
   couponCode?: string;
+  giftCardCode?: string;
   idempotencyKey: string;
 }
 

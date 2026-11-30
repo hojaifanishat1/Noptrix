@@ -9,6 +9,7 @@ import {
   TRANSACTION_TYPES,
 } from "../transactions/transaction.model";
 import { awardLoyaltyPointsForOrder } from "../loyalty/loyalty.service";
+import { completePaidOrderWithGiftCard } from "../gift-cards/gift-card-redemption.service";
 import { dispatchAutomationEvent } from "../automation/automation.service";
 
 import {
@@ -100,11 +101,40 @@ export async function initiateCustomerPayment(input: {
     throw ApiError.badRequest("Payment method does not match the order.");
   }
 
-  const amount = Math.round(order.totals.totalAmount * 100) / 100;
+  const giftCardAmount =
+    Math.round(Number(order.giftCardAmount ?? 0) * 100) / 100;
+  const orderTotal = Math.round(order.totals.totalAmount * 100) / 100;
+  const amount = Math.round((orderTotal - giftCardAmount) * 100) / 100;
   const currency = order.totals.currency.toUpperCase();
 
-  if (!Number.isFinite(amount) || amount <= 0) {
-    throw ApiError.badRequest("Order total is not payable.");
+  if (
+    !Number.isFinite(giftCardAmount) ||
+    giftCardAmount < 0 ||
+    giftCardAmount > orderTotal
+  ) {
+    throw ApiError.badRequest("Order Gift Card amount is invalid.");
+  }
+
+  if (!Number.isFinite(amount) || amount < 0) {
+    throw ApiError.badRequest("Order payable amount is invalid.");
+  }
+
+  // A fully Gift Card-covered order must not create a zero-value
+  // payment with an external payment provider.
+  if (amount === 0) {
+    if (giftCardAmount <= 0 || giftCardAmount !== orderTotal) {
+      throw ApiError.badRequest(
+        "A zero-payable order must be fully covered by a Gift Card.",
+      );
+    }
+
+    await completePaidOrderWithGiftCard(order._id.toString());
+    await awardLoyaltyPointsForOrder(order._id.toString());
+
+    return {
+      reused: false,
+      payment: null,
+    };
   }
 
   if (!/^[A-Z]{3}$/.test(currency)) {
@@ -184,10 +214,7 @@ export async function initiateCustomerPayment(input: {
     }
 
     if (status === "success") {
-      await OrderModel.updateOne(
-        { _id: updated.orderId },
-        { $set: { paymentStatus: "PAID" } },
-      ).exec();
+      await completePaidOrderWithGiftCard(updated.orderId.toString());
       await awardLoyaltyPointsForOrder(updated.orderId.toString());
     }
 

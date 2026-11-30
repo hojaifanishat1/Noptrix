@@ -343,6 +343,10 @@ export const createOrderFromCheckout = async (
               : {}),
             ...(checkout.delivery ? { delivery: checkout.delivery } : {}),
             paymentMethod: checkout.paymentMethod,
+            ...(checkout.giftCardCode
+              ? { giftCardCode: checkout.giftCardCode }
+              : {}),
+            giftCardAmount: checkout.giftCardAmount ?? 0,
             paymentStatus:
               checkout.paymentStatus === "PAID"
                 ? "PAID"

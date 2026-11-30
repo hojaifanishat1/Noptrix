@@ -39,6 +39,13 @@ export const createCheckoutSchema = z
       .max(50)
       .transform((value) => value.toUpperCase())
       .optional(),
+    giftCardCode: z
+      .string()
+      .trim()
+      .min(3)
+      .max(100)
+      .transform((value) => value.toUpperCase())
+      .optional(),
     idempotencyKey: idempotencyKeySchema,
   })
   .strict();

@@ -13,6 +13,7 @@ import ProductVariantModel from "../product-variants/variant.model";
 import type { ProductVariantDocument } from "../product-variants/variant.model";
 import { DeliveryEligibilityService } from "../delivery-areas/delivery-eligibility.service";
 import { validateCoupon } from "../coupons/coupon.service";
+import { getGiftCardBalance } from "../gift-cards/gift-card.service";
 
 import CheckoutModel from "./checkout.model";
 import type {
@@ -382,6 +383,26 @@ export const createCheckout = async (
         subtotal - discountAmount + shippingAmount + taxAmount,
       );
 
+      // Gift Card is validated and recorded here.
+      // Balance deduction happens only after verified payment/COD collection.
+      let giftCardAmount = 0;
+      let giftCardCode: string | undefined;
+
+      if (input.giftCardCode) {
+        const giftCard = await getGiftCardBalance(input.giftCardCode);
+
+        if (giftCard.currency.toUpperCase() !== currency) {
+          throw ApiError.badRequest(
+            "Gift card currency does not match checkout currency.",
+          );
+        }
+
+        giftCardAmount = roundMoney(
+          Math.min(giftCard.balance, totalAmount),
+        );
+        giftCardCode = giftCard.code;
+      }
+
       const checkoutToken = randomBytes(32).toString("base64url");
 
       const checkoutDocuments = await CheckoutModel.create(
@@ -405,6 +426,8 @@ export const createCheckout = async (
             ...(input.couponCode
               ? { couponCode: input.couponCode.toUpperCase() }
               : {}),
+            ...(giftCardCode ? { giftCardCode } : {}),
+            giftCardAmount,
             totals: {
               currency,
               itemCount,

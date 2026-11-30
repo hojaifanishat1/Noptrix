@@ -341,6 +341,21 @@ const orderSchema = new Schema<Order>(
       trim: true,
       maxlength: 100,
     },
+    giftCardCode: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      maxlength: 100,
+    },
+    giftCardAmount: {
+      type: Number,
+      required: true,
+      default: 0,
+      min: 0,
+    },
+    giftCardRedeemedAt: {
+      type: Date,
+    },
     paymentStatus: {
       type: String,
       enum: ORDER_PAYMENT_STATUSES,

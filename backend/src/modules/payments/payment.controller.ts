@@ -41,6 +41,11 @@ export async function initiatePaymentController(
       success: true,
       data: result.payment,
       reused: result.reused,
+      paymentRequired: result.payment !== null,
+      paymentCompleted: result.payment === null,
+      ...(result.payment === null
+        ? { message: "Order paid successfully using Gift Card balance." }
+        : {}),
     });
   } catch (error) {
     next(error);

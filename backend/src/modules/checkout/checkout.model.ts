@@ -300,6 +300,18 @@ const checkoutSchema = new Schema<Checkout>(
       uppercase: true,
       maxlength: 50,
     },
+    giftCardCode: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      maxlength: 100,
+    },
+    giftCardAmount: {
+      type: Number,
+      required: true,
+      default: 0,
+      min: 0,
+    },
     totals: {
       type: checkoutTotalsSchema,
       required: true,

@@ -17,6 +17,7 @@ import {
 } from "../transactions/transaction.model";
 import { OrderModel } from "../orders/order.model";
 import { awardLoyaltyPointsForOrder } from "../loyalty/loyalty.service";
+import { completePaidOrderWithGiftCard } from "../gift-cards/gift-card-redemption.service";
 import { dispatchAutomationEvent } from "../automation/automation.service";
 import { WebhookEvent } from "./webhook.model";
 import {
@@ -173,10 +174,7 @@ async function markEventFailed(
 async function synchronizePaidOrder(
   orderId: Types.ObjectId | string,
 ): Promise<void> {
-  await OrderModel.updateOne(
-    { _id: orderId },
-    { $set: { paymentStatus: "PAID" } },
-  ).exec();
+  await completePaidOrderWithGiftCard(orderId.toString());
   await awardLoyaltyPointsForOrder(orderId.toString());
 }
 

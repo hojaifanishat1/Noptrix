@@ -110,6 +110,9 @@ export interface Order {
   shippingMethod?: string;
   delivery?: OrderDeliverySnapshot;
   paymentMethod: string;
+  giftCardCode?: string;
+  giftCardAmount: number;
+  giftCardRedeemedAt?: Date;
   paymentStatus: OrderPaymentStatus;
   fulfillmentStatus: OrderFulfillmentStatus;
   status: OrderStatus;
