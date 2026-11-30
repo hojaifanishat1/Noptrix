@@ -112,6 +112,7 @@ import rewardPointRoutes from "../modules/reward-points/reward-point.routes";
 import rewardPointAdminRoutes from "../modules/reward-points/reward-point.admin.routes";
 import loyaltyRoutes from "../modules/loyalty/loyalty.routes";
 import referralRoutes from "../modules/referrals/referral.routes";
+import referralAdminRoutes from "../modules/referrals/referral.admin.routes";
 import flashSaleRoutes from "../modules/flash-sales/flash-sale.routes";
 import giftCardRoutes from "../modules/gift-cards/gift-card.routes";
 import invoiceRoutes from "../modules/invoices/invoice.routes";
@@ -714,6 +715,7 @@ router.use("/low-stock", lowStockRoutes);
 router.use("/loyalty", loyaltyRoutes);
 router.use("/reward-points/admin", rewardPointAdminRoutes);
 router.use("/reward-points", rewardPointRoutes);
+router.use("/referrals/admin", referralAdminRoutes);
 router.use("/referrals", referralRoutes);
 
 router.use("/flash-sales", flashSaleRoutes);
