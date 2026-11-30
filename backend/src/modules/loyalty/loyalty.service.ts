@@ -28,17 +28,23 @@ async function requireActiveUser(userId: string) {
 }
 
 export async function getOrCreateLoyaltyProgram() {
+  const existing = await LoyaltyProgramModel.findOne({ key: "DEFAULT" });
+
+  if (existing) return existing;
+
   try {
-    return await LoyaltyProgramModel.findOneAndUpdate(
-      { key: "DEFAULT" },
-      { $setOnInsert: { key: "DEFAULT" } },
-      { upsert: true, new: true, setDefaultsOnInsert: true },
-    );
+    const program = new LoyaltyProgramModel({});
+    await program.save();
+    return program;
   } catch (error) {
     if ((error as { code?: number })?.code === 11000) {
-      const existing = await LoyaltyProgramModel.findOne({ key: "DEFAULT" });
-      if (existing) return existing;
+      const createdByAnotherRequest = await LoyaltyProgramModel.findOne({
+        key: "DEFAULT",
+      });
+
+      if (createdByAnotherRequest) return createdByAnotherRequest;
     }
+
     throw error;
   }
 }

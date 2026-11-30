@@ -85,7 +85,6 @@ const loyaltyProgramSchema = new Schema<LoyaltyProgram>(
       type: String,
       required: true,
       unique: true,
-      immutable: true,
       default: "DEFAULT",
     },
     name: {

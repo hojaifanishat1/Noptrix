@@ -109,6 +109,7 @@ import ratingRoutes from "../modules/ratings/rating.routes";
 import receiptRoutes from "../modules/receipts/receipt.routes";
 import lowStockRoutes from "../modules/low-stock/low-stock.routes";
 import rewardPointRoutes from "../modules/reward-points/reward-point.routes";
+import rewardPointAdminRoutes from "../modules/reward-points/reward-point.admin.routes";
 import loyaltyRoutes from "../modules/loyalty/loyalty.routes";
 import referralRoutes from "../modules/referrals/referral.routes";
 import flashSaleRoutes from "../modules/flash-sales/flash-sale.routes";
@@ -711,6 +712,7 @@ router.use("/ratings", ratingRoutes);
 router.use("/receipts", receiptRoutes);
 router.use("/low-stock", lowStockRoutes);
 router.use("/loyalty", loyaltyRoutes);
+router.use("/reward-points/admin", rewardPointAdminRoutes);
 router.use("/reward-points", rewardPointRoutes);
 router.use("/referrals", referralRoutes);
 
