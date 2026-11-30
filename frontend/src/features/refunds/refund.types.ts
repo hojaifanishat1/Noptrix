@@ -19,6 +19,8 @@ export interface RefundTransaction {
   responseMessage?: string;
   processedAt?: string;
   manualReference?: string;
+  refundDestination?: "MANUAL" | "GIFT_CARD";
+  giftCardCode?: string;
 }
 
 export interface RefundOrder {
@@ -139,6 +141,8 @@ export interface RefundActionInput {
 }
 
 export interface ManualRefundInput {
-  manualReference: string;
+  refundDestination: "MANUAL" | "GIFT_CARD";
+  manualReference?: string;
+  giftCardCode?: string;
   internalNote?: string;
 }

@@ -184,6 +184,10 @@ export default function AdminRefundsPage() {
 
   const [internalNote, setInternalNote] = useState("");
   const [manualReference, setManualReference] = useState("");
+  const [refundDestination, setRefundDestination] = useState<
+    "MANUAL" | "GIFT_CARD"
+  >("MANUAL");
+  const [giftCardCode, setGiftCardCode] = useState("");
 
   const loadData = useCallback(
     async (showRefresh = false) => {
@@ -257,6 +261,8 @@ export default function AdminRefundsPage() {
     setSelectedRefund(refund);
     setInternalNote(refund.internalNote ?? "");
     setManualReference("");
+    setRefundDestination("MANUAL");
+    setGiftCardCode("");
     setDetailsLoading(true);
     setNotice("");
 
@@ -336,24 +342,32 @@ export default function AdminRefundsPage() {
     if (!selectedRefund) return;
 
     const reference = manualReference.trim();
+    const cardCode = giftCardCode.trim();
 
-    if (reference.length < 3) {
+    if (refundDestination === "MANUAL" && reference.length < 3) {
       setError(
         "Enter a valid manual refund reference (at least 3 characters).",
       );
       return;
     }
 
-    if (
-      !window.confirm(
-        "Confirm that the money has actually been returned to the customer?",
-      )
-    ) {
+    if (refundDestination === "GIFT_CARD" && cardCode.length < 3) {
+      setError("Enter a valid Gift Card Code.");
       return;
     }
 
+    const confirmationMessage =
+      refundDestination === "GIFT_CARD"
+        ? "Confirm that you want to credit this refund amount to the selected Gift Card?"
+        : "Confirm that the money has actually been returned to the customer?";
+
+    if (!window.confirm(confirmationMessage)) return;
+
     const input: ManualRefundInput = {
-      manualReference: reference,
+      refundDestination,
+      ...(refundDestination === "MANUAL"
+        ? { manualReference: reference }
+        : { giftCardCode: cardCode }),
       internalNote: internalNote.trim() || undefined,
     };
 
@@ -370,7 +384,12 @@ export default function AdminRefundsPage() {
       ]);
 
       setManualReference("");
-      setNotice("Manual refund confirmation saved.");
+      setGiftCardCode("");
+      setNotice(
+        refundDestination === "GIFT_CARD"
+          ? "Refund successfully credited to the Gift Card."
+          : "Manual refund confirmation saved.",
+      );
     } catch (actionError) {
       setError(getErrorMessage(actionError));
     } finally {
@@ -818,6 +837,20 @@ export default function AdminRefundsPage() {
                       </span>
                     </div>
                     <div className="flex justify-between gap-3">
+                      <span className="text-gray-500">Refund destination</span>
+                      <span className="text-right font-medium text-gray-800 dark:text-gray-200">
+                        {selectedRefund.transaction.refundDestination ?? "MANUAL"}
+                      </span>
+                    </div>
+                    {selectedRefund.transaction.giftCardCode && (
+                      <div className="flex justify-between gap-3">
+                        <span className="text-gray-500">Gift Card Code</span>
+                        <span className="break-all text-right font-medium text-gray-800 dark:text-gray-200">
+                          {selectedRefund.transaction.giftCardCode}
+                        </span>
+                      </div>
+                    )}
+                    <div className="flex justify-between gap-3">
                       <span className="text-gray-500">Manual reference</span>
                       <span className="break-all text-right font-medium text-gray-800 dark:text-gray-200">
                         {selectedRefund.transaction.manualReference ?? "—"}
@@ -886,27 +919,80 @@ export default function AdminRefundsPage() {
                       </div>
                     </div>
                     <label
-                      htmlFor="manual-refund-reference"
+                      htmlFor="refund-destination"
                       className="mb-1.5 mt-4 block text-xs font-semibold text-amber-900 dark:text-amber-200"
                     >
-                      Manual reference *
+                      Refund Destination *
                     </label>
-                    <input
-                      id="manual-refund-reference"
-                      value={manualReference}
+                    <select
+                      id="refund-destination"
+                      value={refundDestination}
                       onChange={(event) =>
-                        setManualReference(event.target.value)
+                        setRefundDestination(
+                          event.target.value as "MANUAL" | "GIFT_CARD",
+                        )
                       }
-                      minLength={3}
-                      maxLength={200}
-                      placeholder="Bank transfer / cash return reference"
                       className="w-full rounded-lg border border-amber-300 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-amber-200 dark:border-amber-800 dark:bg-gray-950 dark:text-white"
-                    />
+                    >
+                      <option value="MANUAL">Manual / Cash / Bank Transfer</option>
+                      <option value="GIFT_CARD">Gift Card</option>
+                    </select>
+
+                    {refundDestination === "MANUAL" ? (
+                      <>
+                        <label
+                          htmlFor="manual-refund-reference"
+                          className="mb-1.5 mt-4 block text-xs font-semibold text-amber-900 dark:text-amber-200"
+                        >
+                          Manual reference *
+                        </label>
+                        <input
+                          id="manual-refund-reference"
+                          value={manualReference}
+                          onChange={(event) =>
+                            setManualReference(event.target.value)
+                          }
+                          minLength={3}
+                          maxLength={200}
+                          placeholder="Bank transfer / cash return reference"
+                          className="w-full rounded-lg border border-amber-300 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-amber-200 dark:border-amber-800 dark:bg-gray-950 dark:text-white"
+                        />
+                      </>
+                    ) : (
+                      <>
+                        <label
+                          htmlFor="refund-gift-card-code"
+                          className="mb-1.5 mt-4 block text-xs font-semibold text-amber-900 dark:text-amber-200"
+                        >
+                          Gift Card Code *
+                        </label>
+                        <input
+                          id="refund-gift-card-code"
+                          value={giftCardCode}
+                          onChange={(event) =>
+                            setGiftCardCode(event.target.value)
+                          }
+                          minLength={3}
+                          maxLength={100}
+                          placeholder="Enter the customer's Gift Card Code"
+                          autoComplete="off"
+                          className="w-full rounded-lg border border-amber-300 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-amber-200 dark:border-amber-800 dark:bg-gray-950 dark:text-white"
+                        />
+                        <p className="mt-2 text-xs text-amber-800 dark:text-amber-300">
+                          The refund amount will be credited to this Gift Card
+                          only after you confirm the refund.
+                        </p>
+                      </>
+                    )}
+
                     <button
                       type="button"
                       onClick={() => void handleManualConfirmation()}
                       disabled={
-                        actionLoading || manualReference.trim().length < 3
+                        actionLoading ||
+                        (refundDestination === "MANUAL"
+                          ? manualReference.trim().length < 3
+                          : giftCardCode.trim().length < 3)
                       }
                       className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
                     >
@@ -914,7 +1000,9 @@ export default function AdminRefundsPage() {
                         <Loader2 className="animate-spin" size={16} />
                       )}
                       <CheckCircle2 size={16} />
-                      Confirm money returned
+                      {refundDestination === "GIFT_CARD"
+                        ? "Confirm Gift Card Credit"
+                        : "Confirm Money Returned"}
                     </button>
                   </div>
                 )}
