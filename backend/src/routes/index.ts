@@ -118,6 +118,7 @@ import accountingRoutes from "../modules/accounting/accounting.routes";
 
 import { createMarketingCampaignRouter } from "../modules/marketing/campaigns/marketing-campaign.routes";
 import marketingBannersRoutes from "../modules/marketing/banners/marketing-banner.routes";
+import marketingAnalyticsRoutes from "../modules/marketing/analytics/marketing-analytics.routes";
 // import { ro } from "zod/v4/locales"; // Removed unused import
 
 const router = Router();
@@ -487,6 +488,7 @@ router.use("/marketing/sms-campaigns", createMarketingCampaignRouter("SMS"));
 router.use("/marketing/push-campaigns", createMarketingCampaignRouter("PUSH"));
 
 router.use("/marketing/banners", marketingBannersRoutes);
+router.use("/marketing/analytics", marketingAnalyticsRoutes);
 
 /*
 |--------------------------------------------------------------------------

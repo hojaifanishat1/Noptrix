@@ -1,7 +1,8 @@
+
 "use client";
 
-import MarketingWorkspace from "@/components/admin/marketing/marketing-workspace";
+import MarketingAnalytics from "@/components/admin/marketing/marketing-analytics";
 
 export default function Page() {
-  return <MarketingWorkspace section="analytics" />;
+  return <MarketingAnalytics />;
 }

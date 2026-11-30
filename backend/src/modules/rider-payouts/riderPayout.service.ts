@@ -16,6 +16,8 @@ export interface RiderPayoutQuery {
   status?: RiderPayoutStatus;
   riderId?: string;
   currency?: string;
+  from?: string;
+  to?: string;
 }
 
 export interface GenerateRiderPayoutInput {
