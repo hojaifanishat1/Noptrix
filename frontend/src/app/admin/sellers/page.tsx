@@ -234,6 +234,8 @@ export default function AdminSellersPage() {
     {
       key: "seller",
       header: "Seller",
+      sortable: true,
+      sortValue: (seller: Seller) => seller.businessName,
       cell: (seller: Seller) => (
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
@@ -255,6 +257,8 @@ export default function AdminSellersPage() {
     {
       key: "contact",
       header: "Contact",
+      sortable: true,
+      sortValue: (seller: Seller) => seller.email,
       cell: (seller: Seller) => (
         <div>
           <p className="text-sm text-foreground">
@@ -270,6 +274,8 @@ export default function AdminSellersPage() {
     {
       key: "type",
       header: "Type",
+      sortable: true,
+      sortValue: (seller: Seller) => seller.type,
       cell: (seller: Seller) => (
         <span className="text-sm text-muted-foreground">
           {seller.type}
@@ -279,6 +285,8 @@ export default function AdminSellersPage() {
     {
       key: "status",
       header: "Status",
+      sortable: true,
+      sortValue: (seller: Seller) => seller.status,
       cell: (seller: Seller) => (
         <StatusBadge status={seller.status} />
       ),
@@ -286,6 +294,8 @@ export default function AdminSellersPage() {
     {
       key: "verified",
       header: "Verified",
+      sortable: true,
+      sortValue: (seller: Seller) => new Date(seller.verifiedAt || 0).getTime(),
       cell: (seller: Seller) => (
         <div>
           <p className="text-sm text-foreground">
@@ -301,6 +311,8 @@ export default function AdminSellersPage() {
     {
       key: "joined",
       header: "Created",
+      sortable: true,
+      sortValue: (seller: Seller) => new Date(seller.createdAt || 0).getTime(),
       cell: (seller: Seller) => (
         <span className="text-sm text-muted-foreground">
           {formatDate(seller.createdAt)}
@@ -529,6 +541,23 @@ export default function AdminSellersPage() {
           loading={loading}
           loadingRows={8}
           emptyMessage="No sellers found. Try changing your filters."
+          searchable={true}
+          searchPlaceholder="Quick search sellers on this page..."
+          searchValue={(seller) =>
+            [
+              seller.businessName,
+              seller.sellerCode,
+              seller.email,
+              seller.phone,
+              seller.type,
+              seller.status,
+            ].join(" ")
+          }
+          enableSelection={true}
+          defaultDensity="comfortable"
+          stickyHeader={true}
+          title="Advanced Seller Table"
+          description="Sort, search and select seller records on the current page."
         />
 
         <div className="flex flex-col justify-between gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center">

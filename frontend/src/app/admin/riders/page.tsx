@@ -270,6 +270,8 @@ export default function OwnerRidersPage() {
     {
       key: "rider",
       header: "Rider",
+      sortable: true,
+      sortValue: (rider: Rider) => rider.name,
       cell: (rider: Rider) => (
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600">
@@ -290,6 +292,8 @@ export default function OwnerRidersPage() {
     {
       key: "contact",
       header: "Contact",
+      sortable: true,
+      sortValue: (rider: Rider) => rider.email,
       cell: (rider: Rider) => (
         <div>
           <p className="text-sm text-slate-800">
@@ -304,6 +308,8 @@ export default function OwnerRidersPage() {
     {
       key: "vehicle",
       header: "Vehicle",
+      sortable: true,
+      sortValue: (rider: Rider) => rider.vehicleType || "",
       cell: (rider: Rider) => (
         <div>
           <p className="text-sm text-slate-800">
@@ -318,6 +324,8 @@ export default function OwnerRidersPage() {
     {
       key: "type",
       header: "Type",
+      sortable: true,
+      sortValue: (rider: Rider) => rider.type,
       cell: (rider: Rider) => (
         <span className="text-sm text-slate-700">
           {rider.type}
@@ -327,6 +335,8 @@ export default function OwnerRidersPage() {
     {
       key: "status",
       header: "Status",
+      sortable: true,
+      sortValue: (rider: Rider) => rider.status,
       cell: (rider: Rider) => (
         <div className="space-y-1">
           <StatusBadge status={rider.status} />
@@ -341,6 +351,8 @@ export default function OwnerRidersPage() {
     {
       key: "joined",
       header: "Joined",
+      sortable: true,
+      sortValue: (rider: Rider) => new Date(rider.joinedAt || rider.createdAt || 0).getTime(),
       cell: (rider: Rider) => (
         <span className="text-sm text-slate-600">
           {formatDate(rider.joinedAt || rider.createdAt)}
@@ -557,6 +569,25 @@ export default function OwnerRidersPage() {
               ? "No riders match your current search or filters."
               : "No rider profiles yet. Riders will appear here after accepting an invitation."
           }
+          searchable={true}
+          searchPlaceholder="Quick search riders on this page..."
+          searchValue={(rider) =>
+            [
+              rider.name,
+              rider.riderCode,
+              rider.email,
+              rider.phone,
+              rider.vehicleType,
+              rider.vehicleNumber,
+              rider.type,
+              rider.status,
+            ].join(" ")
+          }
+          enableSelection={true}
+          defaultDensity="comfortable"
+          stickyHeader={true}
+          title="Advanced Rider Table"
+          description="Sort, search and select rider records on the current page."
         />
 
         {/* Pagination */}
