@@ -5,6 +5,10 @@ import { Download, RefreshCw, FileBarChart, Loader2 } from "lucide-react";
 
 import { sellerPayoutsAdminApi } from "@/services/api/seller-payouts-admin.api";
 import { riderPayoutsAdminApi } from "@/services/api/rider-payouts-admin.api";
+import {
+  AnimatedBarGraph,
+  AnimatedDonutChart,
+} from "@/components/admin/analytics/AnalyticsCharts";
 
 import type {
   SellerPayout,
@@ -414,6 +418,26 @@ export default function PayoutReportsPage() {
             </div>
           </div>
         ))}
+      </section>
+
+      <section className="grid gap-4 xl:grid-cols-2">
+        <AnimatedDonutChart
+          title="Payout Status Distribution"
+          description="Seller and rider payout records by current status"
+          data={payoutStatuses.map((item) => ({
+            label: item,
+            value: rows.filter((row) => row.status === item).length,
+          }))}
+        />
+
+        <AnimatedBarGraph
+          title="Seller vs Rider Payout Records"
+          description="Record counts from currently loaded payout data"
+          data={[
+            { label: "Seller", value: sellerCount },
+            { label: "Rider", value: riderCount },
+          ]}
+        />
       </section>
 
       <section className="overflow-hidden rounded-xl border dark:border-gray-800">

@@ -4,6 +4,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Download, RefreshCw, FileBarChart, Loader2 } from "lucide-react";
 
 import { paymentsAdminApi } from "@/services/api/payments-admin.api";
+import {
+  AnimatedDonutChart,
+} from "@/components/admin/analytics/AnalyticsCharts";
 import type {
   AdminPayment,
   PaymentStatus,
@@ -319,6 +322,15 @@ export default function PaymentReportsPage() {
           </div>
         ))}
       </section>
+
+      <AnimatedDonutChart
+        title="Payment Status Distribution"
+        description="Transaction counts from currently loaded and filtered payments"
+        data={statusCounts.map((item) => ({
+          label: item.status.replaceAll("_", " "),
+          value: item.count,
+        }))}
+      />
 
       <section className="overflow-hidden rounded-xl border dark:border-gray-800">
         <div className="border-b p-4 dark:border-gray-800">

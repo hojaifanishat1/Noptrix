@@ -7,6 +7,10 @@ import {
   sellerManagementAdminApi,
   type SellerPerformance,
 } from "@/services/api/seller-management-admin.api";
+import {
+  AnimatedBarGraph,
+  AnimatedDonutChart,
+} from "@/components/admin/analytics/AnalyticsCharts";
 
 export default function AdminSellerPerformancePage() {
   const [sellers, setSellers] = useState<Seller[]>([]);
@@ -77,6 +81,73 @@ export default function AdminSellerPerformancePage() {
           <Metric icon={<Package />} label="Units sold" value={data.summary.totalUnits.toLocaleString()} />
           <Metric icon={<Wallet />} label="Paid gross item value" value={data.summary.paidGrossAmount.toLocaleString(undefined,{maximumFractionDigits:2})} />
           <Metric icon={<Star />} label="Approved average rating" value={`${data.summary.averageApprovedRating.toFixed(2)} / 5`} />
+        </section>
+
+
+        {/* NOPTRIX_SELLER_PERFORMANCE_CHARTS */}
+        <section className="grid gap-4 lg:grid-cols-2">
+          <AnimatedDonutChart
+            title="Product Status"
+            data={data.productStats.map(item => ({
+              label: String(item._id),
+              value: item.count,
+            }))}
+          />
+          <AnimatedDonutChart
+            title="Review Status"
+            data={data.reviewStats.map(item => ({
+              label: String(item._id),
+              value: item.count,
+            }))}
+          />
+          <AnimatedBarGraph
+            title="Orders by Status"
+            description="Order counts grouped by order status"
+            data={data.orderStats.map(item => ({
+              label: String(item._id.status),
+              value: item.orderIds.length,
+            }))}
+          />
+          <AnimatedBarGraph
+            title="Payout Records"
+            data={data.payoutStats.map(item => ({
+              label: String(item._id),
+              value: item.count,
+            }))}
+          />
+        </section>
+
+        <section className="grid gap-4 lg:grid-cols-2">
+          <AnimatedDonutChart
+            title="Product Status Distribution"
+            data={data.productStats.map(item => ({
+              label: String(item._id),
+              value: Number(item.count),
+            }))}
+          />
+          <AnimatedDonutChart
+            title="Review Status Distribution"
+            data={data.reviewStats.map(item => ({
+              label: String(item._id),
+              value: Number(item.count),
+            }))}
+          />
+          <AnimatedBarGraph
+            title="Orders by Status and Payment"
+            description="Order counts; amounts are not combined across currencies"
+            data={data.orderStats.map(item => ({
+              label: `${item._id.status} / ${item._id.paymentStatus}`,
+              value: item.orderIds.length,
+            }))}
+          />
+          <AnimatedBarGraph
+            title="Payout Records by Status"
+            description="Payout record counts"
+            data={data.payoutStats.map(item => ({
+              label: String(item._id),
+              value: Number(item.count),
+            }))}
+          />
         </section>
 
         <section className="grid gap-4 lg:grid-cols-2">

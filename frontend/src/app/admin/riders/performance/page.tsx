@@ -9,6 +9,10 @@ import { ridersApi, type Rider } from "@/services/api/riders.api";
 import { deliveryAdminApi } from "@/services/api/delivery-admin.api";
 import apiClient from "@/services/api/client";
 import type { DeliveryRecord } from "@/features/delivery/delivery.types";
+import {
+  AnimatedBarGraph,
+  AnimatedDonutChart,
+} from "@/components/admin/analytics/AnalyticsCharts";
 
 type Earning = {
   _id: string;
@@ -344,6 +348,46 @@ export default function RiderPerformancePage() {
               Earnings include multiple currencies. Totals are not combined; inspect individual earning records for each currency.
             </p>
           )}
+
+          <section className="grid gap-4 lg:grid-cols-2">
+            <AnimatedDonutChart
+              title="Delivery Status Distribution"
+              description="Currently loaded delivery records"
+              data={stats.statuses.map(item => ({
+                label: item.status.replaceAll("_", " "),
+                value: item.count,
+              }))}
+            />
+            <AnimatedBarGraph
+              title="Earning Records by Status"
+              description="Record counts only; currencies are not combined"
+              data={(["PENDING", "APPROVED", "PAID", "CANCELLED"] as const).map(status => ({
+                label: status,
+                value: earnings.filter(item => item.status === status).length,
+              }))}
+            />
+          </section>
+
+
+          {/* NOPTRIX_RIDER_PERFORMANCE_CHARTS */}
+          <div className="grid gap-4 lg:grid-cols-2">
+            <AnimatedDonutChart
+              title="Delivery Status"
+              description="Delivery records by status"
+              data={stats.statuses.map(item => ({
+                label: item.status.replaceAll("_", " "),
+                value: item.count,
+              }))}
+            />
+            <AnimatedDonutChart
+              title="Earnings Status"
+              description="Earning record counts, not combined currency totals"
+              data={["PENDING", "APPROVED", "PAID", "CANCELLED"].map(status => ({
+                label: status,
+                value: earnings.filter(item => item.status === status).length,
+              }))}
+            />
+          </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
             <section className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">

@@ -3,6 +3,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import apiClient from "@/services/api/client";
 import {
+  AnimatedBarGraph,
+  AnimatedDonutChart,
+} from "@/components/admin/analytics/AnalyticsCharts";
+import {
   BarChart3,
   Award,
   Coins,
@@ -417,74 +421,45 @@ export default function ProgramAnalyticsPage() {
         })}
       </div>
 
+
+      {/* NOPTRIX_CUSTOMER_PROGRAM_ANALYTICS_CHARTS */}
+      <section className="grid gap-4 lg:grid-cols-2">
+        <AnimatedDonutChart
+          title="Reward Transaction Types"
+          description="All-time transaction counts"
+          data={transactionRows.map(item => ({
+            label: item.label,
+            value: item.count,
+          }))}
+        />
+        <AnimatedBarGraph
+          title="Reward Points by Transaction"
+          description="Points volume grouped by transaction type"
+          data={transactionRows.map(item => ({
+            label: item.label,
+            value: item.points,
+          }))}
+        />
+      </section>
+
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900 xl:col-span-2">
-          <div className="mb-5 flex items-center gap-2">
-            <Activity size={19} className="text-violet-600" />
-            <div>
-              <h2 className="font-semibold text-gray-900 dark:text-white">
-                Transaction Activity
-              </h2>
-              <p className="mt-1 text-xs text-gray-500">
-                All-time transaction counts by type
-              </p>
-            </div>
-          </div>
-
-          {loading ? (
-            <div className="py-12 text-center text-sm text-gray-500">
-              <Loader2 size={22} className="mx-auto mb-2 animate-spin" />
-              Loading transaction analytics...
-            </div>
-          ) : (
-            <div className="space-y-5">
-              {transactionRows.map((item) => {
-                const width = (item.count / maxTransactionCount) * 100;
-
-                return (
-                  <div key={item.key}>
-                    <div className="mb-2 flex items-center justify-between gap-3">
-                      <div>
-                        <p className="text-sm font-semibold text-gray-800 dark:text-gray-100">
-                          {item.label}
-                        </p>
-                        <p className="text-xs text-gray-400">
-                          {item.description}
-                        </p>
-                      </div>
-                      <div className="shrink-0 text-right">
-                        <p className="text-sm font-bold tabular-nums text-gray-900 dark:text-white">
-                          {formatNumber(item.count)}
-                        </p>
-                        <p className="text-xs text-gray-500">transactions</p>
-                      </div>
-                    </div>
-                    <div className="h-2.5 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
-                      <div
-                        className="h-full rounded-full bg-violet-500 transition-all"
-                        style={{ width: `${width}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          <div className="mt-6 grid grid-cols-2 gap-3 border-t border-gray-100 pt-5 dark:border-gray-800">
-            <div>
-              <p className="text-xs text-gray-500">Total Transactions</p>
-              <p className="mt-1 text-xl font-bold text-gray-900 dark:text-white">
-                {loading ? "—" : formatNumber(totalTransactions)}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs text-gray-500">Transaction Points Volume</p>
-              <p className="mt-1 text-xl font-bold text-gray-900 dark:text-white">
-                {loading ? "—" : formatNumber(totalTransactionPoints)}
-              </p>
-            </div>
-          </div>
+        <section className="grid gap-6 xl:col-span-2">
+          <AnimatedDonutChart
+            title="Reward Transaction Distribution"
+            description="All-time transaction counts grouped by type"
+            data={transactionRows.map(item => ({
+              label: item.label,
+              value: item.count,
+            }))}
+          />
+          <AnimatedBarGraph
+            title="Reward Points by Transaction Type"
+            description="Recorded points volume grouped by transaction type"
+            data={transactionRows.map(item => ({
+              label: item.label,
+              value: item.points,
+            }))}
+          />
         </section>
 
         <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900">
@@ -548,42 +523,6 @@ export default function ProgramAnalyticsPage() {
           </div>
         </section>
       </div>
-
-      <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900">
-        <div className="mb-5">
-          <h2 className="font-semibold text-gray-900 dark:text-white">
-            Transaction Points Breakdown
-          </h2>
-          <p className="mt-1 text-xs text-gray-500">
-            Recorded points volume grouped by transaction type
-          </p>
-        </div>
-
-        <div className="space-y-4">
-          {transactionRows.map((item) => {
-            const width = (item.points / maxTransactionPoints) * 100;
-
-            return (
-              <div key={item.key}>
-                <div className="mb-1.5 flex items-center justify-between gap-3">
-                  <span className="text-sm font-medium text-gray-700 dark:text-gray-200">
-                    {item.label}
-                  </span>
-                  <span className="text-sm font-semibold tabular-nums text-gray-900 dark:text-white">
-                    {formatNumber(item.points)} points
-                  </span>
-                </div>
-                <div className="h-2.5 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
-                  <div
-                    className="h-full rounded-full bg-indigo-500 transition-all"
-                    style={{ width: `${width}%` }}
-                  />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
 
       <p className="text-xs text-gray-400">
         Analytics are based on all-time reward point account and transaction

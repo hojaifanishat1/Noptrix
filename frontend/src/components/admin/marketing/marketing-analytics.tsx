@@ -4,6 +4,10 @@
 import { useCallback, useEffect, useState } from "react";
 import apiClient from "@/services/api/client";
 import {
+  AnimatedAreaGraph,
+  AnimatedDonutChart,
+} from "@/components/admin/analytics/AnalyticsCharts";
+import {
   Activity,
   AlertCircle,
   BarChart3,
@@ -209,7 +213,6 @@ export default function MarketingAnalytics() {
   const skipped = campaignStats?.skipped ?? 0;
 
   const daily = campaigns?.daily ?? [];
-  const maxDaily = Math.max(1, ...daily.map((item) => item.total));
 
   return (
     <main className="min-h-full bg-gray-50 p-5 md:p-8 dark:bg-black">
@@ -347,6 +350,69 @@ export default function MarketingAnalytics() {
               />
             </section>
 
+
+            {/* NOPTRIX_MARKETING_ANALYTICS_CHARTS */}
+            <section className="mb-5 grid gap-4 lg:grid-cols-2">
+              <AnimatedDonutChart
+                title="Campaign Status"
+                data={(campaigns?.byStatus ?? []).map(item => ({
+                  label: item.status ?? "Unknown",
+                  value: item.total ?? 0,
+                }))}
+              />
+              <AnimatedDonutChart
+                title="Campaign Channels"
+                data={(campaigns?.byChannel ?? []).map(item => ({
+                  label: item.channel ?? "Unknown",
+                  value: item.total ?? 0,
+                }))}
+              />
+              <AnimatedDonutChart
+                title="Delivery Status"
+                data={(deliveries?.byStatus ?? []).map(item => ({
+                  label: item.status ?? "Unknown",
+                  value: item.total ?? 0,
+                }))}
+              />
+              <AnimatedDonutChart
+                title="Banner Status"
+                data={(banners?.byStatus ?? []).map(item => ({
+                  label: item.status ?? "Unknown",
+                  value: item.total ?? 0,
+                }))}
+              />
+            </section>
+
+            <div className="mb-5">
+              <AnimatedAreaGraph
+                title="Daily Campaign Creation"
+                description="Campaign records created per day"
+                data={daily.map(item => ({
+                  label: item.date,
+                  value: item.total,
+                }))}
+              />
+            </div>
+
+            <section className="mb-5 grid gap-4 lg:grid-cols-2">
+              <AnimatedDonutChart
+                title="Campaign Status Distribution"
+                description="Campaign records grouped by current status"
+                data={(campaigns?.byStatus ?? []).map(item => ({
+                  label: item.status || "Unknown",
+                  value: Number(item.total ?? 0),
+                }))}
+              />
+              <AnimatedDonutChart
+                title="Campaign Channel Distribution"
+                description="Campaign records grouped by channel"
+                data={(campaigns?.byChannel ?? []).map(item => ({
+                  label: item.channel || "Unknown",
+                  value: Number(item.total ?? 0),
+                }))}
+              />
+            </section>
+
             <section className="mb-5 grid gap-4 lg:grid-cols-2">
               <Breakdown
                 title="Campaign Status"
@@ -394,46 +460,17 @@ export default function MarketingAnalytics() {
               </section>
             </section>
 
-            <section className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-950">
-              <div className="mb-5 flex items-center gap-2">
-                <BarChart3 size={18} className="text-gray-500" />
-                <h2 className="font-semibold text-gray-900 dark:text-white">
-                  Daily Campaign Creation
-                </h2>
-              </div>
-
-              {daily.length === 0 ? (
-                <p className="py-8 text-center text-sm text-gray-500">
-                  No daily campaign data available.
-                </p>
-              ) : (
-                <div className="flex min-h-52 items-end gap-2 overflow-x-auto pb-2">
-                  {daily.map((item) => (
-                    <div
-                      key={item.date}
-                      className="flex min-w-10 flex-1 flex-col items-center justify-end gap-2"
-                    >
-                      <span className="text-xs text-gray-500">
-                        {item.total}
-                      </span>
-                      <div
-                        title={`${item.date}: ${item.total} campaigns`}
-                        className="w-full max-w-12 rounded-t-md bg-gray-800 dark:bg-gray-200"
-                        style={{
-                          height: `${Math.max(4, (item.total / maxDaily) * 145)}px`,
-                        }}
-                      />
-                      <span className="text-[10px] text-gray-500">
-                        {new Date(`${item.date}T00:00:00`).toLocaleDateString(
-                          undefined,
-                          { day: "2-digit", month: "short" },
-                        )}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
+            <AnimatedAreaGraph
+              title="Daily Campaign Creation"
+              description="Campaigns created per day in the selected date range"
+              data={daily.map(item => ({
+                label: new Date(`${item.date}T00:00:00`).toLocaleDateString(
+                  undefined,
+                  { day: "2-digit", month: "short" },
+                ),
+                value: Number(item.total),
+              }))}
+            />
 
             <p className="mt-4 text-xs text-gray-400">
               Last updated: {lastUpdated || "—"}. Email QUEUED means accepted

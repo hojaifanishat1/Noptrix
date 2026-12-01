@@ -15,7 +15,10 @@ import { customersApi } from "@/services/api/customers.api";
 import { productsAdminApi } from "@/services/api/products-admin.api";
 import { sellersApi } from "@/services/api/sellers.api";
 
-import AnimatedBarChart from "@/components/admin/analytics/AnimatedBarChart";
+import {
+  AnimatedAreaGraph,
+  AnimatedDonutChart,
+} from "@/components/admin/analytics/AnalyticsCharts";
 
 type ReportKind = "customers" | "products" | "sellers";
 
@@ -398,8 +401,6 @@ export default function EntityAnalyticsPage({
       .slice(-12);
   }, [filtered]);
 
-  const maxTrend = Math.max(1, ...trend.map(([, value]) => value));
-
   const statuses = Array.from(new Set(rows.map((row) => row.status))).sort();
 
   return (
@@ -542,18 +543,22 @@ export default function EntityAnalyticsPage({
       </section>
 
       <section className="grid gap-4 xl:grid-cols-2">
-        <AnimatedBarChart
-          title={kind === "products" ? "Category Breakdown" : "Status Breakdown"}
-          description="Distribution of records matching the current filters"
+        <AnimatedDonutChart
+          title={
+            kind === "products"
+              ? "Product Category Distribution"
+              : "Status Distribution"
+          }
+          description="Distribution from the records matching current filters"
           data={breakdown.slice(0, 10).map((item) => ({
             label: item.label,
             value: item.count,
           }))}
         />
 
-        <AnimatedBarChart
+        <AnimatedAreaGraph
           title="Monthly Registration / Creation Trend"
-          description="Latest 12 months in the filtered records"
+          description="Latest 12 months from filtered records"
           data={trend.map(([month, count]) => ({
             label: month,
             value: count,

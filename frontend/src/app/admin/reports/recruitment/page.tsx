@@ -18,6 +18,10 @@ import {
   type RecruitmentReportsSummary,
 } from "@/features/job-applications/job-application.types";
 import { jobApplicationsApi } from "@/services/api/job-applications.api";
+import {
+  AnimatedAreaGraph,
+  AnimatedDonutChart,
+} from "@/components/admin/analytics/AnalyticsCharts";
 
 const STATUS_LABELS: Record<JobApplicationStatus, string> = {
   SUBMITTED: "Submitted",
@@ -293,83 +297,23 @@ export default function RecruitmentReportsPage() {
             </section>
 
             <section className="grid gap-6 xl:grid-cols-2">
-              <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div>
-                  <h2 className="font-semibold text-slate-900">
-                    Application funnel
-                  </h2>
-                  <p className="mt-1 text-sm text-slate-500">
-                    Current status distribution for the selected date range.
-                  </p>
-                </div>
-                <div className="mt-6 space-y-4">
-                  {JOB_APPLICATION_STATUSES.map((status) => {
-                    const count = statusCounts?.[status] ?? 0;
-                    const percentage =
-                      totalApplications > 0
-                        ? (count / totalApplications) * 100
-                        : 0;
+              <AnimatedDonutChart
+                title="Application Status Distribution"
+                description="Recruitment pipeline for the selected date range"
+                data={JOB_APPLICATION_STATUSES.map((status) => ({
+                  label: STATUS_LABELS[status],
+                  value: statusCounts?.[status] ?? 0,
+                }))}
+              />
 
-                    return (
-                      <div key={status}>
-                        <div className="mb-1.5 flex items-center justify-between gap-3 text-sm">
-                          <span className="font-medium text-slate-700">
-                            {STATUS_LABELS[status]}
-                          </span>
-                          <span className="tabular-nums text-slate-500">
-                            {count.toLocaleString()} · {percentage.toFixed(0)}%
-                          </span>
-                        </div>
-                        <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
-                          <div
-                            className={`h-full rounded-full ${STATUS_COLORS[status]}`}
-                            style={{ width: `${percentage}%` }}
-                          />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </article>
-
-              <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div>
-                  <h2 className="font-semibold text-slate-900">
-                    Monthly application trend
-                  </h2>
-                  <p className="mt-1 text-sm text-slate-500">
-                    Applications received per month, latest 12 months.
-                  </p>
-                </div>
-                {latestMonths.length === 0 ? (
-                  <p className="mt-8 rounded-lg bg-slate-50 p-6 text-center text-sm text-slate-500">
-                    No application activity in this date range.
-                  </p>
-                ) : (
-                  <div className="mt-7 flex h-56 items-end gap-2 overflow-x-auto border-b border-slate-100 pb-2 sm:gap-3">
-                    {latestMonths.map((month) => (
-                      <div
-                        key={month.month}
-                        className="flex h-full min-w-10 flex-1 flex-col items-center justify-end gap-2"
-                        title={`${formatMonth(month.month)}: ${month.count} applications`}
-                      >
-                        <span className="text-xs font-medium tabular-nums text-slate-600">
-                          {month.count}
-                        </span>
-                        <div
-                          className="w-full max-w-10 rounded-t-md bg-blue-500 transition-all"
-                          style={{
-                            height: `${Math.max(4, (month.count / maximumMonthlyCount) * 100)}%`,
-                          }}
-                        />
-                        <span className="whitespace-nowrap text-[10px] text-slate-500">
-                          {formatMonth(month.month)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </article>
+              <AnimatedAreaGraph
+                title="Monthly Application Trend"
+                description="Applications received per month, latest 12 months"
+                data={latestMonths.map((month) => ({
+                  label: formatMonth(month.month),
+                  value: month.count,
+                }))}
+              />
             </section>
 
             <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">

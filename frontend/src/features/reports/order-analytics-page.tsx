@@ -7,7 +7,6 @@ import {
   RefreshCw,
   ShoppingCart,
   Wallet,
-  TrendingUp,
   AlertTriangle,
 } from "lucide-react";
 
@@ -17,7 +16,10 @@ import type {
   OrderStatus,
 } from "@/features/orders/order.types";
 
-import AnimatedBarChart from "@/components/admin/analytics/AnimatedBarChart";
+import {
+  AnimatedLineGraph,
+  AnimatedDonutChart,
+} from "@/components/admin/analytics/AnalyticsCharts";
 
 type ReportMode = "sales" | "orders" | "revenue";
 
@@ -322,13 +324,6 @@ export default function OrderAnalyticsPage({
     [filteredOrders],
   );
 
-  const maxTrend = Math.max(
-    1,
-    ...dailyTrend.map((item) =>
-      mode === "orders" ? item.orders : item.amount,
-    ),
-  );
-
   const totalOrders = filteredOrders.length;
   const deliveredOrders = filteredOrders.filter(
     (order) => order.status === "DELIVERED",
@@ -548,83 +543,38 @@ export default function OrderAnalyticsPage({
         ))}
       </section>
 
-      <AnimatedBarChart
-        title={
-          mode === "orders"
-            ? "Daily Order Volume"
-            : "Daily Order Value Trend"
-        }
-        description="Latest 14 dates from loaded and filtered order records"
-        data={dailyTrend.map((item) => ({
-          label: item.date,
-          value: mode === "orders" ? item.orders : item.amount,
-        }))}
-        valueFormatter={(value) =>
-          mode === "orders"
-            ? value.toLocaleString()
-            : value.toLocaleString(undefined, { maximumFractionDigits: 2 })
-        }
-        emptyMessage="No trend data available for this selection."
-      />
+      <section className="grid gap-4 xl:grid-cols-2">
+        <AnimatedLineGraph
+          title={
+            mode === "orders" || currencySummaries.length !== 1
+              ? "Daily Order Volume"
+              : `Daily Order Value · ${currencySummaries[0]?.currency ?? ""}`
+          }
+          description={
+            mode === "orders" || currencySummaries.length !== 1
+              ? "Daily order count from loaded and filtered records"
+              : "Daily order value in the selected single currency"
+          }
+          data={dailyTrend.map((item) => ({
+            label: item.date.slice(5),
+            value:
+              mode === "orders" || currencySummaries.length !== 1
+                ? item.orders
+                : item.amount,
+          }))}
+        />
 
-      <section className="rounded-xl border bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
-        <div className="mb-5 flex items-center justify-between gap-3">
-          <div>
-            <h2 className="font-semibold">
-              {mode === "orders"
-                ? "Daily Order Volume"
-                : "Daily Order Value Trend"}
-            </h2>
-            <p className="text-xs text-gray-500">
-              Latest 14 dates in the loaded and filtered data
-            </p>
-          </div>
-          <TrendingUp className="text-blue-600" size={20} />
-        </div>
-
-        {loading ? (
-          <p className="py-8 text-center text-sm text-gray-500">
-            Loading report...
-          </p>
-        ) : dailyTrend.length === 0 ? (
-          <p className="py-8 text-center text-sm text-gray-500">
-            No trend data available for this selection.
-          </p>
-        ) : (
-          <div className="space-y-3">
-            {dailyTrend.map((item) => {
-              const value =
-                mode === "orders" ? item.orders : item.amount;
-              const width = Math.max(
-                2,
-                (value / maxTrend) * 100,
-              );
-
-              return (
-                <div
-                  key={item.date}
-                  className="grid grid-cols-[90px_1fr_auto] items-center gap-3 text-xs"
-                >
-                  <span className="text-gray-500">{item.date}</span>
-                  <div className="h-3 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
-                    <div
-                      className="h-full rounded-full bg-blue-600"
-                      style={{ width: `${width}%` }}
-                    />
-                  </div>
-                  <strong className="min-w-16 text-right">
-                    {mode === "orders"
-                      ? item.orders
-                      : item.amount.toLocaleString(undefined, {
-                          maximumFractionDigits: 0,
-                        })}
-                  </strong>
-                </div>
-              );
-            })}
-          </div>
-        )}
+        <AnimatedDonutChart
+          title="Order Status Distribution"
+          description="Current status mix in the filtered orders"
+          data={statusSummary.map((item) => ({
+            label: item.status.replaceAll("_", " "),
+            value: item.count,
+          }))}
+        />
       </section>
+
+
 
       <section className="rounded-xl border bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
         <h2 className="mb-4 font-semibold">Order Status Breakdown</h2>

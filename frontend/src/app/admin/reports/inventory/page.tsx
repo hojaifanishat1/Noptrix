@@ -21,11 +21,14 @@ import { inventoryAdminApi } from "@/services/api/inventory-admin.api";
 import { lowStockAdminApi } from "@/services/api/low-stock-admin.api";
 import { stockMovementsAdminApi } from "@/services/api/stock-movements-admin.api";
 import { warehouseAdminApi } from "@/services/api/warehouse-admin.api";
-
 import type { Inventory } from "@/features/inventory/inventory.types";
 import type { LowStockItem, LowStockSummary } from "@/features/low-stock/low-stock.types";
 import type { StockMovement, StockMovementType } from "@/features/stock-movements/stock-movement.types";
 import type { Warehouse } from "@/features/warehouses/warehouse.types";
+import {
+  AnimatedBarGraph,
+  AnimatedDonutChart,
+} from "@/components/admin/analytics/AnalyticsCharts";
 
 type Tab = "overview" | "stock" | "alerts" | "movements";
 
@@ -511,6 +514,30 @@ export default function InventoryReportsPage() {
         })}
       </div>
 
+
+      {/* NOPTRIX_INVENTORY_ANALYTICS_CHARTS */}
+      {tab === "overview" && (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <AnimatedDonutChart
+            title="Inventory Health"
+            description="Current stock distribution"
+            data={[
+              { label: "In Stock", value: inStockCount },
+              { label: "Low Stock", value: alertSummary.lowStock },
+              { label: "Out of Stock", value: alertSummary.outOfStock },
+            ]}
+          />
+          <AnimatedBarGraph
+            title="Stock Alerts"
+            description="Low and out-of-stock inventory"
+            data={[
+              { label: "Low Stock", value: alertSummary.lowStock },
+              { label: "Out of Stock", value: alertSummary.outOfStock },
+            ]}
+          />
+        </div>
+      )}
+
       <div className="flex flex-wrap gap-2 border-b border-gray-200 dark:border-gray-800">
         {tabs.map((item) => (
           <button
@@ -628,56 +655,15 @@ export default function InventoryReportsPage() {
 
       {tab === "overview" && (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-          <section className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
-            <h2 className="font-semibold text-gray-900 dark:text-white">
-              Stock Health
-            </h2>
-            <div className="mt-5 space-y-4">
-              {[
-                {
-                  label: "Low Stock",
-                  value: alertSummary.lowStock,
-                  color: "bg-amber-500",
-                },
-                {
-                  label: "Out of Stock",
-                  value: alertSummary.outOfStock,
-                  color: "bg-red-500",
-                },
-                {
-                  label: "Available Stock Records",
-                  value: inStockCount,
-                  color: "bg-emerald-500",
-                },
-              ].map((item) => {
-                const max = Math.max(
-                  alertSummary.totalAlerts,
-                  inStockCount,
-                  1,
-                );
-                return (
-                  <div key={item.label}>
-                    <div className="mb-1.5 flex justify-between text-sm">
-                      <span className="text-gray-600 dark:text-gray-300">
-                        {item.label}
-                      </span>
-                      <strong className="text-gray-900 dark:text-white">
-                        {item.value.toLocaleString()}
-                      </strong>
-                    </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
-                      <div
-                        className={`h-full rounded-full ${item.color}`}
-                        style={{
-                          width: `${Math.min(100, (item.value / max) * 100)}%`,
-                        }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
+          <AnimatedDonutChart
+            title="Inventory Stock Health"
+            description="Available, low-stock and out-of-stock records"
+            data={[
+              { label: "Available", value: inStockCount },
+              { label: "Low Stock", value: alertSummary.lowStock },
+              { label: "Out of Stock", value: alertSummary.outOfStock },
+            ]}
+          />
 
           <section className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
             <h2 className="font-semibold text-gray-900 dark:text-white">
