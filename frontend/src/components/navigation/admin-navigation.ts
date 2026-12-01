@@ -869,6 +869,13 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly AdminNavigationSection[] = [
         permission: "transactions.read",
       },
       {
+        id: "payment-refund-transactions",
+        label: "Refund Transactions",
+        href: "/admin/payments/refund-transactions",
+        icon: RotateCcw,
+        permission: "transactions.read",
+      },
+      {
         id: "payment-methods",
         label: "Payment Methods",
         href: "/admin/payment-methods",
@@ -888,13 +895,6 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly AdminNavigationSection[] = [
         href: "/admin/payments/failures",
         icon: Activity,
         permission: "payments.read",
-      },
-      {
-        id: "payment-refunds",
-        label: "Refunds",
-        href: "/admin/refunds",
-        icon: RotateCcw,
-        permission: "refunds.read",
       },
       {
         id: "payment-seller-payouts",

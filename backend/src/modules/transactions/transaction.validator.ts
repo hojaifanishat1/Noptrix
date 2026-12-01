@@ -33,6 +33,29 @@ export const transactionListQuerySchema = z
         TRANSACTION_TYPES.WEBHOOK_RECEIVED,
       ])
       .optional(),
+    types: z
+      .string()
+      .trim()
+      .min(1)
+      .transform((value) => value.split(",").map((item) => item.trim()))
+      .pipe(
+        z.array(
+          z.enum([
+            TRANSACTION_TYPES.PAYMENT_CREATED,
+            TRANSACTION_TYPES.PAYMENT_PENDING,
+            TRANSACTION_TYPES.PAYMENT_PROCESSING,
+            TRANSACTION_TYPES.PAYMENT_SUCCEEDED,
+            TRANSACTION_TYPES.PAYMENT_FAILED,
+            TRANSACTION_TYPES.PAYMENT_CANCELLED,
+            TRANSACTION_TYPES.PAYMENT_EXPIRED,
+            TRANSACTION_TYPES.REFUND_REQUESTED,
+            TRANSACTION_TYPES.REFUND_SUCCEEDED,
+            TRANSACTION_TYPES.REFUND_FAILED,
+            TRANSACTION_TYPES.WEBHOOK_RECEIVED,
+          ]),
+        ).min(1).max(3),
+      )
+      .optional(),
     status: z
       .enum(
         Object.values(PAYMENT_TRANSACTION_STATUSES) as [string, ...string[]],

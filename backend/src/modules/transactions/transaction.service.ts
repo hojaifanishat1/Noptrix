@@ -29,7 +29,8 @@ function normalizePagination(page = 1, limit = 20) {
 function buildTransactionFilter(query: TransactionListQuery) {
   const filter: Record<string, unknown> = {};
 
-  if (query.type) filter.type = query.type;
+  if (query.types?.length) filter.type = { $in: query.types };
+  else if (query.type) filter.type = query.type;
   if (query.status) filter.status = query.status;
   if (query.orderId) filter.orderId = query.orderId;
   if (query.paymentId) filter.paymentId = query.paymentId;

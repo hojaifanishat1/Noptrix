@@ -46,6 +46,7 @@ export interface TransactionFilters {
   page: number;
   limit: number;
   type?: TransactionType | "";
+  types?: TransactionType[];
   status?: TransactionStatus | "";
   orderId?: string;
   paymentId?: string;

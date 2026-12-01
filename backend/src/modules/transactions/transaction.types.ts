@@ -5,6 +5,7 @@ export interface TransactionListQuery {
   page: number;
   limit: number;
   type?: TransactionType;
+  types?: TransactionType[];
   status?: string;
   orderId?: string;
   paymentId?: string;

@@ -24,6 +24,7 @@ export const transactionsAdminApi = {
           page: filters.page,
           limit: filters.limit,
           type: filters.type || undefined,
+          types: filters.types?.length ? filters.types.join(",") : undefined,
           status: filters.status || undefined,
           orderId: filters.orderId?.trim() || undefined,
           paymentId: filters.paymentId?.trim() || undefined,

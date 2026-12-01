@@ -117,6 +117,7 @@ export const getAdminTransactions = async (
       page: parsed.data.page,
       limit: parsed.data.limit,
       ...(parsed.data.type ? { type: parsed.data.type } : {}),
+      ...(parsed.data.types ? { types: parsed.data.types } : {}),
       ...(parsed.data.status ? { status: parsed.data.status } : {}),
       ...(parsed.data.orderId ? { orderId: parsed.data.orderId } : {}),
       ...(parsed.data.paymentId ? { paymentId: parsed.data.paymentId } : {}),
