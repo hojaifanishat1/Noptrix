@@ -1250,7 +1250,7 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly AdminNavigationSection[] = [
         label: "Notification Analytics",
         href: "/admin/reports/notifications",
         icon: Bell,
-        permission: "reports.notifications.read",
+        permission: "broadcast.read",
       },
       {
         id: "cohort-analytics",
