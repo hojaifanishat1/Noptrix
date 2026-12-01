@@ -38,7 +38,10 @@ import type {
     DashboardOverview,
 } from "@/types/dashboard";
 
-import AnimatedBarChart from "@/components/admin/analytics/AnimatedBarChart";
+import {
+    AnimatedBarGraph,
+    AnimatedDonutChart,
+} from "@/components/admin/analytics/AnalyticsCharts";
 
 
 /*
@@ -578,14 +581,14 @@ export default function AdminPage() {
             </section>}
 
 
-            {/* Animated Application Analytics */}
+            {/* Application Charts */}
 
             {canSeePipelines && (
-                <section className="mt-8 grid gap-6 lg:grid-cols-2">
+                <section className="mt-8 grid gap-6 xl:grid-cols-2">
                     {dashboard.access.sellerApplications && (
-                        <AnimatedBarChart
-                            title="Seller Application Analytics"
-                            description="Current seller application lifecycle"
+                        <AnimatedDonutChart
+                            title="Seller Application Status"
+                            description="Current seller application distribution"
                             data={[
                                 { label: "Submitted", value: sellerApplications.submitted },
                                 { label: "Under review", value: sellerApplications.underReview },
@@ -596,12 +599,12 @@ export default function AdminPage() {
                     )}
 
                     {dashboard.access.jobApplications && (
-                        <AnimatedBarChart
-                            title="Recruitment Analytics"
-                            description="Current job application lifecycle"
+                        <AnimatedBarGraph
+                            title="Recruitment Pipeline"
+                            description="Job applications by current lifecycle stage"
                             data={[
                                 { label: "Submitted", value: jobApplications.submitted },
-                                { label: "Under review", value: jobApplications.underReview },
+                                { label: "Review", value: jobApplications.underReview },
                                 { label: "Shortlisted", value: jobApplications.shortlisted },
                                 { label: "Interview", value: jobApplications.interview },
                                 { label: "Selected", value: jobApplications.selected },
