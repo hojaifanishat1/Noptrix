@@ -1391,14 +1391,14 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly AdminNavigationSection[] = [
       {
         id: "security-admin-activity",
         label: "Admin Activity",
-        href: "/admin/security/admin-activity",
+        href: "/admin/admin-activity",
         icon: Activity,
         ownerOnly: true,
       },
       {
         id: "security-audit-logs",
         label: "Audit Logs",
-        href: "/admin/security/audit-logs",
+        href: "/admin/audit-logs",
         icon: History,
         ownerOnly: true,
       },
