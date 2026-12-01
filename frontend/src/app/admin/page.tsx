@@ -38,6 +38,8 @@ import type {
     DashboardOverview,
 } from "@/types/dashboard";
 
+import AnimatedBarChart from "@/components/admin/analytics/AnimatedBarChart";
+
 
 /*
 |--------------------------------------------------------------------------
@@ -575,6 +577,41 @@ export default function AdminPage() {
                 </div>
             </section>}
 
+
+            {/* Animated Application Analytics */}
+
+            {canSeePipelines && (
+                <section className="mt-8 grid gap-6 lg:grid-cols-2">
+                    {dashboard.access.sellerApplications && (
+                        <AnimatedBarChart
+                            title="Seller Application Analytics"
+                            description="Current seller application lifecycle"
+                            data={[
+                                { label: "Submitted", value: sellerApplications.submitted },
+                                { label: "Under review", value: sellerApplications.underReview },
+                                { label: "Approved", value: sellerApplications.approved },
+                                { label: "Rejected", value: sellerApplications.rejected },
+                            ]}
+                        />
+                    )}
+
+                    {dashboard.access.jobApplications && (
+                        <AnimatedBarChart
+                            title="Recruitment Analytics"
+                            description="Current job application lifecycle"
+                            data={[
+                                { label: "Submitted", value: jobApplications.submitted },
+                                { label: "Under review", value: jobApplications.underReview },
+                                { label: "Shortlisted", value: jobApplications.shortlisted },
+                                { label: "Interview", value: jobApplications.interview },
+                                { label: "Selected", value: jobApplications.selected },
+                                { label: "Rejected", value: jobApplications.rejected },
+                                { label: "Withdrawn", value: jobApplications.withdrawn },
+                            ]}
+                        />
+                    )}
+                </section>
+            )}
 
             {/* Pipelines */}
 

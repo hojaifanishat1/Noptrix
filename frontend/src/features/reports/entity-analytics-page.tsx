@@ -15,6 +15,8 @@ import { customersApi } from "@/services/api/customers.api";
 import { productsAdminApi } from "@/services/api/products-admin.api";
 import { sellersApi } from "@/services/api/sellers.api";
 
+import AnimatedBarChart from "@/components/admin/analytics/AnimatedBarChart";
+
 type ReportKind = "customers" | "products" | "sellers";
 
 interface ReportRow {
@@ -540,75 +542,23 @@ export default function EntityAnalyticsPage({
       </section>
 
       <section className="grid gap-4 xl:grid-cols-2">
-        <div className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
-          <h2 className="mb-4 font-semibold text-gray-900 dark:text-white">
-            {kind === "products" ? "Category Breakdown" : "Status Breakdown"}
-          </h2>
-          {loading ? (
-            <p className="text-sm text-gray-500">Loading breakdown...</p>
-          ) : breakdown.length === 0 ? (
-            <p className="text-sm text-gray-500">No data available.</p>
-          ) : (
-            <div className="space-y-3">
-              {breakdown.slice(0, 10).map((item) => {
-                const percent = filtered.length
-                  ? (item.count / filtered.length) * 100
-                  : 0;
+        <AnimatedBarChart
+          title={kind === "products" ? "Category Breakdown" : "Status Breakdown"}
+          description="Distribution of records matching the current filters"
+          data={breakdown.slice(0, 10).map((item) => ({
+            label: item.label,
+            value: item.count,
+          }))}
+        />
 
-                return (
-                  <div key={item.label}>
-                    <div className="mb-1 flex justify-between gap-3 text-sm">
-                      <span className="truncate text-gray-700 dark:text-gray-300">
-                        {item.label}
-                      </span>
-                      <span className="font-medium text-gray-900 dark:text-white">
-                        {formatNumber(item.count)}
-                      </span>
-                    </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
-                      <div
-                        className="h-full rounded-full bg-blue-600"
-                        style={{ width: `${percent}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        <div className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
-          <h2 className="mb-4 font-semibold text-gray-900 dark:text-white">
-            Monthly Registration / Creation Trend
-          </h2>
-          {loading ? (
-            <p className="text-sm text-gray-500">Loading trend...</p>
-          ) : trend.length === 0 ? (
-            <p className="text-sm text-gray-500">No date data available.</p>
-          ) : (
-            <div className="space-y-3">
-              {trend.map(([month, count]) => (
-                <div key={month}>
-                  <div className="mb-1 flex justify-between text-sm">
-                    <span className="text-gray-600 dark:text-gray-400">
-                      {month}
-                    </span>
-                    <span className="font-medium text-gray-900 dark:text-white">
-                      {formatNumber(count)}
-                    </span>
-                  </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
-                    <div
-                      className="h-full rounded-full bg-indigo-500"
-                      style={{ width: `${(count / maxTrend) * 100}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        <AnimatedBarChart
+          title="Monthly Registration / Creation Trend"
+          description="Latest 12 months in the filtered records"
+          data={trend.map(([month, count]) => ({
+            label: month,
+            value: count,
+          }))}
+        />
       </section>
 
       {kind === "products" && (

@@ -17,6 +17,8 @@ import type {
   OrderStatus,
 } from "@/features/orders/order.types";
 
+import AnimatedBarChart from "@/components/admin/analytics/AnimatedBarChart";
+
 type ReportMode = "sales" | "orders" | "revenue";
 
 const PAGE_SIZE = 100;
@@ -545,6 +547,25 @@ export default function OrderAnalyticsPage({
           </article>
         ))}
       </section>
+
+      <AnimatedBarChart
+        title={
+          mode === "orders"
+            ? "Daily Order Volume"
+            : "Daily Order Value Trend"
+        }
+        description="Latest 14 dates from loaded and filtered order records"
+        data={dailyTrend.map((item) => ({
+          label: item.date,
+          value: mode === "orders" ? item.orders : item.amount,
+        }))}
+        valueFormatter={(value) =>
+          mode === "orders"
+            ? value.toLocaleString()
+            : value.toLocaleString(undefined, { maximumFractionDigits: 2 })
+        }
+        emptyMessage="No trend data available for this selection."
+      />
 
       <section className="rounded-xl border bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
         <div className="mb-5 flex items-center justify-between gap-3">
