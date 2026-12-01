@@ -486,7 +486,10 @@ export default function AdminSidebar({
           ? "w-[76px]"
           : "w-[280px]",
         "transition-[width]",
-        "duration-200",
+        "duration-500",
+        "ease-[cubic-bezier(0.22,1,0.36,1)]",
+        "will-change-[width]",
+        "motion-reduce:transition-none",
       ].join(" ")}
     >
       <AdminSidebarHeader

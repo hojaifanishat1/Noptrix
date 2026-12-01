@@ -79,10 +79,12 @@ export default function AdminSidebarSection({
                     )
                 }
                 className={[
-                    "flex w-full items-center rounded-lg",
+                    "group flex w-full items-center rounded-xl",
                     "px-3 py-2.5",
                     "text-sm font-medium",
-                    "transition",
+                    "transition-all duration-300 ease-out",
+                    "hover:translate-x-0.5 active:scale-[0.99]",
+                    "motion-reduce:transform-none motion-reduce:transition-none",
                     "hover:bg-gray-100 hover:text-gray-900",
                     "dark:hover:bg-gray-900",
                     active
@@ -95,36 +97,46 @@ export default function AdminSidebarSection({
                     className={[
                         "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg",
                         active
-                            ? "bg-gray-100 text-gray-950 dark:bg-gray-900 dark:text-white"
-                            : "text-gray-500",
+                            ? "bg-gray-900 text-white shadow-sm dark:bg-white dark:text-gray-950"
+                            : "bg-gray-100 text-gray-500 transition-all duration-300 group-hover:bg-gray-200 group-hover:text-gray-900 dark:bg-gray-900 dark:group-hover:bg-gray-800",
                     ].join(" ")}
                 >
-                    <SectionIcon
-                        size={17}
-                        strokeWidth={1.8}
-                    />
+                    <span className="transition-transform duration-300 group-hover:scale-110">
+                        <SectionIcon
+                            size={17}
+                            strokeWidth={1.8}
+                        />
+                    </span>
                 </span>
 
                 <span className="ml-3 flex-1 text-left">
                     {section.label}
                 </span>
 
-                {open ? (
-                    <ChevronDown size={16} />
-                ) : (
-                    <ChevronRight size={16} />
-                )}
+                <ChevronDown
+                    size={16}
+                    className={[
+                        "transition-transform duration-300 ease-out",
+                        open ? "rotate-0" : "-rotate-90",
+                    ].join(" ")}
+                />
             </button>
 
-            {open && (
-                <div
-                    className={[
-                        "ml-3 mt-1 space-y-1",
-                        "border-l border-gray-200",
-                        "pl-3",
-                        "dark:border-gray-800",
-                    ].join(" ")}
-                >
+            <div
+                className={[
+                    "grid transition-[grid-template-rows,opacity] duration-300 ease-out",
+                    open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
+                    "motion-reduce:transition-none",
+                ].join(" ")}
+                aria-hidden={!open}
+            >
+                <div className="min-h-0 overflow-hidden">
+                    <div
+                        className={[
+                            "ml-3 mt-1 space-y-1 border-l border-gray-200 pl-3",
+                            "dark:border-gray-800",
+                        ].join(" ")}
+                    >
                     {section.items.map((item) => {
                         const Icon = item.icon;
 
@@ -146,26 +158,31 @@ export default function AdminSidebarSection({
                                 <Link
                                     href={item.href}
                                     className={[
-                                        "flex min-w-0 flex-1 items-center rounded-lg",
+                                        "relative flex min-w-0 flex-1 items-center overflow-hidden rounded-lg",
                                         "px-3 py-2",
-                                        "text-sm transition",
+                                        "text-sm transition-all duration-300 ease-out",
+                                        "hover:translate-x-0.5 active:scale-[0.99]",
+                                        "motion-reduce:transform-none motion-reduce:transition-none",
                                         itemActive
                                             ? "bg-gray-100 font-medium text-gray-900 dark:bg-gray-900 dark:text-white"
                                             : "text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white",
                                     ].join(" ")}
                                 >
-                                    {itemActive ? (
-                                        <span className="mr-2 h-1.5 w-1.5 shrink-0 rounded-full bg-gray-900 dark:bg-white" />
-                                    ) : (
-                                        <span className="mr-3 h-1.5 w-1.5 shrink-0 opacity-0" />
-                                    )}
+                                    <span
+                                        className={[
+                                            "mr-2 h-5 w-1 shrink-0 rounded-full transition-all duration-300",
+                                            itemActive
+                                                ? "scale-y-100 bg-gray-900 opacity-100 dark:bg-white"
+                                                : "scale-y-0 bg-transparent opacity-0",
+                                        ].join(" ")}
+                                    />
 
                                     <Icon
                                         size={17}
                                         strokeWidth={1.8}
                                     />
 
-                                    <span className="ml-3 min-w-0 flex-1 truncate">
+                                    <span className="ml-3 min-w-0 flex-1 truncate transition-colors duration-200">
                                         {item.label}
                                     </span>
 
@@ -193,7 +210,7 @@ export default function AdminSidebarSection({
                                     }
                                     className={[
                                         "ml-1 rounded-md p-1.5",
-                                        "text-gray-300 transition",
+                                        "text-gray-300 transition-all duration-200 hover:scale-110 active:scale-90",
                                         "hover:bg-gray-100 hover:text-gray-900",
                                         "dark:text-gray-600 dark:hover:bg-gray-900 dark:hover:text-white",
                                         favorite
@@ -214,8 +231,9 @@ export default function AdminSidebarSection({
                             </div>
                         );
                     })}
+                    </div>
                 </div>
-            )}
+            </div>
         </div>
     );
 }

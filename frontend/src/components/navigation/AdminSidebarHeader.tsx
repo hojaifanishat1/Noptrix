@@ -28,6 +28,7 @@ export default function AdminSidebarHeader({
                 "relative flex h-16 shrink-0 items-center",
                 "border-b border-gray-200",
                 "dark:border-gray-800",
+                "transition-all duration-300 ease-out",
                 collapsed
                     ? "justify-center"
                     : "justify-between px-4",
@@ -64,7 +65,9 @@ export default function AdminSidebarHeader({
                 className={[
                     "rounded-lg border border-gray-200",
                     "p-2 text-gray-500",
-                    "transition",
+                    "transition-all duration-300 ease-out",
+                    "hover:scale-105 active:scale-95",
+                    "motion-reduce:transform-none",
                     "hover:bg-gray-50",
                     "hover:text-gray-900",
                     "dark:border-gray-700",
