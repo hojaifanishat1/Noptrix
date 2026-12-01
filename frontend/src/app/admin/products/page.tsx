@@ -1680,8 +1680,23 @@ export default function AdminProductsPage() {
                     >
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-2">
-                          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gray-100 dark:bg-gray-800">
-                            <Package size={18} className="text-gray-400" />
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gray-100 dark:bg-gray-800">
+                            {product.primaryImage?.url ? (
+                              <img
+                                src={product.primaryImage.url}
+                                alt={
+                                  product.primaryImage.alt?.trim() ||
+                                  product.name
+                                }
+                                className="h-full w-full object-cover"
+                                loading="lazy"
+                              />
+                            ) : (
+                              <Package
+                                size={18}
+                                className="text-gray-400"
+                              />
+                            )}
                           </div>
                           <div>
                             <p className="font-semibold text-gray-900 dark:text-white">

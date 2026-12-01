@@ -2,6 +2,7 @@ import mongoose, { Types } from "mongoose";
 
 import { ApiError } from "../../utils/ApiError";
 import ProductModel, { type ProductDocument } from "./product.model";
+import ProductImageModel from "../product-images/image.model";
 import InventoryModel from "../inventory/inventory.model";
 import WarehouseModel from "../warehouses/warehouse.model";
 import StockMovementModel from "../stock-movements/stockMovement.model";
@@ -514,24 +515,56 @@ export async function listProducts(
 
   const totalPages = Math.ceil(total / limit);
 
+  // Fetch primary images for the current page in one query.
+  const productIds = items.map((item) => item._id);
+
+  const primaryImages = productIds.length
+    ? await ProductImageModel.find({
+        productId: { $in: productIds },
+        isPrimary: true,
+      })
+        .select("productId url alt")
+        .lean()
+    : [];
+
+  const primaryImageByProductId = new Map(
+    primaryImages.map((image) => [
+      String(image.productId),
+      {
+        url: image.url,
+        alt: image.alt,
+      },
+    ]),
+  );
+
+  const productsWithPrimaryImages = items.map((item) => {
+    let product = item;
+
+    if (options.publicOnly) {
+      const now = new Date();
+
+      if (
+        item.salePrice !== undefined &&
+        (!item.saleStartsAt || item.saleStartsAt <= now) &&
+        (!item.saleEndsAt || item.saleEndsAt > now)
+      ) {
+        product = {
+          ...item,
+          compareAtPrice: item.price,
+          price: item.salePrice,
+        };
+      }
+    }
+
+    return {
+      ...product,
+      primaryImage:
+        primaryImageByProductId.get(String(item._id)) ?? null,
+    };
+  });
+
   return {
-    items: options.publicOnly
-      ? items.map((item) => {
-          const now = new Date();
-          if (
-            item.salePrice !== undefined &&
-            (!item.saleStartsAt || item.saleStartsAt <= now) &&
-            (!item.saleEndsAt || item.saleEndsAt > now)
-          ) {
-            return {
-              ...item,
-              compareAtPrice: item.price,
-              price: item.salePrice,
-            };
-          }
-          return item;
-        })
-      : items,
+    items: productsWithPrimaryImages,
     pagination: {
       page,
       limit,

@@ -103,6 +103,9 @@ export default function AdminProductVariantsPage() {
     null,
   );
   const [form, setForm] = useState(emptyForm);
+  const [optionRows, setOptionRows] = useState<
+    Array<{ key: string; value: string }>
+  >([{ key: "Color", value: "Black" }]);
   const [saving, setSaving] = useState(false);
   const [stockEditorVariant, setStockEditorVariant] =
     useState<ProductVariant | null>(null);
@@ -205,6 +208,7 @@ export default function AdminProductVariantsPage() {
   const openCreate = () => {
     setEditingVariant(null);
     setForm({ ...emptyForm });
+    setOptionRows([{ key: "Color", value: "Black" }]);
     setEditorOpen(true);
   };
 
@@ -233,6 +237,12 @@ export default function AdminProductVariantsPage() {
         sortOrder: String(fullVariant.sortOrder ?? 0),
       });
 
+      setOptionRows(
+        Object.entries(fullVariant.options ?? {}).map(([key, value]) => ({
+          key,
+          value,
+        })),
+      );
       setEditorOpen(true);
     } catch (requestError) {
       window.alert(getErrorMessage(requestError));
@@ -249,35 +259,37 @@ export default function AdminProductVariantsPage() {
       return;
     }
 
-    let options: Record<string, string>;
+    const options: Record<string, string> = {};
 
-    try {
-      options = JSON.parse(form.options);
-
-      if (!options || Array.isArray(options) || typeof options !== "object") {
-        throw new Error("Options must be a JSON object.");
-      }
-
-      if (Object.keys(options).length === 0) {
-        throw new Error("At least one variant option is required.");
-      }
-
-      for (const [key, value] of Object.entries(options)) {
-        if (!key.trim() || typeof value !== "string" || !value.trim()) {
-          throw new Error("Every option must have a name and string value.");
-        }
-      }
-
-      if (Object.keys(options).length > 20) {
-        throw new Error("A variant cannot have more than 20 options.");
-      }
-    } catch (parseError) {
-      window.alert(
-        parseError instanceof Error
-          ? parseError.message
-          : "Invalid options JSON.",
-      );
+    if (optionRows.length === 0) {
+      window.alert("Add at least one variant option.");
       return;
+    }
+
+    if (optionRows.length > 20) {
+      window.alert("A variant cannot have more than 20 options.");
+      return;
+    }
+
+    for (const row of optionRows) {
+      const key = row.key.trim();
+      const value = row.value.trim();
+
+      if (!key || !value) {
+        window.alert("Every option must have a name and a value.");
+        return;
+      }
+
+      if (
+        Object.keys(options).some(
+          (existingKey) => existingKey.toLowerCase() === key.toLowerCase(),
+        )
+      ) {
+        window.alert(`Duplicate option name: ${key}`);
+        return;
+      }
+
+      options[key] = value;
     }
 
     const price = form.price.trim() ? Number(form.price) : undefined;
@@ -994,23 +1006,100 @@ export default function AdminProductVariantsPage() {
                 </label>
               </div>
 
-              <label className="block text-sm font-medium text-slate-700">
-                Variant options (JSON) *
-                <textarea
-                  required
-                  rows={5}
-                  value={form.options}
-                  onChange={(event) =>
-                    setForm({ ...form, options: event.target.value })
-                  }
-                  spellCheck={false}
-                  className="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                />
-                <span className="mt-1 block text-xs font-normal text-slate-500">
-                  Example: <code>{'{"Color": "Black", "Size": "Large"}'}</code>.
-                  Maximum 20 options.
-                </span>
-              </label>
+                      <section className="rounded-xl border border-slate-200 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-800">
+                      Variant options *
+                    </h3>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Add attributes such as Color, Size or Material.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={optionRows.length >= 20}
+                    onClick={() =>
+                      setOptionRows((rows) => [
+                        ...rows,
+                        { key: "", value: "" },
+                      ])
+                    }
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Add option
+                  </button>
+                </div>
+
+                <div className="mt-4 space-y-3">
+                  {optionRows.map((row, index) => (
+                    <div
+                      key={index}
+                      className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]"
+                    >
+                      <label className="text-xs font-medium text-slate-600">
+                        Option name
+                        <input
+                          value={row.key}
+                          maxLength={60}
+                          onChange={(event) =>
+                            setOptionRows((rows) =>
+                              rows.map((item, rowIndex) =>
+                                rowIndex === index
+                                  ? { ...item, key: event.target.value }
+                                  : item,
+                              ),
+                            )
+                          }
+                          placeholder="Color"
+                          className={inputClass}
+                        />
+                      </label>
+
+                      <label className="text-xs font-medium text-slate-600">
+                        Option value
+                        <input
+                          value={row.value}
+                          maxLength={100}
+                          onChange={(event) =>
+                            setOptionRows((rows) =>
+                              rows.map((item, rowIndex) =>
+                                rowIndex === index
+                                  ? { ...item, value: event.target.value }
+                                  : item,
+                              ),
+                            )
+                          }
+                          placeholder="Black"
+                          className={inputClass}
+                        />
+                      </label>
+
+                      <div className="flex items-end">
+                        <button
+                          type="button"
+                          disabled={optionRows.length <= 1}
+                          onClick={() =>
+                            setOptionRows((rows) =>
+                              rows.filter((_, rowIndex) => rowIndex !== index),
+                            )
+                          }
+                          aria-label={`Remove option ${index + 1}`}
+                          className="mb-0.5 inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-red-50 hover:text-red-600 disabled:opacity-30"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <p className="mt-3 text-xs text-slate-500">
+                  {optionRows.length} of 20 options. Each option name must be
+                  unique.
+                </p>
+              </section>
 
               <div className="grid gap-4 sm:grid-cols-3">
                 <label className="text-sm font-medium text-slate-700">

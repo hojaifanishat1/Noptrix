@@ -31,6 +31,10 @@ export interface ProductReference {
 
 export interface Product {
   _id: string;
+  primaryImage?: {
+    url: string;
+    alt?: string;
+  } | null;
   name: string;
   slug: string;
   description?: string;
