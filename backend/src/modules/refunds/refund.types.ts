@@ -31,6 +31,8 @@ export interface RefundTransaction {
   responseMessage?: string;
   processedAt?: Date;
   manualReference?: string;
+  refundDestination?: "MANUAL" | "GIFT_CARD";
+  giftCardCode?: string;
 }
 
 export interface Refund {

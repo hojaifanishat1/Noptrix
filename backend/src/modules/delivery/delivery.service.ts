@@ -368,6 +368,7 @@ export class DeliveryService {
     orderId?: string;
     riderId?: string;
     customerId?: string;
+    assignmentStatus?: "assigned" | "unassigned";
     sort: "newest" | "oldest";
   }) {
     const filter: Record<string, unknown> = {};
@@ -376,6 +377,16 @@ export class DeliveryService {
     if (query.orderId) filter.orderId = query.orderId;
     if (query.riderId) filter.riderId = query.riderId;
     if (query.customerId) filter.customerId = query.customerId;
+
+    if (query.assignmentStatus === "assigned") {
+      filter.riderId = { $exists: true, $ne: null };
+    } else if (query.assignmentStatus === "unassigned") {
+      filter.$or = [
+        { riderId: { $exists: false } },
+        { riderId: null },
+      ];
+    }
+
     if (query.search) {
       const escaped = query.search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       filter.$or = [
@@ -391,6 +402,10 @@ export class DeliveryService {
 
     const [items, total] = await Promise.all([
       Delivery.find(filter)
+        .populate({
+          path: "riderId",
+          select: "name riderCode phone vehicleType vehicleNumber status isAvailable",
+        })
         .sort({ createdAt: query.sort === "oldest" ? 1 : -1 })
         .skip((query.page - 1) * query.limit)
         .limit(query.limit)

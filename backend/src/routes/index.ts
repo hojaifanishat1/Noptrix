@@ -442,8 +442,9 @@ router.use("/webhooks", webhookRoutes);
 |
 |--------------------------------------------------------------------------
 */
-router.use("/shipping", shippingRoutes);
+// Register specific provider routes before the generic shipping /:id routes.
 router.use("/shipping/providers", shippingProviderRoutes);
+router.use("/shipping", shippingRoutes);
 
 router.use("/delivery", deliveryRoutes);
 

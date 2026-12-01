@@ -144,12 +144,12 @@ export class ShippingProviderService {
       ];
     }
 
-    const sort =
+    const sort: Record<string, 1 | -1> =
       query.sort === "oldest"
-        ? { createdAt: 1 as const }
+        ? { createdAt: 1 }
         : query.sort === "newest"
-          ? { createdAt: -1 as const }
-          : { name: 1 as const };
+          ? { createdAt: -1 }
+          : { name: 1 };
 
     const [items, total] = await Promise.all([
       ShippingProvider.find(filter)

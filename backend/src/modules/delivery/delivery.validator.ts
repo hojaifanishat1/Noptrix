@@ -59,6 +59,7 @@ export const listDeliveriesSchema = z.object({
     orderId: objectId.optional(),
     riderId: objectId.optional(),
     customerId: objectId.optional(),
+    assignmentStatus: z.enum(["assigned", "unassigned"]).optional(),
     sort: z.enum(["newest", "oldest"]).default("newest"),
   }),
 });

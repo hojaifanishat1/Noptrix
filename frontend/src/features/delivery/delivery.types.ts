@@ -12,13 +12,24 @@ export type DeliveryStatus =
 
 export type ActiveStatus = "active" | "inactive";
 
+export interface DeliveryRiderSummary {
+  _id: string;
+  name: string;
+  riderCode: string;
+  phone?: string;
+  vehicleType?: string;
+  vehicleNumber?: string;
+  status?: string;
+  isAvailable?: boolean;
+}
+
 export interface DeliveryRecord {
   _id: string;
   deliveryNumber: string;
   orderId: string;
   shipmentId?: string;
   customerId?: string;
-  riderId?: string;
+  riderId?: string | DeliveryRiderSummary | null;
   status: DeliveryStatus;
   recipientName: string;
   recipientPhone: string;

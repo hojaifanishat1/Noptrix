@@ -284,7 +284,9 @@ export default function DeliveryWorkspace({
   const [success, setSuccess] = useState("");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
-  const [assignmentFilter, setAssignmentFilter] = useState("all");
+  const [assignmentFilter, setAssignmentFilter] = useState(
+    assignmentMode ? "unassigned" : "all",
+  );
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
@@ -312,6 +314,10 @@ export default function DeliveryWorkspace({
         limit: 20,
         search: search.trim() || undefined,
         status: status || undefined,
+        assignmentStatus:
+          assignmentMode && assignmentFilter !== "all"
+            ? assignmentFilter
+            : undefined,
         sort: kind === "zones" ? "priority" : "newest",
       };
 
@@ -343,7 +349,7 @@ export default function DeliveryWorkspace({
     } finally {
       setLoading(false);
     }
-  }, [kind, page, search, status]);
+  }, [kind, page, search, status, assignmentMode, assignmentFilter]);
 
   useEffect(() => {
     void load();
@@ -685,18 +691,8 @@ export default function DeliveryWorkspace({
 
   const unassignedCount = items.length - assignedCount;
 
-  const visibleItems = assignmentMode
-    ? items.filter((item) => {
-        const assigned =
-          item.riderId !== null &&
-          item.riderId !== undefined &&
-          String(item.riderId).trim() !== "";
-
-        if (assignmentFilter === "assigned") return assigned;
-        if (assignmentFilter === "unassigned") return !assigned;
-        return true;
-      })
-    : items;
+  // Assignment filtering is performed by the backend across all records.
+  const visibleItems = items;
 
   const columns = assignmentMode
     ? kind === "deliveries"
@@ -1496,7 +1492,9 @@ export default function DeliveryWorkspace({
                   <tr>
                     {columns.map((column) => (
                       <th key={column} className="px-4 py-3">
-                        {column.replaceAll(/([A-Z])/g, " $1")}
+                        {column === "riderId"
+                          ? "Rider Details"
+                          : column.replaceAll(/([A-Z])/g, " $1")}
                       </th>
                     ))}
                     <th className="px-4 py-3 text-right">Actions</th>
@@ -1517,7 +1515,32 @@ export default function DeliveryWorkspace({
                             key={column}
                             className="max-w-56 truncate px-4 py-4 text-gray-700 dark:text-gray-300"
                           >
-                            {column === "status" ? (
+                            {column === "riderId" ? (
+                              item.riderId &&
+                              typeof item.riderId === "object" ? (
+                                <div className="min-w-48 space-y-1">
+                                  <p className="font-semibold text-gray-900 dark:text-white">
+                                    {String(item.riderId.name || "Unnamed rider")}
+                                  </p>
+                                  <p className="text-xs text-gray-500">
+                                    Code: {String(item.riderId.riderCode || "—")}
+                                  </p>
+                                  <p className="text-xs text-gray-500">
+                                    Phone: {String(item.riderId.phone || "—")}
+                                  </p>
+                                  <p className="text-xs text-gray-500">
+                                    Vehicle: {[
+                                      item.riderId.vehicleType,
+                                      item.riderId.vehicleNumber,
+                                    ].filter(Boolean).join(" · ") || "—"}
+                                  </p>
+                                </div>
+                              ) : (
+                                <span className="text-gray-500">
+                                  {item.riderId ? "Rider details unavailable" : "Unassigned"}
+                                </span>
+                              )
+                            ) : column === "status" ? (
                               <span
                                 className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
                                   ["active", "delivered"].includes(
@@ -1564,8 +1587,11 @@ export default function DeliveryWorkspace({
                               </button>
                             )}
 
-                            {(kind === "deliveries" ||
-                              kind === "shipping") && (
+                            {(kind === "shipping" ||
+                              (kind === "deliveries" &&
+                                ["pending", "failed"].includes(
+                                  String(item.status),
+                                ))) && (
                               <button
                                 type="button"
                                 title={
