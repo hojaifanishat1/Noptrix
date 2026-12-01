@@ -91,6 +91,7 @@ import returnAdminRoutes from "../modules/returns/return.admin.routes";
 import refundAdminRoutes from "../modules/refunds/refund.admin.routes";
 import refundsRoutes from "../modules/refunds/refund.routes";
 import shippingRoutes from "../modules/shipping/shipping.routes";
+import shippingProviderRoutes from "../modules/shipping-providers/shipping-provider.routes";
 import deliveryRoutes from "../modules/delivery/delivery.routes";
 import deliveryZoneRoutes from "../modules/delivery-zones/delivery-zone.routes";
 import deliveryFeeRoutes from "../modules/delivery-fees/delivery-fee.routes";
@@ -442,6 +443,7 @@ router.use("/webhooks", webhookRoutes);
 |--------------------------------------------------------------------------
 */
 router.use("/shipping", shippingRoutes);
+router.use("/shipping/providers", shippingProviderRoutes);
 
 router.use("/delivery", deliveryRoutes);
 
