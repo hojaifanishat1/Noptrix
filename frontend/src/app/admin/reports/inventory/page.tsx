@@ -308,7 +308,6 @@ export default function InventoryReportsPage() {
     movementType,
     fromDate,
     toDate,
-    warehouses,
   ]);
 
   useEffect(() => {
