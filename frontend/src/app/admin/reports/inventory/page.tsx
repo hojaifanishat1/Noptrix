@@ -109,6 +109,57 @@ const tabs: { id: Tab; label: string }[] = [
   { id: "movements", label: "Stock Movements" },
 ];
 
+
+async function fetchAllInventory(filters: {
+  search?: string;
+  warehouseId?: string;
+}) {
+  const allItems: Inventory[] = [];
+  let total = 0;
+  let totalPages = 1;
+
+  for (let page = 1; page <= Math.min(totalPages, 1000); page++) {
+    const result = await inventoryAdminApi.list({
+      page,
+      limit: 100,
+      search: filters.search,
+      warehouseId: filters.warehouseId,
+      sortBy: "quantity",
+      sortOrder: "desc",
+    });
+
+    allItems.push(...(result.items ?? []));
+    total = result.pagination?.total ?? allItems.length;
+    totalPages = result.pagination?.totalPages ?? 1;
+
+    if (!result.pagination?.hasNextPage) break;
+  }
+
+  return { items: allItems, total };
+}
+
+async function fetchAllWarehouses() {
+  const allItems: Warehouse[] = [];
+  let totalPages = 1;
+
+  for (let page = 1; page <= Math.min(totalPages, 1000); page++) {
+    const result = await warehouseAdminApi.list({
+      page,
+      limit: 100,
+      status: "ACTIVE",
+      sortBy: "name",
+      sortOrder: "asc",
+    });
+
+    allItems.push(...(result.items ?? []));
+    totalPages = result.pagination?.totalPages ?? 1;
+
+    if (!result.pagination?.hasNextPage) break;
+  }
+
+  return allItems;
+}
+
 export default function InventoryReportsPage() {
   const [tab, setTab] = useState<Tab>("overview");
   const [loading, setLoading] = useState(false);
@@ -139,27 +190,14 @@ export default function InventoryReportsPage() {
     setError("");
 
     try {
-      const warehousePromise =
-        warehouses.length > 0
-          ? Promise.resolve(warehouses)
-          : warehouseAdminApi.list({
-              page: 1,
-              limit: 100,
-              status: "ACTIVE",
-              sortBy: "name",
-              sortOrder: "asc",
-            }).then((result) => result.items ?? []);
+      const warehousePromise = fetchAllWarehouses();
 
       if (tab === "overview") {
         const [inventoryResult, summaryResult, warehouseResult] =
           await Promise.all([
-            inventoryAdminApi.list({
-              page: 1,
-              limit: 100,
+            fetchAllInventory({
               search: search || undefined,
               warehouseId: warehouseId || undefined,
-              sortBy: "quantity",
-              sortOrder: "desc",
             }),
             lowStockAdminApi.summary({
               search: search || undefined,
@@ -168,8 +206,8 @@ export default function InventoryReportsPage() {
             warehousePromise,
           ]);
 
-        setInventory(inventoryResult.items ?? []);
-        setTotal(inventoryResult.pagination?.total ?? 0);
+        setInventory(inventoryResult.items);
+        setTotal(inventoryResult.total);
         setAlertSummary(summaryResult ?? {
           lowStock: 0,
           outOfStock: 0,
