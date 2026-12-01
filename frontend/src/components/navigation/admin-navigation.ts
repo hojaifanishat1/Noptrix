@@ -333,20 +333,6 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly AdminNavigationSection[] = [
         icon: Smartphone,
         ownerOnly: true,
       },
-      {
-        id: "admin-activity",
-        label: "Admin Activity",
-        href: "/admin/admin-activity",
-        icon: Activity,
-        ownerOnly: true,
-      },
-      {
-        id: "audit-logs",
-        label: "Audit Logs",
-        href: "/admin/audit-logs",
-        icon: History,
-        ownerOnly: true,
-      },
     ],
   },
 
@@ -420,13 +406,6 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly AdminNavigationSection[] = [
         icon: MessageCircle,
       },
       {
-        id: "seller-payouts",
-        label: "Seller Payouts",
-        href: "/admin/sellers/payouts",
-        icon: Wallet,
-        permission: "seller_payouts.read",
-      },
-      {
         id: "seller-performance",
         label: "Seller Performance",
         href: "/admin/sellers/performance",
@@ -490,20 +469,6 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly AdminNavigationSection[] = [
         href: "/admin/rider-earnings",
         icon: Wallet,
         permission: "rider_earnings.read",
-      },
-      {
-        id: "rider-payouts",
-        label: "Rider Payouts",
-        href: "/admin/riders/payouts",
-        icon: CircleDollarSign,
-        permission: "rider_payouts.read",
-      },
-      {
-        id: "delivery-assignments",
-        label: "Delivery Assignments",
-        href: "/admin/delivery/assignments",
-        icon: ClipboardList,
-        permission: "delivery.read",
       },
       {
         id: "rider-tracking",
@@ -839,13 +804,6 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly AdminNavigationSection[] = [
         icon: Store,
         permission: "suppliers.read",
       },
-      {
-        id: "inventory-reports",
-        label: "Inventory Reports",
-        href: "/admin/reports/inventory",
-        icon: FileBarChart,
-        permission: "inventory_reports.read",
-      },
     ],
   },
 
@@ -909,13 +867,6 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly AdminNavigationSection[] = [
         href: "/admin/riders/payouts",
         icon: Wallet,
         permission: "rider_payouts.read",
-      },
-      {
-        id: "payment-reports",
-        label: "Payment Reports",
-        href: "/admin/reports/payments",
-        icon: FileBarChart,
-        permission: "payment_reports.read",
       },
       {
         id: "payout-reports",
@@ -1094,13 +1045,6 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly AdminNavigationSection[] = [
         icon: Globe,
         permission: "tracking.read",
       },
-      {
-        id: "delivery-reports",
-        label: "Delivery Reports",
-        href: "/admin/reports/delivery",
-        icon: FileBarChart,
-        permission: "delivery_reports.read",
-      },
     ],
   },
 
@@ -1161,7 +1105,7 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly AdminNavigationSection[] = [
       },
       {
         id: "program-gift-cards",
-        label: "Gift Cards",
+        label: "Customer Gift Card Overview",
         href: "/admin/customer-programs/gift-cards",
         icon: Gift,
         permission: "gift_cards.read",
@@ -1293,13 +1237,6 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly AdminNavigationSection[] = [
         href: "/admin/reports/payments",
         icon: CreditCard,
         permission: "reports.payments.read",
-      },
-      {
-        id: "marketing-analytics-reports",
-        label: "Marketing Analytics",
-        href: "/admin/reports/marketing",
-        icon: Megaphone,
-        permission: "reports.marketing.read",
       },
       {
         id: "delivery-analytics",
