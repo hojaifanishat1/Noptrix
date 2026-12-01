@@ -162,7 +162,16 @@ export default function AdminSidebar({
         !Array.isArray(parsed)
       ) {
         // eslint-disable-next-line react-hooks/set-state-in-effect
-        setOpenSections(parsed as Record<string, boolean>);
+        const openEntries = Object.entries(
+          parsed as Record<string, boolean>,
+        ).filter(([, isOpen]) => isOpen === true);
+
+        // Migrate old multi-open state to a clean accordion state.
+        setOpenSections(
+          openEntries.length > 1
+            ? {}
+            : (parsed as Record<string, boolean>),
+        );
       }
     } catch {
       window.localStorage.removeItem(SIDEBAR_SECTIONS_KEY);
@@ -396,11 +405,15 @@ export default function AdminSidebar({
       return true;
     }
 
-    if (active) {
-      return true;
+    const hasManuallyOpenSection = Object.values(
+      openSections,
+    ).some(Boolean);
+
+    if (hasManuallyOpenSection) {
+      return openSections[sectionId] === true;
     }
 
-    return openSections[sectionId] ?? false;
+    return active;
   };
 
   /*
@@ -410,10 +423,20 @@ export default function AdminSidebar({
   */
 
   const toggleSection = (sectionId: string) => {
-    setOpenSections((current) => ({
-      ...current,
-      [sectionId]: !current[sectionId],
-    }));
+    setOpenSections((current) => {
+      const section = visibleSections.find(
+        (item) => item.id === sectionId,
+      );
+
+      const currentlyOpen =
+        current[sectionId] ??
+        (section ? isSectionActive(section) : false);
+
+      // Keep at most one section open.
+      return currentlyOpen
+        ? {}
+        : { [sectionId]: true };
+    });
   };
 
   const toggleFavorite = (href: string) => {
@@ -479,9 +502,11 @@ export default function AdminSidebar({
       className={[
       "admin-shell__sidebar flex min-h-0 flex-col",
         "border-r border-gray-200",
-        "bg-white",
+        "bg-gradient-to-b from-white via-white to-gray-50/90",
+        "shadow-[8px_0_30px_rgba(15,23,42,0.035)]",
         "dark:border-gray-800",
-        "dark:bg-black",
+        "dark:bg-gradient-to-b dark:from-black dark:via-black dark:to-gray-950",
+        "dark:shadow-[8px_0_30px_rgba(0,0,0,0.25)]",
         collapsed
           ? "w-[76px]"
           : "w-[280px]",

@@ -27,6 +27,8 @@ export default function AdminShell({
             <main
                 className={[
                     "admin-shell__main",
+                    "transition-[margin,width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                    "motion-reduce:transition-none",
                     owner ? "bg-gray-50 dark:bg-black" : "bg-gray-50",
                 ].join(" ")}
                 style={{
