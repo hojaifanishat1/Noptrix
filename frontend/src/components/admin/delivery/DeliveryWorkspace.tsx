@@ -43,6 +43,46 @@ type Row = Record<string, unknown> & {
   id?: string;
 };
 
+interface DeliveryOrderDetails {
+  _id?: string;
+  orderNumber?: string;
+  status?: string;
+  paymentStatus?: string;
+  paymentMethod?: string;
+  shippingMethod?: string;
+  createdAt?: string;
+  shippingAddress?: {
+    fullName?: string;
+    phone?: string;
+    email?: string;
+    addressLine1?: string;
+    addressLine2?: string;
+    city?: string;
+    state?: string;
+    postalCode?: string;
+    country?: string;
+  };
+  items?: Array<{
+    productName?: string;
+    variantName?: string;
+    sku?: string;
+    quantity?: number;
+    unitPrice?: number;
+    lineTotal?: number;
+    currency?: string;
+  }>;
+  totals?: {
+    currency?: string;
+    itemCount?: number;
+    subtotal?: number;
+    discountAmount?: number;
+    shippingAmount?: number;
+    taxAmount?: number;
+    totalAmount?: number;
+    refundedAmount?: number;
+  };
+}
+
 const inputClass =
   "w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-gray-700 dark:bg-gray-900 dark:text-white";
 
@@ -293,6 +333,10 @@ export default function DeliveryWorkspace({
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Row | null>(null);
   const [selected, setSelected] = useState<Row | null>(null);
+  const [orderDetails, setOrderDetails] =
+    useState<DeliveryOrderDetails | null>(null);
+  const [orderDetailsLoading, setOrderDetailsLoading] = useState(false);
+  const [orderDetailsError, setOrderDetailsError] = useState("");
   const [formData, setFormData] = useState<Record<string, unknown>>({});
   const [postalCodesText, setPostalCodesText] = useState("");
   const [riderModalItem, setRiderModalItem] = useState<Row | null>(null);
@@ -567,6 +611,48 @@ export default function DeliveryWorkspace({
     } finally {
       setActionId("");
     }
+  };
+
+  const openOrderDetails = async (item: Row) => {
+    const rawOrderId = item.orderId;
+
+    const orderId =
+      typeof rawOrderId === "string"
+        ? rawOrderId
+        : rawOrderId &&
+            typeof rawOrderId === "object" &&
+            "_id" in rawOrderId
+          ? String(
+              (rawOrderId as Record<string, unknown>)._id ?? "",
+            )
+          : "";
+
+    if (!orderId) {
+      setOrderDetailsError("Order ID is not available for this delivery.");
+      setOrderDetails(null);
+      return;
+    }
+
+    setOrderDetails(null);
+    setOrderDetailsError("");
+    setOrderDetailsLoading(true);
+
+    try {
+      const result =
+        await deliveryAdminApi.orders.getAdminDetails(orderId);
+
+      setOrderDetails(result as DeliveryOrderDetails);
+    } catch (err) {
+      setOrderDetailsError(messageOf(err));
+    } finally {
+      setOrderDetailsLoading(false);
+    }
+  };
+
+  const closeOrderDetails = () => {
+    if (orderDetailsLoading) return;
+    setOrderDetails(null);
+    setOrderDetailsError("");
   };
 
   const assignRider = async (item: Row) => {
@@ -1540,6 +1626,18 @@ export default function DeliveryWorkspace({
                                   {item.riderId ? "Rider details unavailable" : "Unassigned"}
                                 </span>
                               )
+                            ) : column === "orderId" &&
+                              assignmentMode &&
+                              kind === "deliveries" ? (
+                              <button
+                                type="button"
+                                onClick={() => void openOrderDetails(item)}
+                                className="max-w-56 text-left font-medium text-blue-600 underline decoration-dotted underline-offset-4 hover:text-blue-800 dark:text-blue-400"
+                                title="View full order details"
+                              >
+                                {display(item.orderId)}
+                                <span className="ml-2 text-xs">View</span>
+                              </button>
                             ) : column === "status" ? (
                               <span
                                 className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
@@ -1921,6 +2019,219 @@ export default function DeliveryWorkspace({
                 {riderSaving ? "Assigning..." : "Confirm Assignment"}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {(orderDetailsLoading || orderDetailsError || orderDetails) && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-black/60 p-3 sm:p-6">
+          <div className="my-auto max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-white shadow-2xl dark:bg-gray-900">
+            <div className="sticky top-0 flex items-center justify-between border-b border-gray-200 bg-white px-5 py-4 dark:border-gray-800 dark:bg-gray-900">
+              <div>
+                <h2 className="text-lg font-bold text-gray-900 dark:text-white">
+                  Order Details
+                </h2>
+                {orderDetails?.orderNumber && (
+                  <p className="mt-1 text-xs text-gray-500">
+                    {orderDetails.orderNumber}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={closeOrderDetails}
+                disabled={orderDetailsLoading}
+                className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 disabled:opacity-50 dark:hover:bg-gray-800"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {orderDetailsLoading ? (
+              <div className="flex min-h-56 items-center justify-center gap-3 text-sm text-gray-500">
+                <Loader2 className="h-6 w-6 animate-spin" />
+                Loading order details...
+              </div>
+            ) : orderDetailsError ? (
+              <div className="p-6">
+                <p className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
+                  {orderDetailsError}
+                </p>
+                <button
+                  type="button"
+                  onClick={closeOrderDetails}
+                  className="mt-4 rounded-lg border border-gray-300 px-4 py-2 text-sm dark:border-gray-700 dark:text-gray-200"
+                >
+                  Close
+                </button>
+              </div>
+            ) : orderDetails ? (
+              <div className="space-y-5 p-5">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <section className="rounded-xl border border-gray-200 p-4 dark:border-gray-800">
+                    <h3 className="mb-3 font-semibold text-gray-900 dark:text-white">
+                      Order Information
+                    </h3>
+                    <p className="text-sm text-gray-500">Order Number</p>
+                    <p className="mb-3 font-semibold text-gray-900 dark:text-white">
+                      {orderDetails.orderNumber || "—"}
+                    </p>
+                    <p className="text-sm text-gray-500">Order ID</p>
+                    <p className="mb-3 break-all text-xs text-gray-700 dark:text-gray-300">
+                      {orderDetails._id || "—"}
+                    </p>
+                    <p className="text-sm text-gray-500">Created</p>
+                    <p className="text-sm text-gray-900 dark:text-white">
+                      {orderDetails.createdAt
+                        ? new Date(orderDetails.createdAt).toLocaleString()
+                        : "—"}
+                    </p>
+                  </section>
+
+                  <section className="rounded-xl border border-gray-200 p-4 dark:border-gray-800">
+                    <h3 className="mb-3 font-semibold text-gray-900 dark:text-white">
+                      Customer & Delivery Address
+                    </h3>
+                    <p className="font-semibold text-gray-900 dark:text-white">
+                      {orderDetails.shippingAddress?.fullName || "—"}
+                    </p>
+                    <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
+                      Phone: {orderDetails.shippingAddress?.phone || "—"}
+                    </p>
+                    <p className="mt-1 break-all text-sm text-gray-600 dark:text-gray-300">
+                      Email: {orderDetails.shippingAddress?.email || "—"}
+                    </p>
+                    <p className="mt-3 text-sm text-gray-600 dark:text-gray-300">
+                      {[
+                        orderDetails.shippingAddress?.addressLine1,
+                        orderDetails.shippingAddress?.addressLine2,
+                        orderDetails.shippingAddress?.city,
+                        orderDetails.shippingAddress?.state,
+                        orderDetails.shippingAddress?.postalCode,
+                        orderDetails.shippingAddress?.country,
+                      ].filter(Boolean).join(", ") || "Address unavailable"}
+                    </p>
+                  </section>
+                </div>
+
+                <section className="rounded-xl border border-gray-200 p-4 dark:border-gray-800">
+                  <h3 className="mb-3 font-semibold text-gray-900 dark:text-white">
+                    Order & Payment Status
+                  </h3>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <p className="text-xs text-gray-500">Order Status</p>
+                      <p className="mt-1 font-semibold text-gray-900 dark:text-white">
+                        {orderDetails.status || "—"}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-gray-500">Payment Status</p>
+                      <p className="mt-1 font-semibold text-gray-900 dark:text-white">
+                        {orderDetails.paymentStatus || "—"}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-gray-500">Payment Method</p>
+                      <p className="mt-1 text-sm text-gray-900 dark:text-white">
+                        {orderDetails.paymentMethod || "—"}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-gray-500">Shipping Method</p>
+                      <p className="mt-1 text-sm text-gray-900 dark:text-white">
+                        {orderDetails.shippingMethod || "—"}
+                      </p>
+                    </div>
+                  </div>
+                </section>
+
+                <section className="rounded-xl border border-gray-200 p-4 dark:border-gray-800">
+                  <h3 className="mb-3 font-semibold text-gray-900 dark:text-white">
+                    Ordered Products ({orderDetails.items?.length ?? 0})
+                  </h3>
+                  {!orderDetails.items?.length ? (
+                    <p className="text-sm text-gray-500">No products found.</p>
+                  ) : (
+                    <div className="space-y-3">
+                      {orderDetails.items.map((product, index) => (
+                        <div
+                          key={`${product.sku || product.productName || "product"}-${index}`}
+                          className="flex flex-col justify-between gap-2 border-b border-gray-100 pb-3 last:border-0 last:pb-0 dark:border-gray-800 sm:flex-row sm:items-center"
+                        >
+                          <div>
+                            <p className="font-medium text-gray-900 dark:text-white">
+                              {product.productName || "Unnamed product"}
+                            </p>
+                            {product.variantName && (
+                              <p className="mt-1 text-xs text-gray-500">
+                                Variant: {product.variantName}
+                              </p>
+                            )}
+                            <p className="mt-1 text-xs text-gray-500">
+                              SKU: {product.sku || "—"} · Quantity: {product.quantity ?? 0}
+                            </p>
+                          </div>
+                          <div className="sm:text-right">
+                            <p className="font-semibold text-gray-900 dark:text-white">
+                              {product.currency || orderDetails.totals?.currency || "BDT"}{" "}
+                              {Number(product.lineTotal ?? 0).toFixed(2)}
+                            </p>
+                            <p className="text-xs text-gray-500">
+                              Unit price: {Number(product.unitPrice ?? 0).toFixed(2)}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+
+                <section className="rounded-xl border border-gray-200 p-4 dark:border-gray-800">
+                  <h3 className="mb-3 font-semibold text-gray-900 dark:text-white">
+                    Order Summary
+                  </h3>
+                  {[
+                    ["Items", orderDetails.totals?.itemCount ?? orderDetails.items?.reduce((sum, item) => sum + Number(item.quantity ?? 0), 0) ?? 0],
+                    ["Subtotal", orderDetails.totals?.subtotal],
+                    ["Discount", orderDetails.totals?.discountAmount],
+                    ["Shipping", orderDetails.totals?.shippingAmount],
+                    ["Tax", orderDetails.totals?.taxAmount],
+                    ["Refunded", orderDetails.totals?.refundedAmount],
+                  ].map(([label, value]) => (
+                    <div key={String(label)} className="flex justify-between gap-3 py-1.5 text-sm">
+                      <span className="text-gray-500">{label}</span>
+                      <span className="font-medium text-gray-900 dark:text-white">
+                        {label === "Items"
+                          ? String(value ?? 0)
+                          : `${orderDetails.totals?.currency || "BDT"} ${Number(value ?? 0).toFixed(2)}`}
+                      </span>
+                    </div>
+                  ))}
+                  <div className="mt-3 flex items-center justify-between border-t border-gray-200 pt-4 dark:border-gray-800">
+                    <span className="font-semibold text-gray-900 dark:text-white">
+                      Total Amount
+                    </span>
+                    <span className="text-xl font-bold text-blue-600">
+                      {orderDetails.totals?.currency || "BDT"}{" "}
+                      {Number(orderDetails.totals?.totalAmount ?? 0).toFixed(2)}
+                    </span>
+                  </div>
+                </section>
+              </div>
+            ) : null}
+
+            {!orderDetailsLoading && orderDetails && (
+              <div className="flex justify-end border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+                <button
+                  type="button"
+                  onClick={closeOrderDetails}
+                  className="rounded-lg border border-gray-300 px-4 py-2 text-sm dark:border-gray-700 dark:text-gray-200"
+                >
+                  Close
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

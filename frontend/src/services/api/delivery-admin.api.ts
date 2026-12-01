@@ -177,6 +177,13 @@ export const deliveryAdminApi = {
     },
   },
 
+  orders: {
+    getAdminDetails: (id: string) =>
+      getOne<Record<string, unknown>>(
+        `/orders/admin/${encodeURIComponent(id)}`,
+      ),
+  },
+
   deliveries: {
     list: (params: Record<string, unknown>) =>
       listResource<DeliveryRecord>("/delivery", params),
