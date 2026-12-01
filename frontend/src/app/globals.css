@@ -389,3 +389,76 @@ body {
   }
 }
 
+
+/* NOPTRIX TARGETED PREMIUM HOVER EFFECTS */
+
+/* Smooth interaction transitions */
+.admin-shell__main button,
+.admin-shell__main a,
+.admin-shell__sidebar nav a,
+.admin-shell__sidebar nav button,
+.admin-shell__main table tbody tr {
+  transition:
+    transform 250ms cubic-bezier(.22,1,.36,1),
+    box-shadow 250ms ease,
+    background-color 220ms ease,
+    border-color 220ms ease;
+}
+
+/* Dashboard statistic cards only */
+.noptrix-dashboard > div > section > div > a:hover,
+.noptrix-dashboard > div > section > div > button:hover {
+  transform: translateY(-3px);
+  border-color: rgb(59 130 246 / 38%);
+  box-shadow:
+    0 12px 28px rgb(15 23 42 / 7%),
+    0 0 0 3px rgb(59 130 246 / 7%);
+}
+
+/* Analytics chart cards only */
+.admin-shell__main .noptrix-chart-card:hover {
+  transform: translateY(-3px);
+  border-color: rgb(59 130 246 / 38%);
+  box-shadow:
+    0 12px 28px rgb(15 23 42 / 7%),
+    0 0 0 3px rgb(59 130 246 / 7%);
+}
+
+/* Table rows only */
+.admin-shell__main table tbody tr:hover {
+  background-color: rgb(59 130 246 / 7%);
+}
+
+/* Buttons only */
+.admin-shell__main button:not(:disabled):hover {
+  box-shadow: 0 4px 14px rgb(59 130 246 / 12%);
+}
+
+.admin-shell__main button:not(:disabled):active {
+  transform: scale(.98);
+}
+
+/* Sidebar navigation only */
+.admin-shell__sidebar nav a:hover,
+.admin-shell__sidebar nav button:hover {
+  transform: translateX(3px);
+  box-shadow: inset 3px 0 0 rgb(96 165 250 / 85%);
+}
+
+/* Keyboard accessibility */
+.admin-shell__main button:focus-visible,
+.admin-shell__main a:focus-visible,
+.admin-shell__sidebar button:focus-visible,
+.admin-shell__sidebar a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .admin-shell__main *,
+  .admin-shell__sidebar * {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+  }
+}

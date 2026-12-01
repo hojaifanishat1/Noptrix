@@ -26,7 +26,7 @@ export default function AdminShell({
             <AdminSidebar onCollapsedChange={setSidebarCollapsed} />
             <main
                 className={[
-                    "admin-shell__main",
+                    "admin-shell__main noptrix-admin-main",
                     "admin-workspace",
                     "transition-[margin,width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
                     "motion-reduce:transition-none",

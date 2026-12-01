@@ -500,7 +500,7 @@ export default function AdminSidebar({
   return (
     <aside
       className={[
-      "admin-shell__sidebar flex min-h-0 flex-col",
+      "admin-shell__sidebar noptrix-sidebar flex min-h-0 flex-col",
         "border-r border-gray-200",
         "bg-gradient-to-b from-white via-white to-gray-50/90",
         "shadow-[8px_0_30px_rgba(15,23,42,0.035)]",
