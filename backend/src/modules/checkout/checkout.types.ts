@@ -22,6 +22,10 @@ export const CHECKOUT_PAYMENT_STATUSES = [
 export type CheckoutPaymentStatus = (typeof CHECKOUT_PAYMENT_STATUSES)[number];
 
 export interface CheckoutAddressSnapshot {
+  location?: {
+    latitude?: number;
+    longitude?: number;
+  };
   fullName: string;
   phone: string;
   email?: string;

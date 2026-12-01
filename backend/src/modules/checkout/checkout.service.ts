@@ -37,6 +37,18 @@ const toObjectId = (value: string): Types.ObjectId => {
 const normalizeUserId = (userId: string): Types.ObjectId => toObjectId(userId);
 
 const getAddressSnapshot = (address: Address): CheckoutAddressSnapshot => ({
+  ...(address.location
+    ? {
+        location: {
+          ...(address.location.latitude != null
+            ? { latitude: address.location.latitude }
+            : {}),
+          ...(address.location.longitude != null
+            ? { longitude: address.location.longitude }
+            : {}),
+        },
+      }
+    : {}),
   fullName: address.fullName,
   phone: address.phone,
   addressLine1: address.addressLine1,

@@ -35,6 +35,10 @@ export type OrderFulfillmentStatus =
   (typeof ORDER_FULFILLMENT_STATUSES)[number];
 
 export interface OrderAddressSnapshot {
+  location?: {
+    latitude?: number;
+    longitude?: number;
+  };
   fullName: string;
   phone: string;
   email?: string;

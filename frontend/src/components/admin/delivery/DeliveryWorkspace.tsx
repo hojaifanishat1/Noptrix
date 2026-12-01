@@ -61,6 +61,10 @@ interface DeliveryOrderDetails {
     state?: string;
     postalCode?: string;
     country?: string;
+    location?: {
+      latitude?: number;
+      longitude?: number;
+    };
   };
   items?: Array<{
     productName?: string;
@@ -205,6 +209,43 @@ function display(value: unknown): string {
   if (value === null || value === undefined || value === "") return "—";
   if (typeof value === "object") return JSON.stringify(value);
   return String(value);
+}
+
+function getOrderMapUrl(
+  address?: DeliveryOrderDetails["shippingAddress"],
+): string | null {
+  if (!address) return null;
+
+  const latitude = address.location?.latitude;
+  const longitude = address.location?.longitude;
+
+  if (
+    typeof latitude === "number" &&
+    Number.isFinite(latitude) &&
+    latitude >= -90 &&
+    latitude <= 90 &&
+    typeof longitude === "number" &&
+    Number.isFinite(longitude) &&
+    longitude >= -180 &&
+    longitude <= 180
+  ) {
+    return `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`;
+  }
+
+  const addressText = [
+    address.addressLine1,
+    address.addressLine2,
+    address.city,
+    address.state,
+    address.postalCode,
+    address.country,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
+  return addressText
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addressText)}`
+    : null;
 }
 
 function recordId(row: Row): string {
@@ -1590,6 +1631,10 @@ export default function DeliveryWorkspace({
                 <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                   {visibleItems.map((item) => {
                     const id = recordId(item);
+                    const rider =
+                      item.riderId && typeof item.riderId === "object"
+                        ? (item.riderId as Record<string, unknown>)
+                        : null;
 
                     return (
                       <tr
@@ -1606,18 +1651,18 @@ export default function DeliveryWorkspace({
                               typeof item.riderId === "object" ? (
                                 <div className="min-w-48 space-y-1">
                                   <p className="font-semibold text-gray-900 dark:text-white">
-                                    {String(item.riderId.name || "Unnamed rider")}
+                                    {String(rider?.name || "Unnamed rider")}
                                   </p>
                                   <p className="text-xs text-gray-500">
-                                    Code: {String(item.riderId.riderCode || "—")}
+                                    Code: {String(rider?.riderCode || "—")}
                                   </p>
                                   <p className="text-xs text-gray-500">
-                                    Phone: {String(item.riderId.phone || "—")}
+                                    Phone: {String(rider?.phone || "—")}
                                   </p>
                                   <p className="text-xs text-gray-500">
                                     Vehicle: {[
-                                      item.riderId.vehicleType,
-                                      item.riderId.vehicleNumber,
+                                      rider?.vehicleType,
+                                      rider?.vehicleNumber,
                                     ].filter(Boolean).join(" · ") || "—"}
                                   </p>
                                 </div>
@@ -2111,6 +2156,26 @@ export default function DeliveryWorkspace({
                         orderDetails.shippingAddress?.country,
                       ].filter(Boolean).join(", ") || "Address unavailable"}
                     </p>
+
+                    {orderDetails.shippingAddress?.location?.latitude != null &&
+                      orderDetails.shippingAddress?.location?.longitude != null && (
+                        <p className="mt-2 text-xs text-gray-500">
+                          GPS: {orderDetails.shippingAddress.location.latitude},{" "}
+                          {orderDetails.shippingAddress.location.longitude}
+                        </p>
+                      )}
+
+                    {getOrderMapUrl(orderDetails.shippingAddress) && (
+                      <a
+                        href={getOrderMapUrl(orderDetails.shippingAddress)!}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-4 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+                      >
+                        <Eye className="h-4 w-4" />
+                        View on Map
+                      </a>
+                    )}
                   </section>
                 </div>
 
