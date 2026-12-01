@@ -181,7 +181,7 @@ export default function AdminSidebarAccount({
                 flex h-11 w-11 shrink-0
                 items-center justify-center
                 overflow-hidden
-                rounded-full
+                rounded-2xl
                 bg-primary/10
                 text-base font-semibold
                 text-primary
@@ -229,8 +229,8 @@ export default function AdminSidebarAccount({
                         text-sm font-semibold
                         text-primary
                         ring-1 ring-primary/20
-                        transition-colors
-                        hover:bg-primary/15
+                        transition-all duration-300 ease-out
+                        hover:scale-105 hover:bg-primary/15 hover:shadow-md
                     "
                     title="My Profile"
                     aria-label="My Profile"

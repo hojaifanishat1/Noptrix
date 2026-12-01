@@ -26,9 +26,9 @@ export default function AdminSidebarHeader({
         <div
             className={[
                 "relative flex h-16 shrink-0 items-center",
-                "border-b border-gray-200",
-                "dark:border-gray-800",
-                "transition-all duration-300 ease-out",
+                "border-b border-gray-200 bg-white/85 shadow-sm backdrop-blur-xl",
+                "dark:border-gray-800 dark:bg-black/80",
+                "transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
                 collapsed
                     ? "justify-center"
                     : "justify-between px-4",
@@ -63,12 +63,12 @@ export default function AdminSidebarHeader({
                 type="button"
                 onClick={onToggleCollapsed}
                 className={[
-                    "rounded-lg border border-gray-200",
+                    "rounded-xl border border-gray-200 bg-white/80 shadow-sm",
                     "p-2 text-gray-500",
-                    "transition-all duration-300 ease-out",
+                    "transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
                     "hover:scale-105 active:scale-95",
                     "motion-reduce:transform-none",
-                    "hover:bg-gray-50",
+                    "hover:bg-gray-100 hover:shadow-md",
                     "hover:text-gray-900",
                     "dark:border-gray-700",
                     "dark:hover:bg-gray-900",

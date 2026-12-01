@@ -48,9 +48,9 @@ export default function AdminSidebarThemeSettings({
                 aria-label="Appearance settings"
                 title={collapsed ? "Appearance settings" : undefined}
                 className={[
-                    "flex w-full items-center rounded-lg",
-                    "text-sm font-medium text-gray-700 transition",
-                    "hover:bg-gray-100 hover:text-gray-950",
+                    "flex w-full items-center rounded-xl border border-transparent transition-all duration-300",
+                    "text-sm font-medium text-gray-700 transition-all duration-300 ease-out",
+                    "hover:translate-x-0.5 hover:border-gray-200 hover:bg-gray-100 hover:text-gray-950 hover:shadow-sm",
                     "dark:text-gray-300 dark:hover:bg-gray-900 dark:hover:text-white",
                     collapsed ? "justify-center p-3" : "gap-3 px-3 py-2.5",
                 ].join(" ")}
@@ -69,7 +69,7 @@ export default function AdminSidebarThemeSettings({
                     />
                     <div
                         className={[
-                            "absolute bottom-full z-50 mb-2 rounded-xl",
+                            "absolute bottom-full z-50 mb-3 rounded-2xl shadow-2xl backdrop-blur-xl",
                             "border border-gray-200 bg-white p-3 shadow-xl",
                             "dark:border-gray-700 dark:bg-gray-900",
                             collapsed ? "left-0 w-64" : "inset-x-0",

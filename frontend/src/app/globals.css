@@ -192,3 +192,200 @@ body {
 .admin-theme[data-accent="blue"] [class~="focus:ring-purple-100"]:focus {
   --tw-ring-color: rgb(37 99 235 / 15%) !important;
 }
+
+/* NOPTRIX PREMIUM ADMIN DESIGN SYSTEM */
+
+/* NOPTRIX PREMIUM ADMIN DESIGN SYSTEM */
+
+.admin-theme {
+  --admin-radius: 18px;
+  --admin-card-shadow:
+    0 1px 2px rgb(15 23 42 / 3%),
+    0 8px 28px rgb(15 23 42 / 4%);
+  --admin-card-shadow-hover:
+    0 4px 10px rgb(15 23 42 / 5%),
+    0 16px 38px rgb(15 23 42 / 7%);
+  --admin-accent-soft: rgb(37 99 235 / 8%);
+}
+
+.admin-theme.dark {
+  --admin-card-shadow:
+    0 1px 2px rgb(0 0 0 / 15%),
+    0 8px 28px rgb(0 0 0 / 18%);
+  --admin-card-shadow-hover:
+    0 5px 16px rgb(0 0 0 / 24%);
+  --admin-accent-soft: rgb(96 165 250 / 10%);
+}
+
+/* Main workspace */
+
+.admin-workspace {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(
+      ellipse at 85% 0%,
+      rgb(219 234 254 / 30%),
+      transparent 38%
+    ),
+    linear-gradient(145deg, #f8fafc 0%, #f5f7fb 55%, #f8fafc 100%);
+  color: var(--foreground);
+}
+
+.admin-theme.dark .admin-workspace {
+  background:
+    radial-gradient(
+      ellipse at 85% 0%,
+      rgb(30 64 175 / 13%),
+      transparent 40%
+    ),
+    linear-gradient(145deg, #0b1120 0%, #0f172a 55%, #0b1120 100%);
+}
+
+/* Typography */
+
+.admin-workspace h1 {
+  color: var(--foreground);
+  font-weight: 750;
+  letter-spacing: -0.035em;
+}
+
+.admin-workspace h2 {
+  color: var(--foreground);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.admin-workspace h3 {
+  letter-spacing: -0.015em;
+}
+
+/* Premium cards: target bordered rounded cards only */
+
+.admin-workspace :where(
+  [class*="rounded-2xl"][class*="border"],
+  [class*="rounded-xl"][class*="border"]
+) {
+  box-shadow: var(--admin-card-shadow);
+  transition:
+    border-color 220ms ease,
+    box-shadow 250ms ease,
+    transform 250ms ease;
+}
+
+.admin-workspace :where(
+  [class*="rounded-2xl"][class*="border"],
+  [class*="rounded-xl"][class*="border"]
+):hover {
+  border-color: color-mix(
+    in srgb,
+    var(--border) 72%,
+    var(--foreground) 8%
+  );
+}
+
+/* Inputs and selects */
+
+.admin-workspace :where(
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea
+) {
+  border-radius: 11px;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    background-color 180ms ease;
+}
+
+.admin-workspace :where(
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea
+):focus {
+  outline: none;
+  border-color: var(--color-primary, #2563eb);
+  box-shadow: 0 0 0 3px rgb(37 99 235 / 10%);
+}
+
+.admin-theme.dark .admin-workspace :where(
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea
+) {
+  background-color: #111827;
+  color: #e5e7eb;
+}
+
+/* Tables */
+
+.admin-workspace :where(table) {
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-workspace :where(thead th) {
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+}
+
+.admin-workspace :where(tbody tr) {
+  transition: background-color 180ms ease;
+}
+
+.admin-workspace :where(tbody tr:hover) {
+  background-color: rgb(148 163 184 / 7%);
+}
+
+.admin-theme.dark .admin-workspace :where(tbody tr:hover) {
+  background-color: rgb(148 163 184 / 9%);
+}
+
+/* Buttons: accessible focus without changing their colors */
+
+.admin-workspace :where(button, a) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.admin-workspace :where(button:focus-visible, a:focus-visible) {
+  outline: 2px solid #3b82f6;
+  outline-offset: 3px;
+}
+
+/* Sidebar refinement */
+
+.admin-shell__sidebar {
+  backdrop-filter: saturate(140%);
+  -webkit-backdrop-filter: saturate(140%);
+  box-shadow: 8px 0 32px rgb(15 23 42 / 4%);
+}
+
+.admin-theme.dark .admin-shell__sidebar {
+  box-shadow: 8px 0 32px rgb(0 0 0 / 20%);
+}
+
+/* Motion accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-workspace *,
+  .admin-shell__sidebar {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Tablet and mobile content safety */
+
+@media (max-width: 767px) {
+  .admin-workspace {
+    min-width: 0;
+  }
+
+  .admin-workspace :where(table) {
+    min-width: 620px;
+  }
+}
+

@@ -79,14 +79,14 @@ function KpiCard({
     icon: Icon,
 }: KpiCardProps) {
     return (
-        <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+        <div className="group relative overflow-hidden rounded-2xl border border-gray-200/80 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-gray-300 hover:shadow-xl hover:shadow-slate-200/60 dark:border-gray-800 dark:bg-gray-900 dark:hover:shadow-black/30">
             <div className="flex items-start justify-between gap-4">
                 <div>
                     <p className="text-sm font-medium text-gray-500">
                         {label}
                     </p>
 
-                    <p className="mt-3 text-3xl font-bold tracking-tight text-gray-900">
+                    <p className="mt-3 text-3xl font-bold tracking-tight text-slate-950 tabular-nums dark:text-white">
                         {formatNumber(value)}
                     </p>
 
@@ -95,7 +95,7 @@ function KpiCard({
                     </p>
                 </div>
 
-                <div className="rounded-xl bg-gray-100 p-3 text-gray-700">
+                <div className="rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-100 p-3.5 text-blue-700 shadow-sm ring-1 ring-blue-100 transition-transform duration-300 group-hover:scale-110 dark:from-blue-950 dark:to-indigo-950 dark:text-blue-300 dark:ring-blue-900">
                     <Icon
                         size={20}
                         strokeWidth={1.8}
@@ -151,7 +151,7 @@ function PipelineRow({
         return (
             <Link
                 href={href}
-                className="flex items-center justify-between rounded-xl px-3 py-3 transition hover:bg-gray-50"
+                className="group flex items-center justify-between rounded-xl border border-transparent px-3 py-3 transition-all duration-200 hover:border-gray-100 hover:bg-slate-50 hover:shadow-sm dark:hover:border-gray-800 dark:hover:bg-gray-800/70"
             >
                 {content}
             </Link>
@@ -292,7 +292,7 @@ export default function AdminPage() {
 
     if (isLoading) {
         return (
-            <main className="min-h-full bg-gray-50 p-5 md:p-8">
+            <main className="admin-dashboard min-h-full bg-gradient-to-br from-slate-50 via-white to-slate-100/80 p-4 sm:p-6 lg:p-8 dark:from-gray-950 dark:via-gray-950 dark:to-slate-950">
                 <div className="flex min-h-[60vh] items-center justify-center">
                     <div className="flex flex-col items-center gap-3">
                         <Loader2
@@ -318,7 +318,7 @@ export default function AdminPage() {
 
     if (error || !dashboard) {
         return (
-            <main className="min-h-full bg-gray-50 p-5 md:p-8">
+            <main className="admin-dashboard min-h-full bg-gradient-to-br from-slate-50 via-white to-slate-100/80 p-4 sm:p-6 lg:p-8 dark:from-gray-950 dark:via-gray-950 dark:to-slate-950">
                 <div className="mx-auto flex min-h-[60vh] max-w-xl items-center justify-center">
                     <div className="w-full rounded-2xl border border-red-200 bg-white p-8 text-center shadow-sm">
                         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
@@ -374,11 +374,11 @@ export default function AdminPage() {
      */
 
     return (
-        <main className="min-h-full bg-gray-50 p-5 md:p-8">
+        <main className="admin-dashboard min-h-full bg-gradient-to-br from-slate-50 via-white to-slate-100/80 p-4 sm:p-6 lg:p-8 dark:from-gray-950 dark:via-gray-950 dark:to-slate-950">
 
             {/* Header */}
 
-            <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div className="relative mb-9 flex flex-col gap-5 overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-8 lg:flex-row lg:items-end lg:justify-between dark:border-gray-800 dark:bg-gray-900">
                 <div>
                     <div className="flex items-center gap-2 text-sm font-medium text-gray-500">
                         <LayoutDashboard
@@ -391,7 +391,7 @@ export default function AdminPage() {
                         </span>
                     </div>
 
-                    <h1 className="mt-2 text-3xl font-bold tracking-tight text-gray-900">
+                    <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl dark:text-white">
                         {dashboardTitle}
                     </h1>
 
@@ -407,7 +407,7 @@ export default function AdminPage() {
                     onClick={() => {
                         void loadDashboard();
                     }}
-                    className="inline-flex w-fit items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-sm transition hover:bg-gray-50"
+                    className="inline-flex w-fit items-center gap-2 rounded-xl border border-slate-200 bg-slate-950 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-slate-900/10 transition-all duration-300 hover:-translate-y-0.5 hover:bg-slate-800 hover:shadow-xl active:translate-y-0 dark:border-gray-700 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200"
                 >
                     <RefreshCw
                         size={16}
@@ -419,7 +419,7 @@ export default function AdminPage() {
             </div>
 
             {isEmployee && dashboard && !hasEmployeeDashboardContent && (
-                <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+                <section className="rounded-2xl border border-gray-200/80 bg-white p-6 shadow-sm transition-all duration-300 hover:border-gray-300 hover:shadow-lg dark:border-gray-800 dark:bg-gray-900 dark:hover:border-gray-700">
                     <h2 className="text-lg font-semibold text-gray-900">
                         No dashboard widgets assigned
                     </h2>
@@ -512,10 +512,10 @@ export default function AdminPage() {
                 <div className="grid gap-4 sm:grid-cols-2">
                     {dashboard.access.sellerApplications && <Link
                         href="/admin/seller-applications"
-                        className="group rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition hover:border-gray-300 hover:shadow"
+                        className="group relative overflow-hidden rounded-2xl border border-gray-200/80 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl hover:shadow-blue-100/40 dark:border-gray-800 dark:bg-gray-900 dark:hover:border-blue-900 dark:hover:shadow-black/30"
                     >
                         <div className="flex items-center justify-between">
-                            <div className="rounded-xl bg-gray-100 p-3 text-gray-700">
+                            <div className="rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-100 p-3.5 text-blue-700 shadow-sm ring-1 ring-blue-100 transition-transform duration-300 group-hover:scale-110 dark:from-blue-950 dark:to-indigo-950 dark:text-blue-300 dark:ring-blue-900">
                                 <Store
                                     size={21}
                                     strokeWidth={1.8}
@@ -528,7 +528,7 @@ export default function AdminPage() {
                             />
                         </div>
 
-                        <p className="mt-5 text-3xl font-bold text-gray-900">
+                        <p className="mt-6 text-3xl font-bold tracking-tight text-slate-950 tabular-nums dark:text-white">
                             {formatNumber(
                                 dashboard.counts
                                     .pendingSellerApplications,
@@ -546,10 +546,10 @@ export default function AdminPage() {
 
                     {dashboard.access.jobApplications && <Link
                         href="/admin/job-applications"
-                        className="group rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition hover:border-gray-300 hover:shadow"
+                        className="group relative overflow-hidden rounded-2xl border border-gray-200/80 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl hover:shadow-blue-100/40 dark:border-gray-800 dark:bg-gray-900 dark:hover:border-blue-900 dark:hover:shadow-black/30"
                     >
                         <div className="flex items-center justify-between">
-                            <div className="rounded-xl bg-gray-100 p-3 text-gray-700">
+                            <div className="rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-100 p-3.5 text-blue-700 shadow-sm ring-1 ring-blue-100 transition-transform duration-300 group-hover:scale-110 dark:from-blue-950 dark:to-indigo-950 dark:text-blue-300 dark:ring-blue-900">
                                 <BriefcaseBusiness
                                     size={21}
                                     strokeWidth={1.8}
@@ -562,7 +562,7 @@ export default function AdminPage() {
                             />
                         </div>
 
-                        <p className="mt-5 text-3xl font-bold text-gray-900">
+                        <p className="mt-6 text-3xl font-bold tracking-tight text-slate-950 tabular-nums dark:text-white">
                             {formatNumber(
                                 dashboard.counts
                                     .pendingJobApplications,
@@ -623,7 +623,7 @@ export default function AdminPage() {
                 {/* Seller Pipeline */}
 
                 {dashboard.access.sellerApplications &&
-                <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+                <div className="rounded-2xl border border-gray-200/80 bg-white p-6 shadow-sm transition-all duration-300 hover:border-gray-300 hover:shadow-lg dark:border-gray-800 dark:bg-gray-900 dark:hover:border-gray-700">
                     <div className="flex items-start justify-between">
                         <div>
                             <h2 className="text-lg font-semibold text-gray-900">
@@ -685,7 +685,7 @@ export default function AdminPage() {
                 {/* Recruitment Pipeline */}
 
                 {dashboard.access.jobApplications &&
-                <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+                <div className="rounded-2xl border border-gray-200/80 bg-white p-6 shadow-sm transition-all duration-300 hover:border-gray-300 hover:shadow-lg dark:border-gray-800 dark:bg-gray-900 dark:hover:border-gray-700">
                     <div className="flex items-start justify-between">
                         <div>
                             <h2 className="text-lg font-semibold text-gray-900">
@@ -759,7 +759,7 @@ export default function AdminPage() {
             {/* Commerce Availability */}
 
             {(!isEmployee || isOwner) && <section className="mt-8">
-                <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+                <div className="rounded-2xl border border-gray-200/80 bg-white p-6 shadow-sm transition-all duration-300 hover:border-gray-300 hover:shadow-lg dark:border-gray-800 dark:bg-gray-900 dark:hover:border-gray-700">
                     <div className="flex items-start justify-between gap-4">
                         <div>
                             <h2 className="text-lg font-semibold text-gray-900">
@@ -780,7 +780,7 @@ export default function AdminPage() {
                     </div>
 
                     <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                        <div className="rounded-xl border border-dashed border-gray-200 p-4">
+                        <div className="group rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 p-5 transition-all duration-300 hover:border-blue-300 hover:bg-blue-50/50 dark:border-gray-700 dark:bg-gray-800/50 dark:hover:border-blue-900">
                             <div className="flex items-center gap-2">
                                 <ShoppingCart
                                     size={17}
@@ -797,7 +797,7 @@ export default function AdminPage() {
                             </p>
                         </div>
 
-                        <div className="rounded-xl border border-dashed border-gray-200 p-4">
+                        <div className="group rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 p-5 transition-all duration-300 hover:border-blue-300 hover:bg-blue-50/50 dark:border-gray-700 dark:bg-gray-800/50 dark:hover:border-blue-900">
                             <div className="flex items-center gap-2">
                                 <Package
                                     size={17}
@@ -814,7 +814,7 @@ export default function AdminPage() {
                             </p>
                         </div>
 
-                        <div className="rounded-xl border border-dashed border-gray-200 p-4">
+                        <div className="group rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 p-5 transition-all duration-300 hover:border-blue-300 hover:bg-blue-50/50 dark:border-gray-700 dark:bg-gray-800/50 dark:hover:border-blue-900">
                             <div className="flex items-center gap-2">
                                 <BarChart3
                                     size={17}
@@ -837,7 +837,7 @@ export default function AdminPage() {
 
             {/* Footer status */}
 
-            <div className="mt-6 flex flex-col gap-2 text-xs text-gray-400 sm:flex-row sm:items-center sm:justify-between">
+            <div className="mt-9 flex flex-col gap-3 border-t border-slate-200/80 pt-5 text-xs font-medium text-slate-400 sm:flex-row sm:items-center sm:justify-between dark:border-gray-800">
                 <span>
                     NOPTRIX Command Center
                 </span>

@@ -33,17 +33,17 @@ export default function AdminSidebarSearch({
                     placeholder="Search menu..."
                     aria-label="Search admin menu"
                     className={[
-                        "h-10 w-full rounded-xl",
+                        "h-11 w-full rounded-xl shadow-sm",
                         "border border-gray-200",
-                        "bg-gray-50",
+                        "bg-gray-50/90 shadow-inner",
                         "pl-9 pr-3",
                         "text-sm text-gray-900",
                         "outline-none",
                         "placeholder:text-gray-400",
-                        "transition",
+                        "transition-all duration-300 ease-out",
                         "focus:border-gray-400",
                         "focus:bg-white",
-                        "focus:ring-2",
+                        "focus:ring-2 focus:ring-offset-1 focus:ring-offset-white dark:focus:ring-offset-gray-950",
                         "focus:ring-gray-100",
                         "dark:border-gray-700",
                         "dark:bg-gray-900",

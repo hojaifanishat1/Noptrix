@@ -28,7 +28,7 @@ export default function AdminSidebarFavorites({
     }
 
     return (
-        <div className="mb-4">
+        <div className="mb-5">
             {!collapsed && (
                 <div className="mb-2 flex items-center gap-2 px-2">
                     <Star
@@ -65,9 +65,9 @@ export default function AdminSidebarFavorites({
                                         : undefined
                                 }
                                 className={[
-                                    "flex items-center rounded-lg",
-                                    "text-gray-700 transition",
-                                    "hover:bg-gray-100 hover:text-gray-900",
+                                    "flex items-center rounded-xl border border-transparent transition-all duration-300",
+                                    "text-gray-700 transition-all duration-300 ease-out",
+                                    "hover:translate-x-0.5 hover:bg-gray-100 hover:text-gray-950 hover:shadow-sm",
                                     "dark:text-gray-300 dark:hover:bg-gray-900",
                                     collapsed
                                         ? "justify-center p-3"
@@ -100,7 +100,7 @@ export default function AdminSidebarFavorites({
                                         )
                                     }
                                     aria-label={`Remove ${item.label} from favorites`}
-                                    className="ml-1 rounded-md p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-900"
+                                    className="ml-1 rounded-lg p-1.5 text-gray-400 transition-all duration-300 hover:scale-110 hover:bg-gray-100 hover:text-gray-900"
                                 >
                                     <Star
                                         size={15}
