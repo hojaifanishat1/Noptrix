@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import apiClient from "@/services/api/client";
+import { DataTable, type DataTableColumn } from "@/components/tables";
 
 type CampaignStatus =
   | "DRAFT"
@@ -161,6 +162,43 @@ export default function CampaignsPage() {
   const ready = items.filter((item) => item.status === "READY").length;
   const sent = items.filter((item) => item.status === "SENT").length;
   const drafts = items.filter((item) => item.status === "DRAFT").length;
+  const columns: DataTableColumn<Campaign>[] = [
+    {
+      key: "campaign",
+      header: "Campaign",
+      cell: (item) => (
+        <>
+          <p className="font-medium">{item.name}</p>
+          <p className="text-xs text-gray-500">{item.subject || "No subject"}</p>
+        </>
+      ),
+    },
+    { key: "status", header: "Status", cell: (item) => item.status },
+    { key: "recipients", header: "Recipients", cell: (item) => item.stats?.recipients ?? 0 },
+    { key: "successful", header: "Successful", cell: (item) => item.stats?.successful ?? 0 },
+    { key: "failed", header: "Failed", cell: (item) => item.stats?.failed ?? 0 },
+    {
+      key: "actions",
+      header: "Actions",
+      cell: (item) => (
+        <div className="flex flex-wrap gap-2">
+          <button onClick={() => editCampaign(item)} className="rounded border px-2 py-1">Edit</button>
+          <select
+            aria-label={`Status for ${item.name}`}
+            value={item.status}
+            onChange={(event) => changeStatus(item._id, event.target.value as CampaignStatus)}
+            className="rounded border px-2 py-1"
+          >
+            {["DRAFT", "READY", "PAUSED", "ARCHIVED"].map((status) => (
+              <option key={status} value={status}>{status}</option>
+            ))}
+          </select>
+          <button onClick={() => sendCampaign(item._id)} disabled={item.status !== "READY"} className="rounded bg-blue-600 px-2 py-1 text-white disabled:opacity-40">Send</button>
+          <button onClick={() => deleteCampaign(item._id)} className="rounded border border-red-300 px-2 py-1 text-red-600">Delete</button>
+        </div>
+      ),
+    },
+  ];
 
   return (
     <main className="space-y-6 p-4 md:p-6">
@@ -285,73 +323,14 @@ export default function CampaignsPage() {
           />
         </div>
 
-        {loading ? (
-          <p className="py-8 text-center text-gray-500">Loading campaigns...</p>
-        ) : items.length === 0 ? (
-          <p className="py-8 text-center text-gray-500">No campaigns found.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[850px] text-left text-sm">
-              <thead>
-                <tr className="border-b text-gray-500">
-                  <th className="p-3">Campaign</th>
-                  <th className="p-3">Status</th>
-                  <th className="p-3">Recipients</th>
-                  <th className="p-3">Successful</th>
-                  <th className="p-3">Failed</th>
-                  <th className="p-3">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item) => (
-                  <tr key={item._id} className="border-b last:border-0">
-                    <td className="p-3">
-                      <p className="font-medium">{item.name}</p>
-                      <p className="text-xs text-gray-500">{item.subject || "No subject"}</p>
-                    </td>
-                    <td className="p-3">{item.status}</td>
-                    <td className="p-3">{item.stats?.recipients ?? 0}</td>
-                    <td className="p-3">{item.stats?.successful ?? 0}</td>
-                    <td className="p-3">{item.stats?.failed ?? 0}</td>
-                    <td className="p-3">
-                      <div className="flex flex-wrap gap-2">
-                        <button onClick={() => editCampaign(item)} className="rounded border px-2 py-1">
-                          Edit
-                        </button>
-
-                        <select
-                          aria-label={`Status for ${item.name}`}
-                          value={item.status}
-                          onChange={(e) => changeStatus(item._id, e.target.value as CampaignStatus)}
-                          className="rounded border px-2 py-1"
-                        >
-                          {["DRAFT", "READY", "PAUSED", "ARCHIVED"].map((status) => (
-                            <option key={status} value={status}>{status}</option>
-                          ))}
-                        </select>
-
-                        <button
-                          onClick={() => sendCampaign(item._id)}
-                          disabled={item.status !== "READY"}
-                          className="rounded bg-blue-600 px-2 py-1 text-white disabled:opacity-40"
-                        >
-                          Send
-                        </button>
-
-                        <button
-                          onClick={() => deleteCampaign(item._id)}
-                          className="rounded border border-red-300 px-2 py-1 text-red-600"
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <DataTable
+          columns={columns}
+          data={items}
+          loading={loading}
+          emptyMessage="No campaigns found."
+          getRowKey={(item, index) => item._id || String(index)}
+          className="rounded-none border-0 shadow-none"
+        />
       </section>
     </main>
   );

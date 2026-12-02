@@ -16,6 +16,7 @@ import {
   Warehouse as WarehouseIcon,
   X,
 } from "lucide-react";
+import { DataTable, type DataTableColumn } from "@/components/tables";
 
 import { warehouseAdminApi } from "@/services/api/warehouse-admin.api";
 import type {
@@ -288,6 +289,72 @@ export default function AdminWarehousesPage() {
 
   const defaultWarehouse = warehouses.find((item) => item.isDefault);
 
+  const columns: DataTableColumn<Warehouse>[] = [
+    {
+      key: "warehouse",
+      header: "Warehouse",
+      cell: (warehouse) => (
+        <div className="flex items-start gap-2">
+          <div className="rounded-lg bg-blue-50 p-2 text-blue-600 dark:bg-blue-950/40"><WarehouseIcon className="h-4 w-4" /></div>
+          <div>
+            <div className="flex flex-wrap items-center gap-2 font-semibold text-gray-900 dark:text-white">
+              {warehouse.name}
+              {warehouse.isDefault && <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-300"><Star className="h-3 w-3 fill-current" />Default</span>}
+            </div>
+            <p className="mt-1 text-xs text-gray-500">{warehouse.code}</p>
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: "location",
+      header: "Location",
+      cell: (warehouse) => (
+        <>
+          <div className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5 shrink-0 text-gray-400" />{[warehouse.city, warehouse.state, warehouse.country].filter(Boolean).join(", ") || "—"}</div>
+          {warehouse.address && <p className="mt-1 max-w-52 truncate text-xs text-gray-400">{warehouse.address}</p>}
+        </>
+      ),
+      className: "text-gray-600 dark:text-gray-300",
+    },
+    {
+      key: "contact",
+      header: "Contact",
+      cell: (warehouse) => (
+        <>
+          <p>{warehouse.contactName || "—"}</p>
+          <p className="mt-1 text-xs text-gray-500">{warehouse.contactPhone || warehouse.contactEmail || "—"}</p>
+        </>
+      ),
+      className: "text-gray-600 dark:text-gray-300",
+    },
+    {
+      key: "status",
+      header: "Status",
+      cell: (warehouse) => <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${warehouse.status === "ACTIVE" ? "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300" : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300"}`}>{warehouse.status}</span>,
+    },
+    { key: "created", header: "Created", cell: (warehouse) => formatDate(warehouse.createdAt), className: "text-gray-500" },
+    {
+      key: "actions",
+      header: "Actions",
+      headerClassName: "text-right",
+      cell: (warehouse) => (
+        <div className="flex justify-end gap-2">
+          <button type="button" title="Edit warehouse" onClick={() => openEditModal(warehouse)} className="rounded-lg border border-gray-200 p-2 text-gray-600 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"><Edit className="h-4 w-4" /></button>
+          <button
+            type="button"
+            disabled={actionId === warehouse._id}
+            onClick={() => void handleStatusAction(warehouse, warehouse.status === "ACTIVE" ? "deactivate" : "activate")}
+            className={`rounded-lg border p-2 disabled:opacity-50 ${warehouse.status === "ACTIVE" ? "border-red-200 text-red-600 hover:bg-red-50 dark:border-red-900 dark:hover:bg-red-950/30" : "border-green-200 text-green-600 hover:bg-green-50 dark:border-green-900 dark:hover:bg-green-950/30"}`}
+            title={warehouse.status === "ACTIVE" ? "Deactivate warehouse" : "Activate warehouse"}
+          >
+            {actionId === warehouse._id ? <Loader2 className="h-4 w-4 animate-spin" /> : warehouse.status === "ACTIVE" ? <X className="h-4 w-4" /> : <Check className="h-4 w-4" />}
+          </button>
+        </div>
+      ),
+    },
+  ];
+
   return (
     <div className="space-y-6 p-4 sm:p-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -474,12 +541,15 @@ export default function AdminWarehousesPage() {
           <span className="text-sm text-gray-500">{total} total</span>
         </div>
 
-        {loading ? (
-          <div className="flex min-h-56 items-center justify-center gap-2 text-sm text-gray-500">
-            <Loader2 className="h-5 w-5 animate-spin" />
-            Loading warehouses...
-          </div>
-        ) : warehouses.length === 0 ? (
+        <DataTable
+          columns={columns}
+          data={warehouses}
+          loading={loading}
+          emptyMessage="Create a warehouse or change your filters."
+          getRowKey={(warehouse, index) => warehouse._id || String(index)}
+          className="rounded-none border-0 shadow-none"
+        />
+        {!loading && warehouses.length === 0 ? (
           <div className="flex min-h-56 flex-col items-center justify-center px-4 text-center">
             <WarehouseIcon className="h-10 w-10 text-gray-300" />
             <p className="mt-3 font-medium text-gray-700 dark:text-gray-200">
@@ -496,137 +566,7 @@ export default function AdminWarehousesPage() {
               Add first warehouse
             </button>
           </div>
-        ) : (
-          <>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[850px] text-left text-sm">
-                <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800/70 dark:text-gray-400">
-                  <tr>
-                    <th className="px-4 py-3">Warehouse</th>
-                    <th className="px-4 py-3">Location</th>
-                    <th className="px-4 py-3">Contact</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3">Created</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-
-                <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                  {warehouses.map((warehouse) => (
-                    <tr
-                      key={warehouse._id}
-                      className="hover:bg-gray-50/70 dark:hover:bg-gray-800/40"
-                    >
-                      <td className="px-4 py-4">
-                        <div className="flex items-start gap-2">
-                          <div className="rounded-lg bg-blue-50 p-2 text-blue-600 dark:bg-blue-950/40">
-                            <WarehouseIcon className="h-4 w-4" />
-                          </div>
-                          <div>
-                            <div className="flex flex-wrap items-center gap-2 font-semibold text-gray-900 dark:text-white">
-                              {warehouse.name}
-                              {warehouse.isDefault && (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-300">
-                                  <Star className="h-3 w-3 fill-current" />
-                                  Default
-                                </span>
-                              )}
-                            </div>
-                            <p className="mt-1 text-xs text-gray-500">
-                              {warehouse.code}
-                            </p>
-                          </div>
-                        </div>
-                      </td>
-
-                      <td className="px-4 py-4 text-gray-600 dark:text-gray-300">
-                        <div className="flex items-center gap-1">
-                          <MapPin className="h-3.5 w-3.5 shrink-0 text-gray-400" />
-                          {[warehouse.city, warehouse.state, warehouse.country]
-                            .filter(Boolean)
-                            .join(", ") || "—"}
-                        </div>
-                        {warehouse.address && (
-                          <p className="mt-1 max-w-52 truncate text-xs text-gray-400">
-                            {warehouse.address}
-                          </p>
-                        )}
-                      </td>
-
-                      <td className="px-4 py-4 text-gray-600 dark:text-gray-300">
-                        <p>{warehouse.contactName || "—"}</p>
-                        <p className="mt-1 text-xs text-gray-500">
-                          {warehouse.contactPhone ||
-                            warehouse.contactEmail ||
-                            "—"}
-                        </p>
-                      </td>
-
-                      <td className="px-4 py-4">
-                        <span
-                          className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                            warehouse.status === "ACTIVE"
-                              ? "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300"
-                              : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300"
-                          }`}
-                        >
-                          {warehouse.status}
-                        </span>
-                      </td>
-
-                      <td className="px-4 py-4 text-gray-500">
-                        {formatDate(warehouse.createdAt)}
-                      </td>
-
-                      <td className="px-4 py-4">
-                        <div className="flex justify-end gap-2">
-                          <button
-                            type="button"
-                            title="Edit warehouse"
-                            onClick={() => openEditModal(warehouse)}
-                            className="rounded-lg border border-gray-200 p-2 text-gray-600 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
-                          >
-                            <Edit className="h-4 w-4" />
-                          </button>
-
-                          <button
-                            type="button"
-                            disabled={actionId === warehouse._id}
-                            onClick={() =>
-                              void handleStatusAction(
-                                warehouse,
-                                warehouse.status === "ACTIVE"
-                                  ? "deactivate"
-                                  : "activate",
-                              )
-                            }
-                            className={`rounded-lg border p-2 disabled:opacity-50 ${
-                              warehouse.status === "ACTIVE"
-                                ? "border-red-200 text-red-600 hover:bg-red-50 dark:border-red-900 dark:hover:bg-red-950/30"
-                                : "border-green-200 text-green-600 hover:bg-green-50 dark:border-green-900 dark:hover:bg-green-950/30"
-                            }`}
-                            title={
-                              warehouse.status === "ACTIVE"
-                                ? "Deactivate warehouse"
-                                : "Activate warehouse"
-                            }
-                          >
-                            {actionId === warehouse._id ? (
-                              <Loader2 className="h-4 w-4 animate-spin" />
-                            ) : warehouse.status === "ACTIVE" ? (
-                              <X className="h-4 w-4" />
-                            ) : (
-                              <Check className="h-4 w-4" />
-                            )}
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
+        ) : !loading && warehouses.length > 0 ? (
             <div className="flex flex-col gap-3 border-t border-gray-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between dark:border-gray-800">
               <p className="text-sm text-gray-500">
                 Page {page} of {Math.max(totalPages, 1)} · {total} warehouses
@@ -652,8 +592,7 @@ export default function AdminWarehousesPage() {
                 </button>
               </div>
             </div>
-          </>
-        )}
+        ) : null}
       </section>
 
       {modalOpen && (

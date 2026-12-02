@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { accountingApi } from "@/services/api/accounting.api";
+import { DataTable, type DataTableColumn } from "@/components/tables";
 
 import type {
   AccountingRecord,
@@ -147,26 +148,25 @@ function Empty({ children }: { children: string }) {
   );
 }
 
-function Table({
-  headers,
-  children,
+function Table<T>({
+  columns,
+  data,
+  getRowKey,
+  emptyMessage,
 }: {
-  headers: string[];
-  children: React.ReactNode;
+  columns: DataTableColumn<T>[];
+  data: T[];
+  getRowKey: (row: T, index: number) => string;
+  emptyMessage: string;
 }) {
   return (
-    <div className="overflow-x-auto rounded-xl border dark:border-gray-800">
-      <table className="w-full min-w-[650px] text-left text-sm">
-        <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800">
-          <tr>
-            {headers.map((header) => (
-              <th className="p-3" key={header}>{header}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y dark:divide-gray-800">{children}</tbody>
-      </table>
-    </div>
+    <DataTable
+      columns={columns}
+      data={data}
+      getRowKey={getRowKey}
+      emptyMessage={emptyMessage}
+      defaultDensity="compact"
+    />
   );
 }
 
@@ -678,18 +678,19 @@ export default function AccountingWorkspace({
               <div className="rounded-xl border p-4 dark:border-gray-800">
                 <h2 className="mb-3 font-semibold">Recent Journal Entries</h2>
                 {journals.length === 0 ? <Empty>No journal entries found.</Empty> : (
-                  <Table headers={["Entry", "Date", "Description", "Debit", "Credit", "Status"]}>
-                    {journals.slice(0, 10).map((j) => (
-                      <tr key={j._id}>
-                        <td className="p-3 font-medium">{j.entryNumber}</td>
-                        <td className="p-3">{new Date(j.entryDate).toLocaleDateString()}</td>
-                        <td className="p-3">{j.description}</td>
-                        <td className="p-3">{money(j.totalDebit, j.currency)}</td>
-                        <td className="p-3">{money(j.totalCredit, j.currency)}</td>
-                        <td className="p-3">{j.status}</td>
-                      </tr>
-                    ))}
-                  </Table>
+                  <Table
+                    data={journals.slice(0, 10)}
+                    getRowKey={(journal) => journal._id}
+                    emptyMessage="No journal entries found."
+                    columns={[
+                      { key: "entry", header: "Entry", cell: (journal) => journal.entryNumber },
+                      { key: "date", header: "Date", cell: (journal) => new Date(journal.entryDate).toLocaleDateString() },
+                      { key: "description", header: "Description", cell: (journal) => journal.description },
+                      { key: "debit", header: "Debit", cell: (journal) => money(journal.totalDebit, journal.currency) },
+                      { key: "credit", header: "Credit", cell: (journal) => money(journal.totalCredit, journal.currency) },
+                      { key: "status", header: "Status", cell: (journal) => journal.status },
+                    ]}
+                  />
                 )}
               </div>
             </>
@@ -756,16 +757,21 @@ export default function AccountingWorkspace({
             onChange={(e) => setSearch(e.target.value)}
           />
           {loading ? <Loading /> : accounts.length === 0 ? <Empty>No chart accounts found.</Empty> : (
-            <Table headers={["Code", "Account Name", "Type", "Cash Account", "Status", "Action"]}>
-              {accounts.map((account) => (
-                <tr key={account._id}>
-                  <td className="p-3 font-medium">{account.code}</td>
-                  <td className="p-3">{account.name}</td>
-                  <td className="p-3">{account.type}</td>
-                  <td className="p-3">{account.isCashAccount ? "Yes" : "No"}</td>
-                  <td className="p-3">{account.isActive ? "Active" : "Inactive"}</td>
-                  <td className="p-3">
-                    {!account.isSystem && (
+            <Table
+              data={accounts}
+              getRowKey={(account) => account._id}
+              emptyMessage="No chart accounts found."
+              columns={[
+                { key: "code", header: "Code", cell: (account) => account.code },
+                { key: "name", header: "Account Name", cell: (account) => account.name },
+                { key: "type", header: "Type", cell: (account) => account.type },
+                { key: "cash", header: "Cash Account", cell: (account) => account.isCashAccount ? "Yes" : "No" },
+                { key: "status", header: "Status", cell: (account) => account.isActive ? "Active" : "Inactive" },
+                {
+                  key: "action",
+                  header: "Action",
+                  cell: (account) =>
+                    !account.isSystem ? (
                       <button
                         type="button"
                         disabled={saving}
@@ -784,12 +790,12 @@ export default function AccountingWorkspace({
                       >
                         {account.isActive ? "Deactivate" : "Activate"}
                       </button>
-                    )}
-                    {account.isSystem && <span className="text-xs text-gray-500">System</span>}
-                  </td>
-                </tr>
-              ))}
-            </Table>
+                    ) : (
+                      <span className="text-xs text-gray-500">System</span>
+                    ),
+                },
+              ]}
+            />
           )}
         </section>
       )}
@@ -863,31 +869,36 @@ export default function AccountingWorkspace({
             </label>
           </div>
           {loading ? <Loading /> : journals.length === 0 ? <Empty>No journal entries found.</Empty> : (
-            <Table headers={["Entry No.", "Date", "Description", "Currency", "Debit", "Credit", "Status", "Actions"]}>
-              {journals.map((j) => (
-                <tr key={j._id}>
-                  <td className="p-3 font-medium">{j.entryNumber}</td>
-                  <td className="p-3">{new Date(j.entryDate).toLocaleDateString()}</td>
-                  <td className="p-3">{j.description}</td>
-                  <td className="p-3">{j.currency}</td>
-                  <td className="p-3">{money(j.totalDebit, j.currency)}</td>
-                  <td className="p-3">{money(j.totalCredit, j.currency)}</td>
-                  <td className="p-3">{j.status}</td>
-                  <td className="p-3">
+            <Table
+              data={journals}
+              getRowKey={(journal) => journal._id}
+              emptyMessage="No journal entries found."
+              columns={[
+                { key: "number", header: "Entry No.", cell: (journal) => journal.entryNumber },
+                { key: "date", header: "Date", cell: (journal) => new Date(journal.entryDate).toLocaleDateString() },
+                { key: "description", header: "Description", cell: (journal) => journal.description },
+                { key: "currency", header: "Currency", cell: (journal) => journal.currency },
+                { key: "debit", header: "Debit", cell: (journal) => money(journal.totalDebit, journal.currency) },
+                { key: "credit", header: "Credit", cell: (journal) => money(journal.totalCredit, journal.currency) },
+                { key: "status", header: "Status", cell: (journal) => journal.status },
+                {
+                  key: "actions",
+                  header: "Actions",
+                  cell: (journal) => (
                     <div className="flex gap-2">
-                      {j.status === "DRAFT" && (
-                        <button disabled={saving} onClick={() => void updateJournal(j._id, "post")}
+                      {journal.status === "DRAFT" && (
+                        <button disabled={saving} onClick={() => void updateJournal(journal._id, "post")}
                           className="rounded-lg bg-emerald-700 px-3 py-1 text-xs text-white">Post</button>
                       )}
-                      {j.status === "POSTED" && (
-                        <button disabled={saving} onClick={() => void updateJournal(j._id, "reverse")}
+                      {journal.status === "POSTED" && (
+                        <button disabled={saving} onClick={() => void updateJournal(journal._id, "reverse")}
                           className="rounded-lg border px-3 py-1 text-xs">Reverse</button>
                       )}
                     </div>
-                  </td>
-                </tr>
-              ))}
-            </Table>
+                  ),
+                },
+              ]}
+            />
           )}
         </section>
       )}
@@ -917,19 +928,20 @@ export default function AccountingWorkspace({
                 <Card label="Entries" value={ledger.total.toLocaleString()} />
               </div>
               {ledger.items.length === 0 ? <Empty>No ledger entries found.</Empty> : (
-                <Table headers={["Date", "Journal", "Description", "Debit", "Credit", "Movement", "Running Balance"]}>
-                  {ledger.items.map((item) => (
-                    <tr key={item.entryId}>
-                      <td className="p-3">{new Date(item.entryDate).toLocaleDateString()}</td>
-                      <td className="p-3">{item.entryNumber}</td>
-                      <td className="p-3">{item.description}</td>
-                      <td className="p-3">{money(item.debit, item.currency)}</td>
-                      <td className="p-3">{money(item.credit, item.currency)}</td>
-                      <td className="p-3">{money(item.movement, item.currency)}</td>
-                      <td className="p-3 font-semibold">{money(item.runningBalance, item.currency)}</td>
-                    </tr>
-                  ))}
-                </Table>
+                <Table
+                  data={ledger.items}
+                  getRowKey={(item) => item.entryId}
+                  emptyMessage="No ledger entries found."
+                  columns={[
+                    { key: "date", header: "Date", cell: (item) => new Date(item.entryDate).toLocaleDateString() },
+                    { key: "journal", header: "Journal", cell: (item) => item.entryNumber },
+                    { key: "description", header: "Description", cell: (item) => item.description },
+                    { key: "debit", header: "Debit", cell: (item) => money(item.debit, item.currency) },
+                    { key: "credit", header: "Credit", cell: (item) => money(item.credit, item.currency) },
+                    { key: "movement", header: "Movement", cell: (item) => money(item.movement, item.currency) },
+                    { key: "balance", header: "Running Balance", cell: (item) => <span className="font-semibold">{money(item.runningBalance, item.currency)}</span> },
+                  ]}
+                />
               )}
             </>
           )}
@@ -1010,18 +1022,23 @@ export default function AccountingWorkspace({
           </div>
 
           {loading ? <Loading /> : records.length === 0 ? <Empty>{`No ${title.toLowerCase()} records found.`}</Empty> : (
-            <Table headers={["Name", "Amount", "Date", "Category", "Reference", "Status", "Actions"]}>
-              {records.map((record) => (
-                <tr key={record._id}>
-                  <td className="p-3 font-medium">{record.name}</td>
-                  <td className="p-3">{money(record.amount, record.currency)}</td>
-                  <td className="p-3">{new Date(record.occurredAt).toLocaleDateString()}</td>
-                  <td className="p-3">{record.category || "—"}</td>
-                  <td className="p-3">{record.reference || "—"}</td>
-                  <td className="p-3">{record.status}</td>
-                  <td className="p-3">
-                    {record.status === "DRAFT" && (
-                      <div className="flex gap-2">
+            <Table
+              data={records}
+              getRowKey={(record) => record._id}
+              emptyMessage={`No ${title.toLowerCase()} records found.`}
+              columns={[
+                { key: "name", header: "Name", cell: (record) => <span className="font-medium">{record.name}</span> },
+                { key: "amount", header: "Amount", cell: (record) => money(record.amount, record.currency) },
+                { key: "date", header: "Date", cell: (record) => new Date(record.occurredAt).toLocaleDateString() },
+                { key: "category", header: "Category", cell: (record) => record.category || "—" },
+                { key: "reference", header: "Reference", cell: (record) => record.reference || "—" },
+                { key: "status", header: "Status", cell: (record) => record.status },
+                {
+                  key: "actions",
+                  header: "Actions",
+                  cell: (record) =>
+                    record.status === "DRAFT" ? (
+                      <div className="flex flex-wrap gap-2">
                         <button disabled={saving} onClick={() => void updateRecordStatus(record._id, "approve")}
                           className="rounded-lg bg-emerald-700 px-3 py-1 text-xs text-white">Approve</button>
                         <button disabled={saving} onClick={() => void updateRecordStatus(record._id, "reject")}
@@ -1029,11 +1046,10 @@ export default function AccountingWorkspace({
                         <button disabled={saving} onClick={() => void updateRecordStatus(record._id, "delete")}
                           className="rounded-lg border border-red-300 px-3 py-1 text-xs text-red-700">Delete</button>
                       </div>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </Table>
+                    ) : null,
+                },
+              ]}
+            />
           )}
         </section>
       )}
@@ -1072,17 +1088,27 @@ export default function AccountingWorkspace({
                     <Card label="Net Profit / Loss" value={money(item.netProfit || 0, item.currency)} />
                   </div>
                   <h3 className="font-semibold">Revenue Accounts</h3>
-                  <Table headers={["Code", "Account", "Amount"]}>
-                    {(item.revenueAccounts || []).map((a) => (
-                      <tr key={a.code}><td className="p-3">{a.code}</td><td className="p-3">{a.name}</td><td className="p-3">{money(a.amount, item.currency)}</td></tr>
-                    ))}
-                  </Table>
+                  <Table
+                    data={item.revenueAccounts || []}
+                    getRowKey={(account) => account.code}
+                    emptyMessage="No revenue accounts found."
+                    columns={[
+                      { key: "code", header: "Code", cell: (account) => account.code },
+                      { key: "account", header: "Account", cell: (account) => account.name },
+                      { key: "amount", header: "Amount", cell: (account) => money(account.amount, item.currency) },
+                    ]}
+                  />
                   <h3 className="font-semibold">Expense Accounts</h3>
-                  <Table headers={["Code", "Account", "Amount"]}>
-                    {(item.expenseAccounts || []).map((a) => (
-                      <tr key={a.code}><td className="p-3">{a.code}</td><td className="p-3">{a.name}</td><td className="p-3">{money(a.amount, item.currency)}</td></tr>
-                    ))}
-                  </Table>
+                  <Table
+                    data={item.expenseAccounts || []}
+                    getRowKey={(account) => account.code}
+                    emptyMessage="No expense accounts found."
+                    columns={[
+                      { key: "code", header: "Code", cell: (account) => account.code },
+                      { key: "account", header: "Account", cell: (account) => account.name },
+                      { key: "amount", header: "Amount", cell: (account) => money(account.amount, item.currency) },
+                    ]}
+                  />
                 </>
               )}
 
@@ -1099,11 +1125,16 @@ export default function AccountingWorkspace({
                   {(["assets", "liabilities", "equity"] as const).map((key) => (
                     <div key={key}>
                       <h3 className="mb-2 font-semibold capitalize">{key}</h3>
-                      <Table headers={["Code", "Account", "Balance"]}>
-                        {(item.accounts?.[key] || []).map((a) => (
-                          <tr key={a.code}><td className="p-3">{a.code}</td><td className="p-3">{a.name}</td><td className="p-3">{money(a.balance, item.currency)}</td></tr>
-                        ))}
-                      </Table>
+                      <Table
+                        data={item.accounts?.[key] || []}
+                        getRowKey={(account) => account.code}
+                        emptyMessage={`No ${key} accounts found.`}
+                        columns={[
+                          { key: "code", header: "Code", cell: (account) => account.code },
+                          { key: "account", header: "Account", cell: (account) => account.name },
+                          { key: "balance", header: "Balance", cell: (account) => money(account.balance, item.currency) },
+                        ]}
+                      />
                     </div>
                   ))}
                 </>

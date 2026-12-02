@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type FormEvent,
+} from "react";
 import {
   AlertCircle,
   CalendarDays,
@@ -9,7 +15,6 @@ import {
   ChevronRight,
   CircleDollarSign,
   Clock,
-  Download,
   Eye,
   FilePlus2,
   FileText,
@@ -22,6 +27,7 @@ import {
 } from "lucide-react";
 
 import { invoicesApi } from "@/services/api/invoices.api";
+import { DataTable } from "@/components/tables";
 
 import type {
   CreateInvoiceInput,
@@ -71,11 +77,7 @@ function date(value?: string | null) {
 }
 
 function errorMessage(error: unknown) {
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "response" in error
-  ) {
+  if (typeof error === "object" && error !== null && "response" in error) {
     const response = (
       error as {
         response?: { data?: { message?: string } };
@@ -154,9 +156,7 @@ function InvoiceDocument({ invoice }: { invoice: Invoice }) {
           </h3>
           <p className="font-semibold">{invoice.customerName}</p>
           <p className="text-sm">{invoice.customerEmail || "—"}</p>
-          <p className="mt-1 text-sm">
-            {invoice.customerId}
-          </p>
+          <p className="mt-1 text-sm">{invoice.customerId}</p>
         </div>
         <div className="text-right">
           <h3 className="mb-2 text-xs font-bold uppercase text-gray-500">
@@ -167,43 +167,59 @@ function InvoiceDocument({ invoice }: { invoice: Invoice }) {
         </div>
       </div>
 
-      <table className="w-full border-collapse text-sm">
-        <thead>
-          <tr className="border-y bg-gray-50 text-left">
-            <th className="p-3">Description</th>
-            <th className="p-3 text-right">Qty</th>
-            <th className="p-3 text-right">Unit price</th>
-            <th className="p-3 text-right">Discount</th>
-            <th className="p-3 text-right">Tax</th>
-            <th className="p-3 text-right">Total</th>
-          </tr>
-        </thead>
-        <tbody>
-          {invoice.lines.map((line, index) => (
-            <tr key={`${line.description}-${index}`} className="border-b">
-              <td className="p-3">
+      <DataTable
+        data={invoice.lines}
+        getRowKey={(line, index) => `${line.description}-${index}`}
+        columns={[
+          {
+            key: "description",
+            header: "Description",
+            cell: (line) => (
+              <div>
                 <p className="font-medium">{line.description}</p>
                 {line.sku && (
                   <p className="text-xs text-gray-500">SKU: {line.sku}</p>
                 )}
-              </td>
-              <td className="p-3 text-right">{line.quantity}</td>
-              <td className="p-3 text-right">
-                {money(line.unitPrice, invoice.currency)}
-              </td>
-              <td className="p-3 text-right">
-                {money(line.discountAmount, invoice.currency)}
-              </td>
-              <td className="p-3 text-right">
-                {money(line.taxAmount, invoice.currency)}
-              </td>
-              <td className="p-3 text-right font-semibold">
-                {money(line.lineTotal, invoice.currency)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+              </div>
+            ),
+          },
+          {
+            key: "quantity",
+            header: "Qty",
+            headerClassName: "text-right",
+            className: "text-right",
+            cell: (line) => line.quantity,
+          },
+          {
+            key: "unit-price",
+            header: "Unit price",
+            headerClassName: "text-right",
+            className: "text-right",
+            cell: (line) => money(line.unitPrice, invoice.currency),
+          },
+          {
+            key: "discount",
+            header: "Discount",
+            headerClassName: "text-right",
+            className: "text-right",
+            cell: (line) => money(line.discountAmount, invoice.currency),
+          },
+          {
+            key: "tax",
+            header: "Tax",
+            headerClassName: "text-right",
+            className: "text-right",
+            cell: (line) => money(line.taxAmount, invoice.currency),
+          },
+          {
+            key: "total",
+            header: "Total",
+            headerClassName: "text-right",
+            className: "text-right font-semibold",
+            cell: (line) => money(line.lineTotal, invoice.currency),
+          },
+        ]}
+      />
 
       <div className="ml-auto mt-7 max-w-xs space-y-2 text-sm">
         <div className="flex justify-between">
@@ -347,30 +363,33 @@ export default function AdminInvoicesPage() {
     orderId: "",
   });
 
-  const fetchInvoices = useCallback(async (showRefresh = false) => {
-    if (showRefresh) setRefreshing(true);
-    else setLoading(true);
+  const fetchInvoices = useCallback(
+    async (showRefresh = false) => {
+      if (showRefresh) setRefreshing(true);
+      else setLoading(true);
 
-    setError("");
+      setError("");
 
-    try {
-      const result = await invoicesApi.getInvoices({
-        page,
-        limit: 20,
-        search: search.trim() || undefined,
-        status: status === "ALL" ? undefined : status,
-      });
+      try {
+        const result = await invoicesApi.getInvoices({
+          page,
+          limit: 20,
+          search: search.trim() || undefined,
+          status: status === "ALL" ? undefined : status,
+        });
 
-      setInvoices(result.data);
-      setTotal(result.pagination.total);
-      setTotalPages(result.pagination.totalPages);
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, [page, search, status]);
+        setInvoices(result.data);
+        setTotal(result.pagination.total);
+        setTotalPages(result.pagination.totalPages);
+      } catch (err) {
+        setError(errorMessage(err));
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [page, search, status],
+  );
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -431,9 +450,7 @@ export default function AdminInvoicesPage() {
       discountAmount: Number(form.invoiceDiscount),
       taxAmount: Number(form.invoiceTax),
       shippingAmount: Number(form.shippingAmount),
-      dueAt: form.dueAt
-        ? new Date(form.dueAt).toISOString()
-        : null,
+      dueAt: form.dueAt ? new Date(form.dueAt).toISOString() : null,
       notes: form.notes.trim() || undefined,
     };
 
@@ -467,10 +484,7 @@ export default function AdminInvoicesPage() {
     }
   }
 
-  async function changeStatus(
-    invoice: Invoice,
-    nextStatus: "ISSUED" | "VOID",
-  ) {
+  async function changeStatus(invoice: Invoice, nextStatus: "ISSUED" | "VOID") {
     const message =
       nextStatus === "ISSUED"
         ? "Issue this invoice?"
@@ -482,10 +496,7 @@ export default function AdminInvoicesPage() {
     setError("");
 
     try {
-      const response = await invoicesApi.updateStatus(
-        invoice._id,
-        nextStatus,
-      );
+      const response = await invoicesApi.updateStatus(invoice._id, nextStatus);
 
       setSelected(response.data);
       setNotice(response.message || "Invoice status updated.");
@@ -664,70 +675,97 @@ export default function AdminInvoicesPage() {
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[850px] text-left text-sm">
-                <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-950 dark:text-gray-400">
-                  <tr>
-                    <th className="px-5 py-3">Invoice</th>
-                    <th className="px-5 py-3">Customer</th>
-                    <th className="px-5 py-3">Created</th>
-                    <th className="px-5 py-3">Due date</th>
-                    <th className="px-5 py-3">Amount</th>
-                    <th className="px-5 py-3">Status</th>
-                    <th className="px-5 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                  {invoices.map((invoice) => (
-                    <tr
-                      key={invoice._id}
-                      className="hover:bg-gray-50 dark:hover:bg-gray-800/40"
-                    >
-                      <td className="px-5 py-4">
-                        <p className="font-semibold text-gray-900 dark:text-white">
-                          {invoice.invoiceNumber}
-                        </p>
-                        <p className="mt-1 text-xs text-gray-500">
-                          {invoice._id}
-                        </p>
-                      </td>
-                      <td className="px-5 py-4">
-                        <p className="font-medium text-gray-800 dark:text-gray-200">
-                          {invoice.customerName}
-                        </p>
-                        <p className="mt-1 text-xs text-gray-500">
-                          {invoice.customerEmail || "No email"}
-                        </p>
-                      </td>
-                      <td className="px-5 py-4 text-gray-600 dark:text-gray-300">
-                        {date(invoice.createdAt)}
-                      </td>
-                      <td className="px-5 py-4 text-gray-600 dark:text-gray-300">
-                        {date(invoice.dueAt)}
-                      </td>
-                      <td className="px-5 py-4 font-semibold text-gray-900 dark:text-white">
-                        {money(invoice.totals.total, invoice.currency)}
-                      </td>
-                      <td className="px-5 py-4">
-                        <StatusBadge status={invoice.status} />
-                      </td>
-                      <td className="px-5 py-4">
-                        <div className="flex justify-end">
-                          <button
-                            type="button"
-                            onClick={() => void openDetails(invoice._id)}
-                            className="rounded-lg p-2 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20"
-                            title="View invoice"
-                          >
-                            <Eye size={18} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <DataTable
+              data={invoices}
+              getRowKey={(invoice, index) =>
+                String(
+                  ("_id" in invoice ? invoice._id : undefined) ??
+                    ("id" in invoice ? invoice.id : undefined) ??
+                    index,
+                )
+              }
+              columns={[
+                {
+                  key: "invoice",
+                  header: "Invoice",
+                  cell: (invoice) => (
+                    <div>
+                      <p className="font-semibold text-gray-900 dark:text-white">
+                        {invoice.invoiceNumber}
+                      </p>
+                      <p className="mt-1 text-xs text-gray-500">
+                        {invoice._id}
+                      </p>
+                    </div>
+                  ),
+                },
+                {
+                  key: "customer",
+                  header: "Customer",
+                  cell: (invoice) => (
+                    <div>
+                      <p className="font-medium text-gray-800 dark:text-gray-200">
+                        {invoice.customerName}
+                      </p>
+                      <p className="mt-1 text-xs text-gray-500">
+                        {invoice.customerEmail || "No email"}
+                      </p>
+                    </div>
+                  ),
+                },
+                {
+                  key: "created",
+                  header: "Created",
+                  cell: (invoice) => (
+                    <span className="text-gray-600 dark:text-gray-300">
+                      {date(invoice.createdAt)}
+                    </span>
+                  ),
+                },
+                {
+                  key: "due",
+                  header: "Due date",
+                  cell: (invoice) => (
+                    <span className="text-gray-600 dark:text-gray-300">
+                      {date(invoice.dueAt)}
+                    </span>
+                  ),
+                },
+                {
+                  key: "amount",
+                  header: "Amount",
+                  cell: (invoice) => (
+                    <span className="font-semibold text-gray-900 dark:text-white">
+                      {money(invoice.totals.total, invoice.currency)}
+                    </span>
+                  ),
+                },
+                {
+                  key: "status",
+                  header: "Status",
+                  cell: (invoice) => <StatusBadge status={invoice.status} />,
+                },
+                {
+                  key: "actions",
+                  header: "Actions",
+                  headerClassName: "text-right",
+                  cell: (invoice) => (
+                    <div className="flex justify-end">
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => void openDetails(invoice._id)}
+                          className="rounded-lg p-2 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20"
+                          title="View invoice"
+                        >
+                          <Eye size={18} />
+                        </button>
+                      </div>
+                    </div>
+                  ),
+                },
+              ]}
+            />
 
             <div className="flex flex-col items-center justify-between gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800 sm:flex-row">
               <p className="text-sm text-gray-500">

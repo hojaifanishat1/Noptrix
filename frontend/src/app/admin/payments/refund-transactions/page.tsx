@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 
 import { transactionsAdminApi } from "@/services/api/transactions-admin.api";
+import { DataTable } from "@/components/tables";
 import {
   TRANSACTION_STATUSES,
   type AdminTransaction,
@@ -42,12 +43,13 @@ const inputClass =
 
 function errorMessage(error: unknown): string {
   if (typeof error === "object" && error !== null && "response" in error) {
-    const response = (
-      error as { response?: { data?: { message?: string } } }
-    ).response;
+    const response = (error as { response?: { data?: { message?: string } } })
+      .response;
     return response?.data?.message || "Unable to load refund transactions.";
   }
-  return error instanceof Error ? error.message : "Unable to load refund transactions.";
+  return error instanceof Error
+    ? error.message
+    : "Unable to load refund transactions.";
 }
 
 function money(amount: number, currency: string): string {
@@ -70,18 +72,24 @@ function date(value: string): string {
 function StatusBadge({ status }: { status: string }) {
   const styles: Record<string, string> = {
     created: "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300",
-    pending: "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
+    pending:
+      "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
     processing: "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300",
-    success: "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300",
+    success:
+      "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300",
     failed: "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300",
-    refunded: "bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300",
-    partially_refunded: "bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300",
+    refunded:
+      "bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300",
+    partially_refunded:
+      "bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300",
     cancelled: "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300",
     expired: "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300",
   };
 
   return (
-    <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${styles[status] || styles.created}`}>
+    <span
+      className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${styles[status] || styles.created}`}
+    >
       {status.replaceAll("_", " ")}
     </span>
   );
@@ -152,8 +160,9 @@ export default function AdminRefundTransactionsPage() {
             </h1>
           </div>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Read-only financial history of requested, successful and failed refunds.
-            Refund approval and execution are managed in Central Refunds.
+            Read-only financial history of requested, successful and failed
+            refunds. Refund approval and execution are managed in Central
+            Refunds.
           </p>
         </div>
         <button
@@ -170,12 +179,16 @@ export default function AdminRefundTransactionsPage() {
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="rounded-xl border bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
           <p className="text-sm text-gray-500">Matching refund transactions</p>
-          <p className="mt-2 text-2xl font-bold">{pagination.total.toLocaleString()}</p>
+          <p className="mt-2 text-2xl font-bold">
+            {pagination.total.toLocaleString()}
+          </p>
         </div>
         <div className="rounded-xl border bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
           <p className="text-sm text-gray-500">Current page</p>
           <p className="mt-2 text-2xl font-bold">
-            {pagination.pages ? `${pagination.page} / ${pagination.pages}` : "0 / 0"}
+            {pagination.pages
+              ? `${pagination.page} / ${pagination.pages}`
+              : "0 / 0"}
           </p>
         </div>
         <div className="rounded-xl border bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
@@ -232,7 +245,10 @@ export default function AdminRefundTransactionsPage() {
               <input
                 value={draft.provider || ""}
                 onChange={(event) =>
-                  setDraft((current) => ({ ...current, provider: event.target.value }))
+                  setDraft((current) => ({
+                    ...current,
+                    provider: event.target.value,
+                  }))
                 }
                 placeholder="e.g. sslcommerz"
                 className={inputClass}
@@ -244,7 +260,10 @@ export default function AdminRefundTransactionsPage() {
               <input
                 value={draft.orderId || ""}
                 onChange={(event) =>
-                  setDraft((current) => ({ ...current, orderId: event.target.value }))
+                  setDraft((current) => ({
+                    ...current,
+                    orderId: event.target.value,
+                  }))
                 }
                 placeholder="MongoDB ObjectId"
                 className={inputClass}
@@ -256,7 +275,10 @@ export default function AdminRefundTransactionsPage() {
               <input
                 value={draft.paymentId || ""}
                 onChange={(event) =>
-                  setDraft((current) => ({ ...current, paymentId: event.target.value }))
+                  setDraft((current) => ({
+                    ...current,
+                    paymentId: event.target.value,
+                  }))
                 }
                 placeholder="MongoDB ObjectId"
                 className={inputClass}
@@ -269,7 +291,10 @@ export default function AdminRefundTransactionsPage() {
                 type="datetime-local"
                 value={draft.from || ""}
                 onChange={(event) =>
-                  setDraft((current) => ({ ...current, from: event.target.value }))
+                  setDraft((current) => ({
+                    ...current,
+                    from: event.target.value,
+                  }))
                 }
                 className={inputClass}
               />
@@ -281,7 +306,10 @@ export default function AdminRefundTransactionsPage() {
                 type="datetime-local"
                 value={draft.to || ""}
                 onChange={(event) =>
-                  setDraft((current) => ({ ...current, to: event.target.value }))
+                  setDraft((current) => ({
+                    ...current,
+                    to: event.target.value,
+                  }))
                 }
                 className={inputClass}
               />
@@ -289,10 +317,17 @@ export default function AdminRefundTransactionsPage() {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <button type="submit" className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+            <button
+              type="submit"
+              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+            >
               <Search size={16} /> Apply filters
             </button>
-            <button type="button" onClick={resetFilters} className="inline-flex items-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium dark:border-gray-700">
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="inline-flex items-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium dark:border-gray-700"
+            >
               <X size={16} /> Clear filters
             </button>
           </div>
@@ -300,7 +335,10 @@ export default function AdminRefundTransactionsPage() {
       </section>
 
       {error && (
-        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
+        <div
+          role="alert"
+          className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300"
+        >
           {error}
         </div>
       )}
@@ -312,56 +350,102 @@ export default function AdminRefundTransactionsPage() {
         </div>
 
         {loading ? (
-          <p className="p-10 text-center text-sm text-gray-500">Loading refund transactions...</p>
+          <p className="p-10 text-center text-sm text-gray-500">
+            Loading refund transactions...
+          </p>
         ) : items.length === 0 ? (
           <p className="p-10 text-center text-sm text-gray-500">
             No refund transactions found for the selected filters.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-[1100px] w-full text-left text-sm">
-              <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800/70 dark:text-gray-400">
-                <tr>
-                  <th className="px-4 py-3">Transaction ID</th>
-                  <th className="px-4 py-3">Order ID</th>
-                  <th className="px-4 py-3">Payment ID</th>
-                  <th className="px-4 py-3">Refund event</th>
-                  <th className="px-4 py-3">Payment status</th>
-                  <th className="px-4 py-3 text-right">Amount</th>
-                  <th className="px-4 py-3">Provider</th>
-                  <th className="px-4 py-3">Created</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y dark:divide-gray-800">
-                {items.map((item: AdminTransaction) => (
-                  <tr key={item._id} className="hover:bg-gray-50 dark:hover:bg-gray-800/40">
-                    <td className="px-4 py-3 font-medium">{item.transactionId}</td>
-                    <td className="px-4 py-3 font-mono text-xs">{item.orderId}</td>
-                    <td className="px-4 py-3 font-mono text-xs">{item.paymentId}</td>
-                    <td className="px-4 py-3 text-xs font-semibold">
-                      {item.type.replaceAll("_", " ")}
-                    </td>
-                    <td className="px-4 py-3"><StatusBadge status={item.status} /></td>
-                    <td className="px-4 py-3 text-right font-semibold">
-                      {money(item.amount, item.currency)}
-                    </td>
-                    <td className="px-4 py-3">{item.provider || "—"}</td>
-                    <td className="px-4 py-3 whitespace-nowrap">{date(item.createdAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            data={items}
+            getRowKey={(item, index) =>
+              String(
+                ("_id" in item ? item._id : undefined) ??
+                  ("id" in item ? item.id : undefined) ??
+                  index,
+              )
+            }
+            columns={[
+              {
+                key: "transaction",
+                header: "Transaction ID",
+                cell: (item: AdminTransaction) => (
+                  <span className="font-medium">{item.transactionId}</span>
+                ),
+              },
+              {
+                key: "order",
+                header: "Order ID",
+                cell: (item: AdminTransaction) => (
+                  <span className="font-mono text-xs">{item.orderId}</span>
+                ),
+              },
+              {
+                key: "payment",
+                header: "Payment ID",
+                cell: (item: AdminTransaction) => (
+                  <span className="font-mono text-xs">{item.paymentId}</span>
+                ),
+              },
+              {
+                key: "event",
+                header: "Refund event",
+                cell: (item: AdminTransaction) => (
+                  <span className="text-xs font-semibold">
+                    {item.type.replaceAll("_", " ")}
+                  </span>
+                ),
+              },
+              {
+                key: "status",
+                header: "Payment status",
+                cell: (item: AdminTransaction) => (
+                  <StatusBadge status={item.status} />
+                ),
+              },
+              {
+                key: "amount",
+                header: "Amount",
+                cell: (item: AdminTransaction) => (
+                  <span className="font-semibold">
+                    {money(item.amount, item.currency)}
+                  </span>
+                ),
+              },
+              {
+                key: "provider",
+                header: "Provider",
+                cell: (item: AdminTransaction) => item.provider || "—",
+              },
+              {
+                key: "created",
+                header: "Created",
+                cell: (item: AdminTransaction) => (
+                  <span className="whitespace-nowrap">
+                    {date(item.createdAt)}
+                  </span>
+                ),
+              },
+            ]}
+          />
         )}
 
         <div className="flex flex-col gap-3 border-t px-4 py-3 dark:border-gray-800 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-gray-500">
-            Page {pagination.page} of {pagination.pages || 1} · {pagination.total.toLocaleString()} total
+            Page {pagination.page} of {pagination.pages || 1} ·{" "}
+            {pagination.total.toLocaleString()} total
           </p>
           <div className="flex gap-2">
             <button
               type="button"
-              onClick={() => setFilters((current) => ({ ...current, page: Math.max(1, current.page - 1) }))}
+              onClick={() =>
+                setFilters((current) => ({
+                  ...current,
+                  page: Math.max(1, current.page - 1),
+                }))
+              }
               disabled={loading || pagination.page <= 1}
               className="inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-sm disabled:opacity-40 dark:border-gray-700"
             >
@@ -369,7 +453,12 @@ export default function AdminRefundTransactionsPage() {
             </button>
             <button
               type="button"
-              onClick={() => setFilters((current) => ({ ...current, page: current.page + 1 }))}
+              onClick={() =>
+                setFilters((current) => ({
+                  ...current,
+                  page: current.page + 1,
+                }))
+              }
               disabled={loading || pagination.page >= pagination.pages}
               className="inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-sm disabled:opacity-40 dark:border-gray-700"
             >

@@ -1,5 +1,6 @@
 "use client";
 
+import { DataTable } from "@/components/tables";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import apiClient from "@/services/api/client";
 import {
@@ -9,7 +10,6 @@ import {
   TrendingUp,
   RefreshCw,
   Search,
-  Loader2,
   CircleAlert,
   CheckCircle2,
   Crown,
@@ -512,41 +512,16 @@ export default function CustomerRewardsPage() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[780px] text-left text-sm">
-            <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500 dark:bg-gray-800/60 dark:text-gray-400">
-              <tr>
-                <th className="px-5 py-3 font-semibold">Customer</th>
-                <th className="px-5 py-3 font-semibold">Loyalty Tier</th>
-                <th className="px-5 py-3 font-semibold">Available Points</th>
-                <th className="px-5 py-3 font-semibold">Lifetime Earned</th>
-                <th className="px-5 py-3 font-semibold">Redeemed</th>
-                <th className="px-5 py-3 font-semibold">Account Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-              {loading ? (
-                <tr>
-                  <td colSpan={6} className="py-12 text-center text-gray-500">
-                    <Loader2
-                      size={22}
-                      className="mx-auto mb-2 animate-spin"
-                    />
-                    Loading customer memberships...
-                  </td>
-                </tr>
-              ) : filteredAccounts.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-12 text-center text-gray-500">
-                    No customer memberships found.
-                  </td>
-                </tr>
-              ) : (
-                filteredAccounts.map(({ account, customer, tier }) => (
-                  <tr
-                    key={account._id}
-                    className="transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/50"
-                  >
-                    <td className="px-5 py-4">
+          <DataTable
+            columns={[
+              {
+                key: "customer",
+                header: "Customer",
+                className: "px-5 py-4",
+                headerClassName: "px-5 py-3 font-semibold",
+                cell: ({ customer }) => {
+                  return (
+                    <>
                       <div className="flex items-center gap-3">
                         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-violet-100 text-xs font-bold text-violet-700 dark:bg-violet-950 dark:text-violet-300">
                           {initials(customer.name)}
@@ -556,30 +531,69 @@ export default function CustomerRewardsPage() {
                             {customer.name || "Customer"}
                           </p>
                           <p className="max-w-[220px] truncate text-xs text-gray-500">
-                            {customer.email ||
-                              customer.phone ||
-                              customer._id}
+                            {customer.email || customer.phone || customer._id}
                           </p>
                         </div>
                       </div>
-                    </td>
-                    <td className="px-5 py-4">
+                    </>
+                  );
+                },
+              },
+              {
+                key: "loyalty-tier",
+                header: "Loyalty Tier",
+                className: "px-5 py-4",
+                headerClassName: "px-5 py-3 font-semibold",
+                cell: ({ tier }) => {
+                  return (
+                    <>
                       <span
                         className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${tierStyle(tier?.key)}`}
                       >
                         {tier?.name || "Unassigned"}
                       </span>
-                    </td>
-                    <td className="px-5 py-4 font-bold tabular-nums text-violet-700 dark:text-violet-300">
-                      {formatNumber(account.balance)}
-                    </td>
-                    <td className="px-5 py-4 font-medium tabular-nums text-green-700 dark:text-green-400">
-                      {formatNumber(account.lifetimeEarned)}
-                    </td>
-                    <td className="px-5 py-4 tabular-nums text-orange-700 dark:text-orange-400">
-                      {formatNumber(account.lifetimeRedeemed)}
-                    </td>
-                    <td className="px-5 py-4">
+                    </>
+                  );
+                },
+              },
+              {
+                key: "available-points",
+                header: "Available Points",
+                className:
+                  "px-5 py-4 font-bold tabular-nums text-violet-700 dark:text-violet-300",
+                headerClassName: "px-5 py-3 font-semibold",
+                cell: ({ account }) => {
+                  return <>{formatNumber(account.balance)}</>;
+                },
+              },
+              {
+                key: "lifetime-earned",
+                header: "Lifetime Earned",
+                className:
+                  "px-5 py-4 font-medium tabular-nums text-green-700 dark:text-green-400",
+                headerClassName: "px-5 py-3 font-semibold",
+                cell: ({ account }) => {
+                  return <>{formatNumber(account.lifetimeEarned)}</>;
+                },
+              },
+              {
+                key: "redeemed",
+                header: "Redeemed",
+                className:
+                  "px-5 py-4 tabular-nums text-orange-700 dark:text-orange-400",
+                headerClassName: "px-5 py-3 font-semibold",
+                cell: ({ account }) => {
+                  return <>{formatNumber(account.lifetimeRedeemed)}</>;
+                },
+              },
+              {
+                key: "account-status",
+                header: "Account Status",
+                className: "px-5 py-4",
+                headerClassName: "px-5 py-3 font-semibold",
+                cell: ({ customer }) => {
+                  return (
+                    <>
                       <span
                         className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
                           customer.status === "ACTIVE"
@@ -589,12 +603,16 @@ export default function CustomerRewardsPage() {
                       >
                         {customer.status || "Unknown"}
                       </span>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                    </>
+                  );
+                },
+              },
+            ]}
+            data={filteredAccounts}
+            getRowKey={(row, index) => String(row.account._id ?? index)}
+            loading={loading}
+            emptyMessage="No customer memberships found."
+          />
         </div>
 
         <div className="flex items-center justify-between border-t border-gray-100 px-5 py-4 dark:border-gray-800">

@@ -1,11 +1,8 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { DataTable } from "@/components/tables";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import {
   AlertCircle,
@@ -24,10 +21,7 @@ import {
 
 import { receiptsApi } from "@/services/api/receipts.api";
 
-import type {
-  Receipt,
-  ReceiptStatus,
-} from "@/features/receipts/receipt.types";
+import type { Receipt, ReceiptStatus } from "@/features/receipts/receipt.types";
 
 type FilterStatus = "ALL" | ReceiptStatus;
 
@@ -36,8 +30,7 @@ const PAGE_SIZE = 20;
 const STATUS_STYLES: Record<ReceiptStatus, string> = {
   ISSUED:
     "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300",
-  VOID:
-    "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300",
+  VOID: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300",
 };
 
 const inputClass =
@@ -69,11 +62,7 @@ function formatDate(value?: string | null) {
 }
 
 function getErrorMessage(error: unknown) {
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "response" in error
-  ) {
+  if (typeof error === "object" && error !== null && "response" in error) {
     const response = (
       error as {
         response?: {
@@ -92,11 +81,7 @@ function getErrorMessage(error: unknown) {
     : "Something went wrong. Please try again.";
 }
 
-function StatusBadge({
-  status,
-}: {
-  status: ReceiptStatus;
-}) {
+function StatusBadge({ status }: { status: ReceiptStatus }) {
   return (
     <span
       className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_STYLES[status]}`}
@@ -121,9 +106,7 @@ function StatCard({
     <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            {title}
-          </p>
+          <p className="text-sm text-gray-500 dark:text-gray-400">{title}</p>
 
           <p className="mt-2 text-2xl font-bold text-gray-900 dark:text-white">
             {value}
@@ -142,41 +125,24 @@ function StatCard({
   );
 }
 
-function ReceiptDocument({
-  receipt,
-}: {
-  receipt: Receipt;
-}) {
+function ReceiptDocument({ receipt }: { receipt: Receipt }) {
   const snapshot = receipt.snapshot;
 
   return (
-    <div
-      id="receipt-print-area"
-      className="bg-white p-6 text-gray-900 sm:p-10"
-    >
+    <div id="receipt-print-area" className="bg-white p-6 text-gray-900 sm:p-10">
       <div className="flex flex-wrap justify-between gap-6 border-b pb-6">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">
-            RECEIPT
-          </h1>
+          <h1 className="text-3xl font-bold tracking-tight">RECEIPT</h1>
 
-          <p className="mt-2 text-sm text-gray-500">
-            NOPTRIX
-          </p>
+          <p className="mt-2 text-sm text-gray-500">NOPTRIX</p>
         </div>
 
         <div className="text-right">
-          <p className="text-lg font-bold">
-            {receipt.receiptNumber}
-          </p>
+          <p className="text-lg font-bold">{receipt.receiptNumber}</p>
 
-          <p className="mt-1 text-sm">
-            Issued: {formatDate(receipt.issuedAt)}
-          </p>
+          <p className="mt-1 text-sm">Issued: {formatDate(receipt.issuedAt)}</p>
 
-          <p className="mt-2 text-sm font-semibold">
-            {receipt.status}
-          </p>
+          <p className="mt-2 text-sm font-semibold">{receipt.status}</p>
         </div>
       </div>
 
@@ -186,13 +152,9 @@ function ReceiptDocument({
             Customer
           </h3>
 
-          <p className="font-semibold">
-            {snapshot.customerName}
-          </p>
+          <p className="font-semibold">{snapshot.customerName}</p>
 
-          <p className="text-sm">
-            {snapshot.customerEmail || "—"}
-          </p>
+          <p className="text-sm">{snapshot.customerEmail || "—"}</p>
         </div>
 
         <div className="sm:text-right">
@@ -200,94 +162,85 @@ function ReceiptDocument({
             Order information
           </h3>
 
-          <p className="text-sm">
-            Order: {snapshot.orderNumber}
-          </p>
+          <p className="text-sm">Order: {snapshot.orderNumber}</p>
 
-          <p className="text-sm">
-            Receipt ID: {receipt._id}
-          </p>
+          <p className="text-sm">Receipt ID: {receipt._id}</p>
         </div>
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-sm">
-          <thead>
-            <tr className="border-y bg-gray-50 text-left">
-              <th className="p-3">Item</th>
-              <th className="p-3 text-right">Qty</th>
-              <th className="p-3 text-right">Unit price</th>
-              <th className="p-3 text-right">Total</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {snapshot.items.map((item, index) => (
-              <tr
-                key={`${item.name}-${index}`}
-                className="border-b"
-              >
-                <td className="p-3">
+        <DataTable
+          data={snapshot.items}
+          getRowKey={(item, rowIndex) => `${item.name}-${rowIndex}`}
+          columns={[
+            {
+              key: "column-1",
+              header: "Item",
+              className: "p-3",
+              headerClassName: "p-3",
+              cell: (item) => (
+                <div>
                   <p className="font-medium">{item.name}</p>
 
                   {item.sku && (
-                    <p className="text-xs text-gray-500">
-                      SKU: {item.sku}
-                    </p>
+                    <p className="text-xs text-gray-500">SKU: {item.sku}</p>
                   )}
-                </td>
-
-                <td className="p-3 text-right">
-                  {item.quantity}
-                </td>
-
-                <td className="p-3 text-right">
-                  {money(item.unitPrice, snapshot.currency)}
-                </td>
-
-                <td className="p-3 text-right font-semibold">
-                  {money(item.total, snapshot.currency)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                </div>
+              ),
+            },
+            {
+              key: "column-2",
+              header: "Qty",
+              className: "p-3 text-right",
+              headerClassName: "p-3 text-right",
+              cell: (item) => <div>{item.quantity}</div>,
+            },
+            {
+              key: "column-3",
+              header: "Unit price",
+              className: "p-3 text-right",
+              headerClassName: "p-3 text-right",
+              cell: (item) => (
+                <div>{money(item.unitPrice, snapshot.currency)}</div>
+              ),
+            },
+            {
+              key: "column-4",
+              header: "Total",
+              className: "p-3 text-right font-semibold",
+              headerClassName: "p-3 text-right",
+              cell: (item) => (
+                <div>{money(item.total, snapshot.currency)}</div>
+              ),
+            },
+          ]}
+        />
       </div>
 
       <div className="ml-auto mt-7 max-w-xs space-y-2 text-sm">
         <div className="flex justify-between gap-4">
           <span>Subtotal</span>
-          <span>
-            {money(snapshot.subtotal, snapshot.currency)}
-          </span>
+          <span>{money(snapshot.subtotal, snapshot.currency)}</span>
         </div>
 
         <div className="flex justify-between gap-4">
           <span>Discount</span>
-          <span>
-            {money(snapshot.discount, snapshot.currency)}
-          </span>
+          <span>{money(snapshot.discount, snapshot.currency)}</span>
         </div>
 
         <div className="flex justify-between gap-4">
           <span>Tax</span>
-          <span>
-            {money(snapshot.tax, snapshot.currency)}
-          </span>
+          <span>{money(snapshot.tax, snapshot.currency)}</span>
         </div>
 
         <div className="flex justify-between gap-4">
           <span>Shipping</span>
-          <span>
-            {money(snapshot.shipping, snapshot.currency)}
-          </span>
+          <span>{money(snapshot.shipping, snapshot.currency)}</span>
         </div>
 
         <div className="flex justify-between gap-4 border-t pt-3 text-lg font-bold">
           <span>Total paid</span>
-          <span>
-            {money(snapshot.total, snapshot.currency)}
-          </span>
+          <span>{money(snapshot.total, snapshot.currency)}</span>
         </div>
       </div>
 
@@ -302,11 +255,9 @@ function ReceiptDocument({
 
 export default function AdminReceiptsPage() {
   const [receipts, setReceipts] = useState<Receipt[]>([]);
-  const [selectedReceipt, setSelectedReceipt] =
-    useState<Receipt | null>(null);
+  const [selectedReceipt, setSelectedReceipt] = useState<Receipt | null>(null);
 
-  const [status, setStatus] =
-    useState<FilterStatus>("ALL");
+  const [status, setStatus] = useState<FilterStatus>("ALL");
 
   const [search, setSearch] = useState("");
 
@@ -356,9 +307,7 @@ export default function AdminReceiptsPage() {
         receipt.receiptNumber.toLowerCase().includes(term) ||
         receipt.snapshot.orderNumber.toLowerCase().includes(term) ||
         receipt.snapshot.customerName.toLowerCase().includes(term) ||
-        (receipt.snapshot.customerEmail ?? "")
-          .toLowerCase()
-          .includes(term)
+        (receipt.snapshot.customerEmail ?? "").toLowerCase().includes(term)
       );
     });
   }, [receipts, search]);
@@ -386,17 +335,11 @@ export default function AdminReceiptsPage() {
   };
 
   const printReceipt = () => {
-    const printable = document.getElementById(
-      "receipt-print-area",
-    );
+    const printable = document.getElementById("receipt-print-area");
 
     if (!printable) return;
 
-    const popup = window.open(
-      "",
-      "_blank",
-      "width=1000,height=800",
-    );
+    const popup = window.open("", "_blank", "width=1000,height=800");
 
     if (!popup) {
       window.alert("Please allow pop-ups to print the receipt.");
@@ -509,10 +452,7 @@ export default function AdminReceiptsPage() {
           disabled={loading}
           className="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800"
         >
-          <RefreshCw
-            size={16}
-            className={loading ? "animate-spin" : ""}
-          />
+          <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
           Refresh
         </button>
       </div>
@@ -522,15 +462,13 @@ export default function AdminReceiptsPage() {
           <AlertCircle size={19} className="mt-0.5 shrink-0" />
 
           <div className="min-w-0 flex-1">
-            <p className="font-semibold">
-              Unable to load receipts
-            </p>
+            <p className="font-semibold">Unable to load receipts</p>
 
             <p className="mt-1 break-words">{error}</p>
 
             <p className="mt-2 text-xs">
-              The current backend Receipt routes use Customer authentication.
-              An Admin session may not be authorized to access this endpoint.
+              The current backend Receipt routes use Customer authentication. An
+              Admin session may not be authorized to access this endpoint.
             </p>
           </div>
 
@@ -635,26 +573,20 @@ export default function AdminReceiptsPage() {
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[850px] text-left text-sm">
-                <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-950 dark:text-gray-400">
-                  <tr>
-                    <th className="px-5 py-3">Receipt</th>
-                    <th className="px-5 py-3">Customer</th>
-                    <th className="px-5 py-3">Order</th>
-                    <th className="px-5 py-3">Amount</th>
-                    <th className="px-5 py-3">Issued date</th>
-                    <th className="px-5 py-3">Status</th>
-                    <th className="px-5 py-3 text-right">Action</th>
-                  </tr>
-                </thead>
-
-                <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                  {visibleReceipts.map((receipt) => (
-                    <tr
-                      key={receipt._id}
-                      className="hover:bg-gray-50 dark:hover:bg-gray-800/50"
-                    >
-                      <td className="px-5 py-4">
+              <DataTable
+                data={visibleReceipts}
+                getRowKey={(receipt, rowIndex) =>
+                  String(receipt._id ?? rowIndex)
+                }
+                className="min-w-[850px]"
+                columns={[
+                  {
+                    key: "column-1",
+                    header: "Receipt",
+                    className: "px-5 py-4",
+                    headerClassName: "px-5 py-3",
+                    cell: (receipt) => (
+                      <div>
                         <p className="font-semibold text-gray-900 dark:text-white">
                           {receipt.receiptNumber}
                         </p>
@@ -662,9 +594,16 @@ export default function AdminReceiptsPage() {
                         <p className="mt-1 text-xs text-gray-500">
                           {receipt._id}
                         </p>
-                      </td>
-
-                      <td className="px-5 py-4">
+                      </div>
+                    ),
+                  },
+                  {
+                    key: "column-2",
+                    header: "Customer",
+                    className: "px-5 py-4",
+                    headerClassName: "px-5 py-3",
+                    cell: (receipt) => (
+                      <div>
                         <p className="font-medium text-gray-900 dark:text-white">
                           {receipt.snapshot.customerName}
                         </p>
@@ -672,28 +611,60 @@ export default function AdminReceiptsPage() {
                         <p className="mt-1 text-xs text-gray-500">
                           {receipt.snapshot.customerEmail || "—"}
                         </p>
-                      </td>
-
-                      <td className="px-5 py-4 text-gray-700 dark:text-gray-300">
-                        {receipt.snapshot.orderNumber}
-                      </td>
-
-                      <td className="px-5 py-4 font-semibold text-gray-900 dark:text-white">
+                      </div>
+                    ),
+                  },
+                  {
+                    key: "column-3",
+                    header: "Order",
+                    className: "px-5 py-4 text-gray-700 dark:text-gray-300",
+                    headerClassName: "px-5 py-3",
+                    cell: (receipt) => (
+                      <div>{receipt.snapshot.orderNumber}</div>
+                    ),
+                  },
+                  {
+                    key: "column-4",
+                    header: "Amount",
+                    className:
+                      "px-5 py-4 font-semibold text-gray-900 dark:text-white",
+                    headerClassName: "px-5 py-3",
+                    cell: (receipt) => (
+                      <div>
                         {money(
                           receipt.snapshot.total,
                           receipt.snapshot.currency,
                         )}
-                      </td>
-
-                      <td className="px-5 py-4 text-gray-600 dark:text-gray-300">
-                        {formatDate(receipt.issuedAt)}
-                      </td>
-
-                      <td className="px-5 py-4">
+                      </div>
+                    ),
+                  },
+                  {
+                    key: "column-5",
+                    header: "Issued date",
+                    className: "px-5 py-4 text-gray-600 dark:text-gray-300",
+                    headerClassName: "px-5 py-3",
+                    cell: (receipt) => (
+                      <div>{formatDate(receipt.issuedAt)}</div>
+                    ),
+                  },
+                  {
+                    key: "column-6",
+                    header: "Status",
+                    className: "px-5 py-4",
+                    headerClassName: "px-5 py-3",
+                    cell: (receipt) => (
+                      <div>
                         <StatusBadge status={receipt.status} />
-                      </td>
-
-                      <td className="px-5 py-4 text-right">
+                      </div>
+                    ),
+                  },
+                  {
+                    key: "column-7",
+                    header: "Action",
+                    className: "px-5 py-4 text-right",
+                    headerClassName: "px-5 py-3 text-right",
+                    cell: (receipt) => (
+                      <div>
                         <button
                           type="button"
                           onClick={() => void openDetails(receipt)}
@@ -702,11 +673,11 @@ export default function AdminReceiptsPage() {
                           <Eye size={15} />
                           View
                         </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                      </div>
+                    ),
+                  },
+                ]}
+              />
             </div>
 
             <div className="flex flex-col gap-3 border-t border-gray-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between dark:border-gray-800">

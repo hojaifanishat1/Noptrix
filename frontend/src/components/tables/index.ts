@@ -1,11 +1,10 @@
-export {
-    DataTable,
-} from "./DataTable";
+export { DataTable } from "./DataTable";
 
 export type {
-    DataTableColumn,
+  DataTableColumn,
+  DataTableSearchMode,
+  DataTableSortMode,
+  DataTableSortState,
 } from "./DataTable";
 
-export {
-    TablePagination,
-} from "./TablePagination";
+export { TablePagination } from "./TablePagination";

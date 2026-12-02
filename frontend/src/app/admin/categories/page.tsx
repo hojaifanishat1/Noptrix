@@ -1,5 +1,6 @@
 "use client";
 
+import { DataTable } from "@/components/tables";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Plus, RefreshCw } from "lucide-react";
@@ -262,40 +263,16 @@ export default function AdminCategoriesPage() {
       )}
 
       <div className="overflow-x-auto rounded-xl border bg-white">
-        <table className="w-full min-w-[900px] text-left text-sm">
-          <thead className="border-b bg-gray-50 text-xs uppercase text-gray-500">
-            <tr>
-              <th className="px-5 py-4">Category</th>
-              <th className="px-5 py-4">Status</th>
-              <th className="px-5 py-4">Featured</th>
-              <th className="px-5 py-4">Sort order</th>
-              <th className="px-5 py-4">Actions</th>
-            </tr>
-          </thead>
-
-          <tbody className="divide-y">
-            {loading ? (
-              <tr>
-                <td
-                  colSpan={5}
-                  className="px-5 py-12 text-center text-gray-500"
-                >
-                  Loading categories...
-                </td>
-              </tr>
-            ) : categories.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={5}
-                  className="px-5 py-12 text-center text-gray-500"
-                >
-                  No categories found.
-                </td>
-              </tr>
-            ) : (
-              categories.map((category) => (
-                <tr key={category._id} className="hover:bg-gray-50">
-                  <td className="px-5 py-4">
+        <DataTable
+          columns={[
+            {
+              key: "category",
+              header: "Category",
+              className: "px-5 py-4",
+              headerClassName: "px-5 py-4",
+              cell: (category) => {
+                return (
+                  <>
                     <div className="flex items-center gap-3">
                       {category.image?.secureUrl ? (
                         <img
@@ -315,9 +292,18 @@ export default function AdminCategoriesPage() {
                         <p className="text-xs text-gray-500">{category.slug}</p>
                       </div>
                     </div>
-                  </td>
-
-                  <td className="px-5 py-4">
+                  </>
+                );
+              },
+            },
+            {
+              key: "status",
+              header: "Status",
+              className: "px-5 py-4",
+              headerClassName: "px-5 py-4",
+              cell: (category) => {
+                return (
+                  <>
                     <select
                       value={category.status}
                       disabled={actionId === category._id}
@@ -335,9 +321,18 @@ export default function AdminCategoriesPage() {
                         </option>
                       ))}
                     </select>
-                  </td>
-
-                  <td className="px-5 py-4">
+                  </>
+                );
+              },
+            },
+            {
+              key: "featured",
+              header: "Featured",
+              className: "px-5 py-4",
+              headerClassName: "px-5 py-4",
+              cell: (category) => {
+                return (
+                  <>
                     <button
                       type="button"
                       disabled={actionId === category._id}
@@ -350,9 +345,18 @@ export default function AdminCategoriesPage() {
                     >
                       {category.isFeatured ? "Featured" : "No"}
                     </button>
-                  </td>
-
-                  <td className="px-5 py-4">
+                  </>
+                );
+              },
+            },
+            {
+              key: "sort-order",
+              header: "Sort order",
+              className: "px-5 py-4",
+              headerClassName: "px-5 py-4",
+              cell: (category) => {
+                return (
+                  <>
                     <button
                       type="button"
                       disabled={actionId === category._id}
@@ -361,9 +365,18 @@ export default function AdminCategoriesPage() {
                     >
                       {category.sortOrder} · Edit
                     </button>
-                  </td>
-
-                  <td className="px-5 py-4">
+                  </>
+                );
+              },
+            },
+            {
+              key: "actions",
+              header: "Actions",
+              className: "px-5 py-4",
+              headerClassName: "px-5 py-4",
+              cell: (category) => {
+                return (
+                  <>
                     <div className="flex items-center gap-3">
                       <Link
                         href={`/admin/categories/${category._id}`}
@@ -380,12 +393,26 @@ export default function AdminCategoriesPage() {
                         Delete
                       </button>
                     </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+                  </>
+                );
+              },
+            },
+          ]}
+          data={categories}
+          getRowKey={(row, index) =>
+            String(
+              (row as { _id?: unknown; id?: unknown; orderItemId?: unknown })
+                ._id ??
+                (row as { _id?: unknown; id?: unknown; orderItemId?: unknown })
+                  .id ??
+                (row as { _id?: unknown; id?: unknown; orderItemId?: unknown })
+                  .orderItemId ??
+                index,
+            )
+          }
+          loading={loading}
+          emptyMessage="No categories found."
+        />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">

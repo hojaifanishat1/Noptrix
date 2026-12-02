@@ -1,5 +1,7 @@
 "use client";
 
+import { DataTable } from "@/components/tables";
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Download, RefreshCw, FileBarChart, Loader2 } from "lucide-react";
 
@@ -210,8 +212,7 @@ export default function PayoutReportsPage() {
       setRows(
         [...normalizedSeller, ...normalizedRider].sort(
           (a, b) =>
-            new Date(b.createdAt).getTime() -
-            new Date(a.createdAt).getTime(),
+            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
         ),
       );
     } catch (err) {
@@ -344,7 +345,9 @@ export default function PayoutReportsPage() {
           >
             <option value="">All statuses</option>
             {payoutStatuses.map((item) => (
-              <option key={item} value={item}>{item}</option>
+              <option key={item} value={item}>
+                {item}
+              </option>
             ))}
           </select>
         </label>
@@ -362,7 +365,10 @@ export default function PayoutReportsPage() {
       </section>
 
       {error && (
-        <div role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-700">
+        <div
+          role="alert"
+          className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-700"
+        >
           {error}
         </div>
       )}
@@ -370,27 +376,38 @@ export default function PayoutReportsPage() {
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-xl border p-4 dark:border-gray-800">
           <p className="text-sm text-gray-500">Total payout records</p>
-          <p className="mt-2 text-2xl font-bold">{rows.length.toLocaleString()}</p>
+          <p className="mt-2 text-2xl font-bold">
+            {rows.length.toLocaleString()}
+          </p>
         </div>
         <div className="rounded-xl border p-4 dark:border-gray-800">
           <p className="text-sm text-gray-500">Seller payout records</p>
-          <p className="mt-2 text-2xl font-bold">{sellerCount.toLocaleString()}</p>
+          <p className="mt-2 text-2xl font-bold">
+            {sellerCount.toLocaleString()}
+          </p>
         </div>
         <div className="rounded-xl border p-4 dark:border-gray-800">
           <p className="text-sm text-gray-500">Rider payout records</p>
-          <p className="mt-2 text-2xl font-bold">{riderCount.toLocaleString()}</p>
+          <p className="mt-2 text-2xl font-bold">
+            {riderCount.toLocaleString()}
+          </p>
         </div>
         <div className="rounded-xl border p-4 dark:border-gray-800">
           <p className="text-sm text-gray-500">Paid records</p>
           <p className="mt-2 text-2xl font-bold">
-            {rows.filter((row) => row.status === "PAID").length.toLocaleString()}
+            {rows
+              .filter((row) => row.status === "PAID")
+              .length.toLocaleString()}
           </p>
         </div>
       </section>
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {totals.map((item) => (
-          <div key={item.currency} className="rounded-xl border p-4 dark:border-gray-800">
+          <div
+            key={item.currency}
+            className="rounded-xl border p-4 dark:border-gray-800"
+          >
             <h2 className="font-semibold">{item.currency} Summary</h2>
             <p className="mt-2 text-2xl font-bold">
               {money(item.total, item.currency)}
@@ -445,24 +462,34 @@ export default function PayoutReportsPage() {
           <h2 className="font-semibold">Payout Status Breakdown</h2>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[500px] text-left text-sm">
-            <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800">
-              <tr>
-                <th className="p-3">Status</th>
-                <th className="p-3">Seller payouts</th>
-                <th className="p-3">Rider payouts</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y dark:divide-gray-800">
-              {statusBreakdown.map((item) => (
-                <tr key={item.status}>
-                  <td className="p-3">{item.status}</td>
-                  <td className="p-3">{item.sellerCount}</td>
-                  <td className="p-3">{item.riderCount}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <DataTable
+            data={statusBreakdown}
+            getRowKey={(item, rowIndex) => String(item.status ?? rowIndex)}
+            className="min-w-[500px]"
+            columns={[
+              {
+                key: "column-1",
+                header: "Status",
+                className: "p-3",
+                headerClassName: "p-3",
+                cell: (item, rowIndex) => <div>{item.status}</div>,
+              },
+              {
+                key: "column-2",
+                header: "Seller payouts",
+                className: "p-3",
+                headerClassName: "p-3",
+                cell: (item, rowIndex) => <div>{item.sellerCount}</div>,
+              },
+              {
+                key: "column-3",
+                header: "Rider payouts",
+                className: "p-3",
+                headerClassName: "p-3",
+                cell: (item, rowIndex) => <div>{item.riderCount}</div>,
+              },
+            ]}
+          />
         </div>
       </section>
 
@@ -483,47 +510,86 @@ export default function PayoutReportsPage() {
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1100px] text-left text-sm">
-              <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800">
-                <tr>
-                  <th className="p-3">Type</th>
-                  <th className="p-3">Recipient</th>
-                  <th className="p-3">Order / Payout</th>
-                  <th className="p-3">Net payout</th>
-                  <th className="p-3">Status</th>
-                  <th className="p-3">Payment reference</th>
-                  <th className="p-3">Created</th>
-                  <th className="p-3">Paid at</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y dark:divide-gray-800">
-                {rows.map((row) => (
-                  <tr key={`${row.type}-${row.id}`}>
-                    <td className="p-3">{row.type}</td>
-                    <td className="p-3 font-medium">{row.recipient}</td>
-                    <td className="p-3">{row.reference}</td>
-                    <td className="p-3 whitespace-nowrap">
-                      {money(row.amount, row.currency)}
-                    </td>
-                    <td className="p-3">{row.status}</td>
-                    <td className="p-3">{row.paymentReference || "—"}</td>
-                    <td className="p-3 whitespace-nowrap text-gray-500">
-                      {new Date(row.createdAt).toLocaleString()}
-                    </td>
-                    <td className="p-3 whitespace-nowrap text-gray-500">
+            <DataTable
+              data={rows}
+              getRowKey={(row, rowIndex) => `${row.type}-${row.id || rowIndex}`}
+              className="min-w-[1100px]"
+              columns={[
+                {
+                  key: "column-1",
+                  header: "Type",
+                  className: "p-3",
+                  headerClassName: "p-3",
+                  cell: (row, rowIndex) => <div>{row.type}</div>,
+                },
+                {
+                  key: "column-2",
+                  header: "Recipient",
+                  className: "p-3 font-medium",
+                  headerClassName: "p-3",
+                  cell: (row, rowIndex) => <div>{row.recipient}</div>,
+                },
+                {
+                  key: "column-3",
+                  header: "Order / Payout",
+                  className: "p-3",
+                  headerClassName: "p-3",
+                  cell: (row, rowIndex) => <div>{row.reference}</div>,
+                },
+                {
+                  key: "column-4",
+                  header: "Net payout",
+                  className: "p-3 whitespace-nowrap",
+                  headerClassName: "p-3",
+                  cell: (row, rowIndex) => (
+                    <div>{money(row.amount, row.currency)}</div>
+                  ),
+                },
+                {
+                  key: "column-5",
+                  header: "Status",
+                  className: "p-3",
+                  headerClassName: "p-3",
+                  cell: (row, rowIndex) => <div>{row.status}</div>,
+                },
+                {
+                  key: "column-6",
+                  header: "Payment reference",
+                  className: "p-3",
+                  headerClassName: "p-3",
+                  cell: (row, rowIndex) => (
+                    <div>{row.paymentReference || "—"}</div>
+                  ),
+                },
+                {
+                  key: "column-7",
+                  header: "Created",
+                  className: "p-3 whitespace-nowrap text-gray-500",
+                  headerClassName: "p-3",
+                  cell: (row, rowIndex) => (
+                    <div>{new Date(row.createdAt).toLocaleString()}</div>
+                  ),
+                },
+                {
+                  key: "column-8",
+                  header: "Paid at",
+                  className: "p-3 whitespace-nowrap text-gray-500",
+                  headerClassName: "p-3",
+                  cell: (row, rowIndex) => (
+                    <div>
                       {row.paidAt ? new Date(row.paidAt).toLocaleString() : "—"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    </div>
+                  ),
+                },
+              ]}
+            />
           </div>
         )}
       </section>
 
       <p className="text-xs text-gray-500">
-        Seller payout amounts use netAmount after commission. Rider payout amounts
-        use the payout amount. Date filters use payout creation date.
+        Seller payout amounts use netAmount after commission. Rider payout
+        amounts use the payout amount. Date filters use payout creation date.
       </p>
     </main>
   );

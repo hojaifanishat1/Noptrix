@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { DataTable, type DataTableColumn } from "@/components/tables";
 
 import { productsAdminApi } from "@/services/api/products-admin.api";
 import { warehouseAdminApi } from "@/services/api/warehouse-admin.api";
@@ -489,6 +490,61 @@ export default function StockTransfersPage() {
     [items],
   );
 
+  const columns: DataTableColumn<StockTransfer>[] = [
+    {
+      key: "transfer",
+      header: "Transfer",
+      cell: (transfer) => (
+        <>
+          <button type="button" onClick={() => void openDetails(transfer)} className="font-semibold text-blue-600 hover:underline">
+            {transfer.transferNumber}
+          </button>
+          <p className="mt-1 max-w-40 truncate text-xs text-gray-500">{transfer.reason}</p>
+        </>
+      ),
+    },
+    {
+      key: "product",
+      header: "Product",
+      cell: (transfer) => (
+        <>
+          {getName(transfer.productId)}
+          {transfer.variantId && <p className="text-xs text-gray-500">{getName(transfer.variantId)}</p>}
+        </>
+      ),
+      className: "font-medium",
+    },
+    { key: "source", header: "Source", cell: (transfer) => getName(transfer.sourceWarehouseId) },
+    { key: "destination", header: "Destination", cell: (transfer) => getName(transfer.destinationWarehouseId) },
+    { key: "quantity", header: "Quantity", cell: (transfer) => transfer.quantity, className: "font-semibold tabular-nums" },
+    { key: "status", header: "Status", cell: (transfer) => <StatusBadge status={transfer.status} /> },
+    { key: "created", header: "Created", cell: (transfer) => formatDate(transfer.createdAt), className: "text-gray-500" },
+    {
+      key: "actions",
+      header: "Actions",
+      cell: (transfer) => (
+        <div className="flex flex-wrap gap-1">
+          <button type="button" onClick={() => void openDetails(transfer)} className="rounded border px-2 py-1 text-xs hover:bg-gray-100 dark:hover:bg-gray-700">
+            Details
+          </button>
+          {actionButtons(transfer).map(({ action, label }) => (
+            <button
+              type="button"
+              key={action}
+              onClick={() => {
+                setActionNote("");
+                setActionTarget({ transfer, action });
+              }}
+              className="rounded border border-blue-200 px-2 py-1 text-xs text-blue-700 hover:bg-blue-50"
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      ),
+    },
+  ];
+
   return (
     <div className="space-y-6 p-4 md:p-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -672,109 +728,21 @@ export default function StockTransfersPage() {
           </span>
         </div>
 
-        {loading ? (
-          <div className="space-y-3 p-6">
-            {[1, 2, 3, 4].map((item) => (
-              <div
-                key={item}
-                className="h-12 animate-pulse rounded bg-gray-100 dark:bg-gray-800"
-              />
-            ))}
-          </div>
-        ) : items.length === 0 ? (
-          <div className="p-12 text-center">
+        <DataTable
+          columns={columns}
+          data={items}
+          loading={loading}
+          emptyMessage="Create a transfer or change your filters."
+          getRowKey={(transfer, index) => transfer._id || String(index)}
+          className="rounded-none border-0 shadow-none"
+        />
+        {!loading && items.length === 0 && (
+          <div className="p-8 text-center">
             <p className="font-semibold">No stock transfers found</p>
-            <p className="mt-1 text-sm text-gray-500">
-              Create a transfer or change your filters.
-            </p>
+            <p className="mt-1 text-sm text-gray-500">Create a transfer or change your filters.</p>
           </div>
-        ) : (
-          <>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[1050px] text-left text-sm">
-                <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800">
-                  <tr>
-                    <th className="px-4 py-3">Transfer</th>
-                    <th className="px-4 py-3">Product</th>
-                    <th className="px-4 py-3">Source</th>
-                    <th className="px-4 py-3">Destination</th>
-                    <th className="px-4 py-3">Quantity</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3">Created</th>
-                    <th className="px-4 py-3">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y dark:divide-gray-800">
-                  {items.map((transfer) => (
-                    <tr
-                      key={transfer._id}
-                      className="hover:bg-gray-50 dark:hover:bg-gray-800/50"
-                    >
-                      <td className="px-4 py-3">
-                        <button
-                          type="button"
-                          onClick={() => void openDetails(transfer)}
-                          className="font-semibold text-blue-600 hover:underline"
-                        >
-                          {transfer.transferNumber}
-                        </button>
-                        <p className="mt-1 max-w-40 truncate text-xs text-gray-500">
-                          {transfer.reason}
-                        </p>
-                      </td>
-                      <td className="px-4 py-3 font-medium">
-                        {getName(transfer.productId)}
-                        {transfer.variantId && (
-                          <p className="text-xs text-gray-500">
-                            {getName(transfer.variantId)}
-                          </p>
-                        )}
-                      </td>
-                      <td className="px-4 py-3">
-                        {getName(transfer.sourceWarehouseId)}
-                      </td>
-                      <td className="px-4 py-3">
-                        {getName(transfer.destinationWarehouseId)}
-                      </td>
-                      <td className="px-4 py-3 font-semibold tabular-nums">
-                        {transfer.quantity}
-                      </td>
-                      <td className="px-4 py-3">
-                        <StatusBadge status={transfer.status} />
-                      </td>
-                      <td className="px-4 py-3 text-gray-500">
-                        {formatDate(transfer.createdAt)}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex flex-wrap gap-1">
-                          <button
-                            type="button"
-                            onClick={() => void openDetails(transfer)}
-                            className="rounded border px-2 py-1 text-xs hover:bg-gray-100 dark:hover:bg-gray-700"
-                          >
-                            Details
-                          </button>
-                          {actionButtons(transfer).map(({ action, label }) => (
-                            <button
-                              type="button"
-                              key={action}
-                              onClick={() => {
-                                setActionNote("");
-                                setActionTarget({ transfer, action });
-                              }}
-                              className="rounded border border-blue-200 px-2 py-1 text-xs text-blue-700 hover:bg-blue-50"
-                            >
-                              {label}
-                            </button>
-                          ))}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
+        )}
+        {!loading && items.length > 0 && (
             <div className="flex flex-col items-center justify-between gap-3 border-t p-4 sm:flex-row dark:border-gray-800">
               <p className="text-sm text-gray-500">
                 Page {pagination.page} of {Math.max(1, pagination.totalPages)}
@@ -798,7 +766,6 @@ export default function StockTransfersPage() {
                 </button>
               </div>
             </div>
-          </>
         )}
       </section>
 

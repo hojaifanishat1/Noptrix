@@ -9,6 +9,7 @@ import type {
   CustomerSegment,
   PeopleRecord,
 } from "@/features/people/people.types";
+import { DataTable } from "@/components/tables";
 
 const PAGE_SIZE = 20;
 
@@ -181,68 +182,56 @@ export default function CustomerGroupsPage() {
             </button>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-sm">
-              <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-950/50">
-                <tr>
-                  <th className="px-5 py-3">Customer</th>
-                  <th className="px-5 py-3">Email / phone</th>
-                  <th className="px-5 py-3">Orders</th>
-                  <th className="px-5 py-3">Joined</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                {loadingCustomers ? (
-                  <tr>
-                    <td
-                      colSpan={4}
-                      className="px-5 py-10 text-center text-gray-500"
-                    >
-                      <span className="inline-flex items-center gap-2">
-                        <LoaderCircle size={16} className="animate-spin" />
-                        Loading customers…
-                      </span>
-                    </td>
-                  </tr>
-                ) : customers.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={4}
-                      className="px-5 py-10 text-center text-gray-500"
-                    >
-                      No customers in this group.
-                    </td>
-                  </tr>
-                ) : (
-                  customers.map((customer) => (
-                    <tr
-                      key={customer.id}
-                      className="text-gray-700 dark:text-gray-300"
-                    >
-                      <td className="px-5 py-4">
-                        <p className="font-medium text-gray-900 dark:text-white">
-                          {customer.name}
-                        </p>
-                        <p className="mt-1 text-xs text-gray-500">
-                          {customer.status}
-                        </p>
-                      </td>
-                      <td className="px-5 py-4">
-                        {customer.email || "—"}
-                        <p className="mt-1 text-xs text-gray-500">
-                          {customer.phone || "—"}
-                        </p>
-                      </td>
-                      <td className="px-5 py-4">{customer.totalOrders ?? 0}</td>
-                      <td className="px-5 py-4">
-                        {formatDate(customer.createdAt)}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            data={customers}
+            loading={loadingCustomers}
+            getRowKey={(customer, index) =>
+              String(
+                ("_id" in customer ? customer._id : undefined) ??
+                  ("id" in customer ? customer.id : undefined) ??
+                  index,
+              )
+            }
+            emptyMessage="No customers in this group."
+            columns={[
+              {
+                key: "customer",
+                header: "Customer",
+                cell: (customer) => (
+                  <div>
+                    <p className="font-medium text-gray-900 dark:text-white">
+                      {customer.name}
+                    </p>
+                    <p className="mt-1 text-xs text-gray-500">
+                      {customer.status}
+                    </p>
+                  </div>
+                ),
+              },
+              {
+                key: "contact",
+                header: "Email / phone",
+                cell: (customer) => (
+                  <div>
+                    {customer.email || "—"}
+                    <p className="mt-1 text-xs text-gray-500">
+                      {customer.phone || "—"}
+                    </p>
+                  </div>
+                ),
+              },
+              {
+                key: "orders",
+                header: "Orders",
+                cell: (customer) => customer.totalOrders ?? 0,
+              },
+              {
+                key: "joined",
+                header: "Joined",
+                cell: (customer) => formatDate(customer.createdAt),
+              },
+            ]}
+          />
 
           <div className="flex items-center justify-between border-t border-gray-200 px-5 py-3 text-sm text-gray-500 dark:border-gray-800">
             <span>

@@ -9,6 +9,7 @@ import {
   RefreshCw,
   Search,
 } from "lucide-react";
+import { DataTable } from "@/components/tables";
 
 import {
   activityLogsApi,
@@ -323,55 +324,75 @@ export default function EmployeeActivityPage() {
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[900px] text-left text-sm">
-                <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-                  <tr>
-                    <th className="px-5 py-3">Activity</th>
-                    <th className="px-5 py-3">Type</th>
-                    <th className="px-5 py-3">Employee ID</th>
-                    <th className="px-5 py-3">Resource</th>
-                    <th className="px-5 py-3">Date</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {items.map((item, index) => (
-                    <tr
-                      key={item._id ?? item.id ?? `${item.createdAt}-${index}`}
-                      className="align-top hover:bg-slate-50/70"
-                    >
-                      <td className="max-w-lg px-5 py-4">
-                        <p className="font-semibold text-slate-900">
-                          {item.action}
+            <DataTable
+              data={items}
+              getRowKey={(item, index) =>
+                String(
+                  ("_id" in item ? item._id : undefined) ??
+                    ("id" in item ? item.id : undefined) ??
+                    `${item.createdAt}-${index}`,
+                )
+              }
+              columns={[
+                {
+                  key: "activity",
+                  header: "Activity",
+                  cell: (item) => (
+                    <div className="max-w-lg">
+                      <p className="font-semibold text-slate-900">
+                        {item.action}
+                      </p>
+                      <p className="mt-1 whitespace-normal text-slate-500">
+                        {item.description}
+                      </p>
+                    </div>
+                  ),
+                },
+                {
+                  key: "type",
+                  header: "Type",
+                  cell: (item) => (
+                    <span>
+                      <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
+                        {item.activityType.replaceAll("_", " ")}
+                      </span>
+                    </span>
+                  ),
+                },
+                {
+                  key: "employee",
+                  header: "Employee ID",
+                  cell: (item) => (
+                    <span className="font-mono text-xs text-slate-600">
+                      {shortId(item.actorId)}
+                    </span>
+                  ),
+                },
+                {
+                  key: "resource",
+                  header: "Resource",
+                  cell: (item) => (
+                    <div className="text-slate-600">
+                      <p>{item.resource ?? "—"}</p>
+                      {item.resourceId && (
+                        <p className="mt-1 font-mono text-xs text-slate-400">
+                          {shortId(item.resourceId)}
                         </p>
-                        <p className="mt-1 whitespace-normal text-slate-500">
-                          {item.description}
-                        </p>
-                      </td>
-                      <td className="px-5 py-4">
-                        <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
-                          {item.activityType.replaceAll("_", " ")}
-                        </span>
-                      </td>
-                      <td className="px-5 py-4 font-mono text-xs text-slate-600">
-                        {shortId(item.actorId)}
-                      </td>
-                      <td className="px-5 py-4 text-slate-600">
-                        <p>{item.resource ?? "—"}</p>
-                        {item.resourceId && (
-                          <p className="mt-1 font-mono text-xs text-slate-400">
-                            {shortId(item.resourceId)}
-                          </p>
-                        )}
-                      </td>
-                      <td className="whitespace-nowrap px-5 py-4 text-slate-600">
-                        {formatDate(item.createdAt)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                      )}
+                    </div>
+                  ),
+                },
+                {
+                  key: "date",
+                  header: "Date",
+                  cell: (item) => (
+                    <span className="whitespace-nowrap text-slate-600">
+                      {formatDate(item.createdAt)}
+                    </span>
+                  ),
+                },
+              ]}
+            />
           )}
 
           <footer className="flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-3 sm:px-5">

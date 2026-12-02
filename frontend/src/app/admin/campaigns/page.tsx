@@ -1,5 +1,6 @@
 "use client";
 
+import { DataTable } from "@/components/tables";
 import { useCallback, useEffect, useState } from "react";
 import apiClient from "@/services/api/client";
 
@@ -291,65 +292,146 @@ export default function CampaignsPage() {
           <p className="py-8 text-center text-gray-500">No campaigns found.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[850px] text-left text-sm">
-              <thead>
-                <tr className="border-b text-gray-500">
-                  <th className="p-3">Campaign</th>
-                  <th className="p-3">Status</th>
-                  <th className="p-3">Recipients</th>
-                  <th className="p-3">Successful</th>
-                  <th className="p-3">Failed</th>
-                  <th className="p-3">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item) => (
-                  <tr key={item._id} className="border-b last:border-0">
-                    <td className="p-3">
-                      <p className="font-medium">{item.name}</p>
-                      <p className="text-xs text-gray-500">{item.subject || "No subject"}</p>
-                    </td>
-                    <td className="p-3">{item.status}</td>
-                    <td className="p-3">{item.stats?.recipients ?? 0}</td>
-                    <td className="p-3">{item.stats?.successful ?? 0}</td>
-                    <td className="p-3">{item.stats?.failed ?? 0}</td>
-                    <td className="p-3">
-                      <div className="flex flex-wrap gap-2">
-                        <button onClick={() => editCampaign(item)} className="rounded border px-2 py-1">
-                          Edit
-                        </button>
+            <DataTable
+              columns={[
+                {
+                  key: "campaign",
+                  header: "Campaign",
+                  className: "p-3",
+                  headerClassName: "p-3",
+                  cell: (item) => {
+                    return (
+                      <>
+                        <p className="font-medium">{item.name}</p>
+                        <p className="text-xs text-gray-500">
+                          {item.subject || "No subject"}
+                        </p>
+                      </>
+                    );
+                  },
+                },
+                {
+                  key: "status",
+                  header: "Status",
+                  className: "p-3",
+                  headerClassName: "p-3",
+                  cell: (item) => {
+                    return <>{item.status}</>;
+                  },
+                },
+                {
+                  key: "recipients",
+                  header: "Recipients",
+                  className: "p-3",
+                  headerClassName: "p-3",
+                  cell: (item) => {
+                    return <>{item.stats?.recipients ?? 0}</>;
+                  },
+                },
+                {
+                  key: "successful",
+                  header: "Successful",
+                  className: "p-3",
+                  headerClassName: "p-3",
+                  cell: (item) => {
+                    return <>{item.stats?.successful ?? 0}</>;
+                  },
+                },
+                {
+                  key: "failed",
+                  header: "Failed",
+                  className: "p-3",
+                  headerClassName: "p-3",
+                  cell: (item) => {
+                    return <>{item.stats?.failed ?? 0}</>;
+                  },
+                },
+                {
+                  key: "actions",
+                  header: "Actions",
+                  className: "p-3",
+                  headerClassName: "p-3",
+                  cell: (item) => {
+                    return (
+                      <>
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            onClick={() => editCampaign(item)}
+                            className="rounded border px-2 py-1"
+                          >
+                            Edit
+                          </button>
 
-                        <select
-                          aria-label={`Status for ${item.name}`}
-                          value={item.status}
-                          onChange={(e) => changeStatus(item._id, e.target.value as CampaignStatus)}
-                          className="rounded border px-2 py-1"
-                        >
-                          {["DRAFT", "READY", "PAUSED", "ARCHIVED"].map((status) => (
-                            <option key={status} value={status}>{status}</option>
-                          ))}
-                        </select>
+                          <select
+                            aria-label={`Status for ${item.name}`}
+                            value={item.status}
+                            onChange={(e) =>
+                              changeStatus(
+                                item._id,
+                                e.target.value as CampaignStatus,
+                              )
+                            }
+                            className="rounded border px-2 py-1"
+                          >
+                            {["DRAFT", "READY", "PAUSED", "ARCHIVED"].map(
+                              (status) => (
+                                <option key={status} value={status}>
+                                  {status}
+                                </option>
+                              ),
+                            )}
+                          </select>
 
-                        <button
-                          onClick={() => sendCampaign(item._id)}
-                          disabled={item.status !== "READY"}
-                          className="rounded bg-blue-600 px-2 py-1 text-white disabled:opacity-40"
-                        >
-                          Send
-                        </button>
+                          <button
+                            onClick={() => sendCampaign(item._id)}
+                            disabled={item.status !== "READY"}
+                            className="rounded bg-blue-600 px-2 py-1 text-white disabled:opacity-40"
+                          >
+                            Send
+                          </button>
 
-                        <button
-                          onClick={() => deleteCampaign(item._id)}
-                          className="rounded border border-red-300 px-2 py-1 text-red-600"
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                          <button
+                            onClick={() => deleteCampaign(item._id)}
+                            className="rounded border border-red-300 px-2 py-1 text-red-600"
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </>
+                    );
+                  },
+                },
+              ]}
+              data={items}
+              getRowKey={(row, index) =>
+                String(
+                  (
+                    row as {
+                      _id?: unknown;
+                      id?: unknown;
+                      orderItemId?: unknown;
+                    }
+                  )._id ??
+                    (
+                      row as {
+                        _id?: unknown;
+                        id?: unknown;
+                        orderItemId?: unknown;
+                      }
+                    ).id ??
+                    (
+                      row as {
+                        _id?: unknown;
+                        id?: unknown;
+                        orderItemId?: unknown;
+                      }
+                    ).orderItemId ??
+                    index,
+                )
+              }
+
+              emptyMessage="No records found."
+            />
           </div>
         )}
       </section>

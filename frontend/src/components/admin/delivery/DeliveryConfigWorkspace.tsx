@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Plus, Pencil, Trash2, RefreshCw, Search } from "lucide-react";
+import { DataTable, type DataTableColumn } from "@/components/tables";
+import { StatusBadge } from "@/components/admin/ui";
 import { deliveryAdminApi } from "@/services/api/delivery-admin.api";
 
 type Kind = "areas" | "methods" | "overrides";
@@ -580,58 +582,71 @@ export default function DeliveryConfigWorkspace({ kind }: { kind: Kind }) {
         </form>
       )}
 
-      <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-800">
-        <table className="w-full min-w-[850px] text-left text-sm">
-          <thead className="bg-gray-50 dark:bg-gray-950">
-            <tr>
-              {config.columns.map((column) => (
-                <th key={column} className="px-4 py-3 font-semibold capitalize text-gray-600 dark:text-gray-300">
-                  {column.replace(/([A-Z])/g, " $1")}
-                </th>
-              ))}
-              <th className="px-4 py-3 text-right">Actions</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {loading ? (
-              <tr><td colSpan={config.columns.length + 1} className="px-4 py-10 text-center text-gray-500">Loading...</td></tr>
-            ) : items.length === 0 ? (
-              <tr><td colSpan={config.columns.length + 1} className="px-4 py-10 text-center text-gray-500">No records found.</td></tr>
-            ) : items.map((item) => (
-              <tr key={getId(item)} className="border-t border-gray-200 dark:border-gray-800">
-                {config.columns.map((column) => (
-                  <td key={column} className="max-w-[240px] truncate px-4 py-3 text-gray-700 dark:text-gray-300">
-                    {column === "status" ? (
-                      <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                        item.status === "ACTIVE"
-                          ? "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300"
-                          : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300"
-                      }`}>
-                        {showValue(item[column])}
-                      </span>
-                    ) : showValue(item[column])}
-                  </td>
-                ))}
-
-                <td className="px-4 py-3">
-                  <div className="flex justify-end gap-3">
-                    <button onClick={() => openEdit(item)} title="Edit" className="text-blue-600">
-                      <Pencil className="h-4 w-4" />
-                    </button>
-                    <button onClick={() => void changeStatus(item)} title="Change status" className="text-amber-600">
-                      {item.status === "ACTIVE" ? "Disable" : "Enable"}
-                    </button>
-                    <button onClick={() => void remove(item)} title="Delete" className="text-red-600">
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        columns={[
+          ...config.columns.map(
+            (column): DataTableColumn<Record<string, unknown>> => ({
+              key: column,
+              header: column.replace(/([A-Z])/g, " $1"),
+              width: "180px",
+              cell: (item) =>
+                column === "status" ? (
+                  <StatusBadge
+                    status={String(item.status ?? "")}
+                    tone={item.status === "ACTIVE" ? "success" : "outline"}
+                  >
+                    {showValue(item[column])}
+                  </StatusBadge>
+                ) : (
+                  showValue(item[column])
+                ),
+            }),
+          ),
+          {
+            key: "actions",
+            header: "Actions",
+            width: "220px",
+            headerClassName: "text-right",
+            className: "text-right",
+            cell: (item) => (
+              <div className="flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => openEdit(item)}
+                  title="Edit"
+                  aria-label={`Edit ${showValue(item.name ?? item.code ?? item._id)}`}
+                  className="rounded-md p-1 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40"
+                >
+                  <Pencil className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void changeStatus(item)}
+                  title="Change status"
+                  aria-label={`${item.status === "ACTIVE" ? "Disable" : "Enable"} ${showValue(item.name ?? item.code ?? item._id)}`}
+                  className="rounded-md px-2 py-1 text-xs font-medium text-amber-700 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-950/40"
+                >
+                  {item.status === "ACTIVE" ? "Disable" : "Enable"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void remove(item)}
+                  title="Delete"
+                  aria-label={`Delete ${showValue(item.name ?? item.code ?? item._id)}`}
+                  className="rounded-md p-1 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ),
+          },
+        ]}
+        data={items}
+        getRowKey={(item, index) => getId(item) || String(index)}
+        loading={loading}
+        emptyMessage="No records found."
+        className="rounded-xl"
+      />
     </div>
   );
 }

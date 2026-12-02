@@ -1,5 +1,6 @@
 "use client";
 
+import { DataTable } from "@/components/tables";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import apiClient from "@/services/api/client";
 import ImageUploader from "@/components/common/ImageUploader";
@@ -579,74 +580,166 @@ export default function AdminBannersPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[850px] text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-                <tr>
-                  <th className="px-4 py-3">Banner</th>
-                  <th className="px-4 py-3">Placement</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Sort Order</th>
-                  <th className="px-4 py-3">Schedule</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredBanners.map((banner) => (
-                  <tr key={banner._id} className="hover:bg-slate-50">
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-3">
-                        <img
-                          src={banner.imageUrl}
-                          alt={banner.altText || banner.title}
-                          className="h-14 w-24 rounded-md border border-slate-200 object-cover"
-                        />
-                        <div>
-                          <p className="font-semibold text-slate-900">{banner.title}</p>
-                          <p className="mt-1 max-w-48 truncate text-xs text-slate-500">
-                            {banner.targetUrl || "No target URL"}
-                          </p>
+            <DataTable
+              columns={[
+                {
+                  key: "banner",
+                  header: "Banner",
+                  className: "px-4 py-3",
+                  headerClassName: "px-4 py-3",
+                  cell: (banner) => {
+                    return (
+                      <>
+                        <div className="flex items-center gap-3">
+                          <img
+                            src={banner.imageUrl}
+                            alt={banner.altText || banner.title}
+                            className="h-14 w-24 rounded-md border border-slate-200 object-cover"
+                          />
+                          <div>
+                            <p className="font-semibold text-slate-900">
+                              {banner.title}
+                            </p>
+                            <p className="mt-1 max-w-48 truncate text-xs text-slate-500">
+                              {banner.targetUrl || "No target URL"}
+                            </p>
+                          </div>
                         </div>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-slate-600">{banner.placement}</td>
-                    <td className="px-4 py-3">
-                      <select
-                        aria-label={`Status for ${banner.title}`}
-                        value={banner.status}
-                        onChange={(e) => void changeStatus(banner, e.target.value as BannerStatus)}
-                        className={`rounded-full border-0 px-3 py-1 text-xs font-semibold ${statusClass(banner.status)}`}
-                      >
-                        {STATUSES.map((status) => (
-                          <option key={status} value={status}>{status}</option>
-                        ))}
-                      </select>
-                    </td>
-                    <td className="px-4 py-3 text-slate-600">{banner.sortOrder}</td>
-                    <td className="px-4 py-3 text-xs text-slate-500">
-                      <div>Start: {banner.startsAt ? new Date(banner.startsAt).toLocaleString() : "Not set"}</div>
-                      <div className="mt-1">End: {banner.endsAt ? new Date(banner.endsAt).toLocaleString() : "Not set"}</div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex justify-end gap-2">
-                        <button
-                          onClick={() => openEditForm(banner)}
-                          className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                      </>
+                    );
+                  },
+                },
+                {
+                  key: "placement",
+                  header: "Placement",
+                  className: "px-4 py-3 text-slate-600",
+                  headerClassName: "px-4 py-3",
+                  cell: (banner) => {
+                    return <>{banner.placement}</>;
+                  },
+                },
+                {
+                  key: "status",
+                  header: "Status",
+                  className: "px-4 py-3",
+                  headerClassName: "px-4 py-3",
+                  cell: (banner) => {
+                    return (
+                      <>
+                        <select
+                          aria-label={`Status for ${banner.title}`}
+                          value={banner.status}
+                          onChange={(e) =>
+                            void changeStatus(
+                              banner,
+                              e.target.value as BannerStatus,
+                            )
+                          }
+                          className={`rounded-full border-0 px-3 py-1 text-xs font-semibold ${statusClass(banner.status)}`}
                         >
-                          Edit
-                        </button>
-                        <button
-                          onClick={() => void handleDelete(banner)}
-                          disabled={deletingId === banner._id}
-                          className="rounded-md border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
-                        >
-                          {deletingId === banner._id ? "Deleting..." : "Delete"}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                          {STATUSES.map((status) => (
+                            <option key={status} value={status}>
+                              {status}
+                            </option>
+                          ))}
+                        </select>
+                      </>
+                    );
+                  },
+                },
+                {
+                  key: "sort-order",
+                  header: "Sort Order",
+                  className: "px-4 py-3 text-slate-600",
+                  headerClassName: "px-4 py-3",
+                  cell: (banner) => {
+                    return <>{banner.sortOrder}</>;
+                  },
+                },
+                {
+                  key: "schedule",
+                  header: "Schedule",
+                  className: "px-4 py-3 text-xs text-slate-500",
+                  headerClassName: "px-4 py-3",
+                  cell: (banner) => {
+                    return (
+                      <>
+                        <div>
+                          Start:{" "}
+                          {banner.startsAt
+                            ? new Date(banner.startsAt).toLocaleString()
+                            : "Not set"}
+                        </div>
+                        <div className="mt-1">
+                          End:{" "}
+                          {banner.endsAt
+                            ? new Date(banner.endsAt).toLocaleString()
+                            : "Not set"}
+                        </div>
+                      </>
+                    );
+                  },
+                },
+                {
+                  key: "actions",
+                  header: "Actions",
+                  className: "px-4 py-3",
+                  headerClassName: "px-4 py-3 text-right",
+                  cell: (banner) => {
+                    return (
+                      <>
+                        <div className="flex justify-end gap-2">
+                          <button
+                            onClick={() => openEditForm(banner)}
+                            className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            onClick={() => void handleDelete(banner)}
+                            disabled={deletingId === banner._id}
+                            className="rounded-md border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
+                          >
+                            {deletingId === banner._id
+                              ? "Deleting..."
+                              : "Delete"}
+                          </button>
+                        </div>
+                      </>
+                    );
+                  },
+                },
+              ]}
+              data={filteredBanners}
+              getRowKey={(row, index) =>
+                String(
+                  (
+                    row as {
+                      _id?: unknown;
+                      id?: unknown;
+                      orderItemId?: unknown;
+                    }
+                  )._id ??
+                    (
+                      row as {
+                        _id?: unknown;
+                        id?: unknown;
+                        orderItemId?: unknown;
+                      }
+                    ).id ??
+                    (
+                      row as {
+                        _id?: unknown;
+                        id?: unknown;
+                        orderItemId?: unknown;
+                      }
+                    ).orderItemId ??
+                    index,
+                )
+              }
+
+              emptyMessage="No records found."
+            />
           </div>
         )}
 

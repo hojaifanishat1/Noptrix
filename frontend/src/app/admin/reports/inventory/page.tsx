@@ -1,5 +1,7 @@
 "use client";
 
+import { DataTable } from "@/components/tables";
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   BarChart3,
@@ -22,8 +24,14 @@ import { lowStockAdminApi } from "@/services/api/low-stock-admin.api";
 import { stockMovementsAdminApi } from "@/services/api/stock-movements-admin.api";
 import { warehouseAdminApi } from "@/services/api/warehouse-admin.api";
 import type { Inventory } from "@/features/inventory/inventory.types";
-import type { LowStockItem, LowStockSummary } from "@/features/low-stock/low-stock.types";
-import type { StockMovement, StockMovementType } from "@/features/stock-movements/stock-movement.types";
+import type {
+  LowStockItem,
+  LowStockSummary,
+} from "@/features/low-stock/low-stock.types";
+import type {
+  StockMovement,
+  StockMovementType,
+} from "@/features/stock-movements/stock-movement.types";
 import type { Warehouse } from "@/features/warehouses/warehouse.types";
 import {
   AnimatedBarGraph,
@@ -49,12 +57,16 @@ type WarehouseInfo = {
 
 const PAGE_SIZE = 20;
 
-function productInfo(value: Inventory["productId"] | StockMovement["productId"]): ProductInfo {
+function productInfo(
+  value: Inventory["productId"] | StockMovement["productId"],
+): ProductInfo {
   if (typeof value === "string") return { _id: value };
   return value as ProductInfo;
 }
 
-function warehouseInfo(value: Inventory["warehouseId"] | StockMovement["warehouseId"]): WarehouseInfo {
+function warehouseInfo(
+  value: Inventory["warehouseId"] | StockMovement["warehouseId"],
+): WarehouseInfo {
   if (typeof value === "string") return { _id: value };
   return value as WarehouseInfo;
 }
@@ -74,15 +86,20 @@ function dateTime(value?: string) {
 
 function errorMessage(error: unknown) {
   if (error && typeof error === "object" && "response" in error) {
-    const response = (error as {
-      response?: { data?: { message?: string } };
-    }).response;
+    const response = (
+      error as {
+        response?: { data?: { message?: string } };
+      }
+    ).response;
     if (response?.data?.message) return response.data.message;
   }
   return error instanceof Error ? error.message : "Unable to load report data.";
 }
 
-function downloadCSV(filename: string, rows: Record<string, string | number>[]) {
+function downloadCSV(
+  filename: string,
+  rows: Record<string, string | number>[],
+) {
   if (!rows.length) return;
 
   const headers = Object.keys(rows[0]);
@@ -91,7 +108,9 @@ function downloadCSV(filename: string, rows: Record<string, string | number>[]) 
 
   const csv = [
     headers.map(escape).join(","),
-    ...rows.map((row) => headers.map((header) => escape(row[header])).join(",")),
+    ...rows.map((row) =>
+      headers.map((header) => escape(row[header])).join(","),
+    ),
   ].join("\r\n");
 
   const blob = new Blob(["\uFEFF", csv], {
@@ -111,7 +130,6 @@ const tabs: { id: Tab; label: string }[] = [
   { id: "alerts", label: "Low Stock Alerts" },
   { id: "movements", label: "Stock Movements" },
 ];
-
 
 async function fetchAllInventory(filters: {
   search?: string;
@@ -211,11 +229,13 @@ export default function InventoryReportsPage() {
 
         setInventory(inventoryResult.items);
         setTotal(inventoryResult.total);
-        setAlertSummary(summaryResult ?? {
-          lowStock: 0,
-          outOfStock: 0,
-          totalAlerts: 0,
-        });
+        setAlertSummary(
+          summaryResult ?? {
+            lowStock: 0,
+            outOfStock: 0,
+            totalAlerts: 0,
+          },
+        );
         setWarehouses(warehouseResult);
       }
 
@@ -227,10 +247,7 @@ export default function InventoryReportsPage() {
             search: search || undefined,
             warehouseId: warehouseId || undefined,
             stockStatus: (stockStatus || undefined) as
-              | "IN_STOCK"
-              | "LOW_STOCK"
-              | "OUT_OF_STOCK"
-              | undefined,
+              "IN_STOCK" | "LOW_STOCK" | "OUT_OF_STOCK" | undefined,
             sortBy: "quantity",
             sortOrder: "asc",
           }),
@@ -250,11 +267,12 @@ export default function InventoryReportsPage() {
             limit: PAGE_SIZE,
             search: search || undefined,
             warehouseId: warehouseId || undefined,
-            status: stockStatus === "OUT_OF_STOCK"
-              ? "OUT_OF_STOCK"
-              : stockStatus === "LOW_STOCK"
-                ? "LOW_STOCK"
-                : "ALL",
+            status:
+              stockStatus === "OUT_OF_STOCK"
+                ? "OUT_OF_STOCK"
+                : stockStatus === "LOW_STOCK"
+                  ? "LOW_STOCK"
+                  : "ALL",
             sortBy: "quantity",
             sortOrder: "asc",
           }),
@@ -336,8 +354,9 @@ export default function InventoryReportsPage() {
   }, [inventory]);
 
   const inStockCount = inventory.filter(
-    (item) => (item.availableQuantity ?? item.quantity - item.reservedQuantity) > 0
-      && (item.stockStatus ?? "IN_STOCK") === "IN_STOCK",
+    (item) =>
+      (item.availableQuantity ?? item.quantity - item.reservedQuantity) > 0 &&
+      (item.stockStatus ?? "IN_STOCK") === "IN_STOCK",
   ).length;
 
   const currentRows = useMemo(() => {
@@ -351,12 +370,14 @@ export default function InventoryReportsPage() {
           Warehouse: warehouse.name ?? "",
           Quantity: item.quantity,
           Reserved: item.reservedQuantity,
-          Available: item.availableQuantity ?? item.quantity - item.reservedQuantity,
+          Available:
+            item.availableQuantity ?? item.quantity - item.reservedQuantity,
           "Low Stock Threshold": item.lowStockThreshold,
           "Cost Price (BDT)": product.costPrice ?? "",
-          "Stock Value (BDT)": typeof product.costPrice === "number"
-            ? item.quantity * product.costPrice
-            : "",
+          "Stock Value (BDT)":
+            typeof product.costPrice === "number"
+              ? item.quantity * product.costPrice
+              : "",
         };
       });
     }
@@ -460,7 +481,8 @@ export default function InventoryReportsPage() {
             </h1>
           </div>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Monitor stock levels, inventory valuation, alerts and stock movements.
+            Monitor stock levels, inventory valuation, alerts and stock
+            movements.
           </p>
         </div>
 
@@ -474,7 +496,12 @@ export default function InventoryReportsPage() {
             Refresh
           </button>
           <button
-            onClick={() => downloadCSV(`inventory-${tab}-${new Date().toISOString().slice(0, 10)}.csv`, currentRows)}
+            onClick={() =>
+              downloadCSV(
+                `inventory-${tab}-${new Date().toISOString().slice(0, 10)}.csv`,
+                currentRows,
+              )
+            }
             disabled={!currentRows.length}
             className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
           >
@@ -513,7 +540,6 @@ export default function InventoryReportsPage() {
           );
         })}
       </div>
-
 
       {/* NOPTRIX_INVENTORY_ANALYTICS_CHARTS */}
       {tab === "overview" && (
@@ -750,47 +776,104 @@ export default function InventoryReportsPage() {
             </p>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[950px] text-left text-sm">
-              <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800">
-                <tr>
-                  <th className="px-5 py-3">Product</th>
-                  <th className="px-5 py-3">Warehouse</th>
-                  <th className="px-5 py-3">Quantity</th>
-                  <th className="px-5 py-3">Reserved</th>
-                  <th className="px-5 py-3">Available</th>
-                  <th className="px-5 py-3">Threshold</th>
-                  <th className="px-5 py-3">Cost Price</th>
-                  <th className="px-5 py-3">Stock Value</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                {loading ? (
-                  <tr><td colSpan={8} className="p-10 text-center text-gray-500">Loading inventory...</td></tr>
-                ) : inventory.length === 0 ? (
-                  <tr><td colSpan={8} className="p-10 text-center text-gray-500">No inventory records found.</td></tr>
-                ) : inventory.map((item) => {
-                  const product = productInfo(item.productId);
-                  const warehouse = warehouseInfo(item.warehouseId);
-                  const available = item.availableQuantity ?? item.quantity - item.reservedQuantity;
-                  const cost = product.costPrice;
-                  return (
-                    <tr key={item._id} className="hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                      <td className="px-5 py-4">
-                        <p className="font-medium text-gray-900 dark:text-white">{product.name ?? "Unknown product"}</p>
-                        <p className="text-xs text-gray-500">{product.sku ?? "—"}</p>
-                      </td>
-                      <td className="px-5 py-4 text-gray-600 dark:text-gray-300">{warehouse.name ?? "—"}</td>
-                      <td className="px-5 py-4 font-semibold">{item.quantity}</td>
-                      <td className="px-5 py-4">{item.reservedQuantity}</td>
-                      <td className="px-5 py-4 font-semibold">{available}</td>
-                      <td className="px-5 py-4">{item.lowStockThreshold}</td>
-                      <td className="px-5 py-4">{typeof cost === "number" ? money(cost) : "—"}</td>
-                      <td className="px-5 py-4 font-semibold">{typeof cost === "number" ? money(item.quantity * cost) : "—"}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            <DataTable
+              data={inventory}
+              getRowKey={(item, rowIndex) => String(item._id ?? rowIndex)}
+              loading={loading}
+              className="min-w-[950px]"
+              columns={[
+                {
+                  key: "column-1",
+                  header: "Product",
+                  className: "px-5 py-4",
+                  headerClassName: "px-5 py-3",
+                  cell: (item) => {
+                    const product = productInfo(item.productId);
+                    return (
+                      <div>
+                        <p className="font-medium text-gray-900 dark:text-white">
+                          {product.name ?? "Unknown product"}
+                        </p>
+                        <p className="text-xs text-gray-500">
+                          {product.sku ?? "—"}
+                        </p>
+                      </div>
+                    );
+                  },
+                },
+                {
+                  key: "column-2",
+                  header: "Warehouse",
+                  className: "px-5 py-4 text-gray-600 dark:text-gray-300",
+                  headerClassName: "px-5 py-3",
+                  cell: (item) => {
+                    const warehouse = warehouseInfo(item.warehouseId);
+                    return <div>{warehouse.name ?? "—"}</div>;
+                  },
+                },
+                {
+                  key: "column-3",
+                  header: "Quantity",
+                  className: "px-5 py-4 font-semibold",
+                  headerClassName: "px-5 py-3",
+                  cell: (item) => <div>{item.quantity}</div>,
+                },
+                {
+                  key: "column-4",
+                  header: "Reserved",
+                  className: "px-5 py-4",
+                  headerClassName: "px-5 py-3",
+                  cell: (item) => <div>{item.reservedQuantity}</div>,
+                },
+                {
+                  key: "column-5",
+                  header: "Available",
+                  className: "px-5 py-4 font-semibold",
+                  headerClassName: "px-5 py-3",
+                  cell: (item) => {
+                    const available =
+                      item.availableQuantity ??
+                      item.quantity - item.reservedQuantity;
+                    return <div>{available}</div>;
+                  },
+                },
+                {
+                  key: "column-6",
+                  header: "Threshold",
+                  className: "px-5 py-4",
+                  headerClassName: "px-5 py-3",
+                  cell: (item) => <div>{item.lowStockThreshold}</div>,
+                },
+                {
+                  key: "column-7",
+                  header: "Cost Price",
+                  className: "px-5 py-4",
+                  headerClassName: "px-5 py-3",
+                  cell: (item) => {
+                    const cost = productInfo(item.productId).costPrice;
+                    return (
+                      <div>{typeof cost === "number" ? money(cost) : "—"}</div>
+                    );
+                  },
+                },
+                {
+                  key: "column-8",
+                  header: "Stock Value",
+                  className: "px-5 py-4 font-semibold",
+                  headerClassName: "px-5 py-3",
+                  cell: (item) => {
+                    const cost = productInfo(item.productId).costPrice;
+                    return (
+                      <div>
+                        {typeof cost === "number"
+                          ? money(item.quantity * cost)
+                          : "—"}
+                      </div>
+                    );
+                  },
+                },
+              ]}
+            />
           </div>
         </section>
       )}
@@ -799,7 +882,9 @@ export default function InventoryReportsPage() {
         <section className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-5 py-4 dark:border-gray-800">
             <div>
-              <h2 className="font-semibold text-gray-900 dark:text-white">Low Stock & Out of Stock</h2>
+              <h2 className="font-semibold text-gray-900 dark:text-white">
+                Low Stock & Out of Stock
+              </h2>
               <p className="mt-1 text-xs text-gray-500">
                 {alertSummary.totalAlerts} stock alerts
               </p>
@@ -814,51 +899,94 @@ export default function InventoryReportsPage() {
             </div>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[850px] text-left text-sm">
-              <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800">
-                <tr>
-                  <th className="px-5 py-3">Product</th>
-                  <th className="px-5 py-3">Warehouse</th>
-                  <th className="px-5 py-3">Quantity</th>
-                  <th className="px-5 py-3">Reserved</th>
-                  <th className="px-5 py-3">Available</th>
-                  <th className="px-5 py-3">Threshold</th>
-                  <th className="px-5 py-3">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                {loading ? (
-                  <tr><td colSpan={7} className="p-10 text-center text-gray-500">Loading alerts...</td></tr>
-                ) : alerts.length === 0 ? (
-                  <tr><td colSpan={7} className="p-10 text-center text-gray-500">No stock alerts found.</td></tr>
-                ) : alerts.map((item) => {
-                  const product = productInfo(item.productId);
-                  const warehouse = warehouseInfo(item.warehouseId);
-                  return (
-                    <tr key={item._id}>
-                      <td className="px-5 py-4">
-                        <p className="font-medium text-gray-900 dark:text-white">{product.name ?? "Unknown product"}</p>
-                        <p className="text-xs text-gray-500">{product.sku ?? "—"}</p>
-                      </td>
-                      <td className="px-5 py-4">{warehouse.name ?? "—"}</td>
-                      <td className="px-5 py-4">{item.quantity}</td>
-                      <td className="px-5 py-4">{item.reservedQuantity}</td>
-                      <td className="px-5 py-4 font-semibold">{item.availableQuantity}</td>
-                      <td className="px-5 py-4">{item.lowStockThreshold}</td>
-                      <td className="px-5 py-4">
-                        <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                          item.stockStatus === "OUT_OF_STOCK"
-                            ? "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300"
-                            : "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300"
-                        }`}>
-                          {item.stockStatus === "OUT_OF_STOCK" ? "OUT OF STOCK" : "LOW STOCK"}
+            <DataTable
+              data={alerts}
+              getRowKey={(item, rowIndex) => String(item._id ?? rowIndex)}
+              loading={loading}
+              className="min-w-[850px]"
+              columns={[
+                {
+                  key: "column-1",
+                  header: "Product",
+                  className: "px-5 py-4",
+                  headerClassName: "px-5 py-3",
+                  cell: (item) => {
+                    const product = productInfo(item.productId);
+                    return (
+                      <div>
+                        <p className="font-medium text-gray-900 dark:text-white">
+                          {product.name ?? "Unknown product"}
+                        </p>
+                        <p className="text-xs text-gray-500">
+                          {product.sku ?? "—"}
+                        </p>
+                      </div>
+                    );
+                  },
+                },
+                {
+                  key: "column-2",
+                  header: "Warehouse",
+                  className: "px-5 py-4",
+                  headerClassName: "px-5 py-3",
+                  cell: (item) => {
+                    const warehouse = warehouseInfo(item.warehouseId);
+                    return <div>{warehouse.name ?? "—"}</div>;
+                  },
+                },
+                {
+                  key: "column-3",
+                  header: "Quantity",
+                  className: "px-5 py-4",
+                  headerClassName: "px-5 py-3",
+                  cell: (item) => <div>{item.quantity}</div>,
+                },
+                {
+                  key: "column-4",
+                  header: "Reserved",
+                  className: "px-5 py-4",
+                  headerClassName: "px-5 py-3",
+                  cell: (item) => <div>{item.reservedQuantity}</div>,
+                },
+                {
+                  key: "column-5",
+                  header: "Available",
+                  className: "px-5 py-4 font-semibold",
+                  headerClassName: "px-5 py-3",
+                  cell: (item) => <div>{item.availableQuantity}</div>,
+                },
+                {
+                  key: "column-6",
+                  header: "Threshold",
+                  className: "px-5 py-4",
+                  headerClassName: "px-5 py-3",
+                  cell: (item) => <div>{item.lowStockThreshold}</div>,
+                },
+                {
+                  key: "column-7",
+                  header: "Status",
+                  className: "px-5 py-4",
+                  headerClassName: "px-5 py-3",
+                  cell: (item) => {
+                    return (
+                      <div>
+                        <span
+                          className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                            item.stockStatus === "OUT_OF_STOCK"
+                              ? "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300"
+                              : "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300"
+                          }`}
+                        >
+                          {item.stockStatus === "OUT_OF_STOCK"
+                            ? "OUT OF STOCK"
+                            : "LOW STOCK"}
                         </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                      </div>
+                    );
+                  },
+                },
+              ]}
+            />
           </div>
         </section>
       )}
@@ -866,65 +994,121 @@ export default function InventoryReportsPage() {
       {tab === "movements" && (
         <section className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
           <div className="border-b border-gray-100 px-5 py-4 dark:border-gray-800">
-            <h2 className="font-semibold text-gray-900 dark:text-white">Stock Movement History</h2>
+            <h2 className="font-semibold text-gray-900 dark:text-white">
+              Stock Movement History
+            </h2>
             <p className="mt-1 text-xs text-gray-500">
               Stock in, stock out, adjustments and warehouse transfers.
             </p>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1050px] text-left text-sm">
-              <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800">
-                <tr>
-                  <th className="px-5 py-3">Date</th>
-                  <th className="px-5 py-3">Product</th>
-                  <th className="px-5 py-3">Type</th>
-                  <th className="px-5 py-3">Warehouse</th>
-                  <th className="px-5 py-3">Destination</th>
-                  <th className="px-5 py-3">Quantity</th>
-                  <th className="px-5 py-3">Before → After</th>
-                  <th className="px-5 py-3">Reason</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                {loading ? (
-                  <tr><td colSpan={8} className="p-10 text-center text-gray-500">Loading movements...</td></tr>
-                ) : movements.length === 0 ? (
-                  <tr><td colSpan={8} className="p-10 text-center text-gray-500">No stock movements found.</td></tr>
-                ) : movements.map((item) => {
-                  const product = productInfo(item.productId);
-                  const warehouse = warehouseInfo(item.warehouseId);
-                  const destination = item.destinationWarehouseId
-                    ? warehouseInfo(item.destinationWarehouseId)
-                    : undefined;
-                  const Icon = item.type === "IN"
-                    ? ArrowDownToLine
-                    : item.type === "OUT"
-                      ? ArrowUpFromLine
-                      : item.type === "TRANSFER"
-                        ? ArrowLeftRight
-                        : RefreshCw;
-                  return (
-                    <tr key={item._id}>
-                      <td className="whitespace-nowrap px-5 py-4 text-gray-500">{dateTime(item.createdAt)}</td>
-                      <td className="px-5 py-4">
-                        <p className="font-medium text-gray-900 dark:text-white">{product.name ?? "Unknown product"}</p>
-                        <p className="text-xs text-gray-500">{product.sku ?? "—"}</p>
-                      </td>
-                      <td className="px-5 py-4">
+            <DataTable
+              data={movements}
+              getRowKey={(item, rowIndex) => String(item._id ?? rowIndex)}
+              loading={loading}
+              className="min-w-[1050px]"
+              columns={[
+                {
+                  key: "column-1",
+                  header: "Date",
+                  className: "whitespace-nowrap px-5 py-4 text-gray-500",
+                  headerClassName: "px-5 py-3",
+                  cell: (item) => <div>{dateTime(item.createdAt)}</div>,
+                },
+                {
+                  key: "column-2",
+                  header: "Product",
+                  className: "px-5 py-4",
+                  headerClassName: "px-5 py-3",
+                  cell: (item) => {
+                    const product = productInfo(item.productId);
+                    return (
+                      <div>
+                        <p className="font-medium text-gray-900 dark:text-white">
+                          {product.name ?? "Unknown product"}
+                        </p>
+                        <p className="text-xs text-gray-500">
+                          {product.sku ?? "—"}
+                        </p>
+                      </div>
+                    );
+                  },
+                },
+                {
+                  key: "column-3",
+                  header: "Type",
+                  className: "px-5 py-4",
+                  headerClassName: "px-5 py-3",
+                  cell: (item) => {
+                    const Icon =
+                      item.type === "IN"
+                        ? ArrowDownToLine
+                        : item.type === "OUT"
+                          ? ArrowUpFromLine
+                          : item.type === "TRANSFER"
+                            ? ArrowLeftRight
+                            : RefreshCw;
+                    return (
+                      <div>
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold dark:bg-gray-800">
-                          <Icon className="h-3.5 w-3.5" />{item.type}
+                          <Icon className="h-3.5 w-3.5" />
+                          {item.type}
                         </span>
-                      </td>
-                      <td className="px-5 py-4">{warehouse.name ?? "—"}</td>
-                      <td className="px-5 py-4">{destination?.name ?? "—"}</td>
-                      <td className="px-5 py-4 font-semibold">{item.quantity}</td>
-                      <td className="px-5 py-4">{item.quantityBefore} → {item.quantityAfter}</td>
-                      <td className="max-w-56 truncate px-5 py-4" title={item.reason}>{item.reason}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                      </div>
+                    );
+                  },
+                },
+                {
+                  key: "column-4",
+                  header: "Warehouse",
+                  className: "px-5 py-4",
+                  headerClassName: "px-5 py-3",
+                  cell: (item) => {
+                    const warehouse = warehouseInfo(item.warehouseId);
+                    return <div>{warehouse.name ?? "—"}</div>;
+                  },
+                },
+                {
+                  key: "column-5",
+                  header: "Destination",
+                  className: "px-5 py-4",
+                  headerClassName: "px-5 py-3",
+                  cell: (item) => {
+                    const destination = item.destinationWarehouseId
+                      ? warehouseInfo(item.destinationWarehouseId)
+                      : undefined;
+                    return <div>{destination?.name ?? "—"}</div>;
+                  },
+                },
+                {
+                  key: "column-6",
+                  header: "Quantity",
+                  className: "px-5 py-4 font-semibold",
+                  headerClassName: "px-5 py-3",
+                  cell: (item) => <div>{item.quantity}</div>,
+                },
+                {
+                  key: "column-7",
+                  header: "Before \u2192 After",
+                  className: "px-5 py-4",
+                  headerClassName: "px-5 py-3",
+                  cell: (item) => {
+                    return (
+                      <div>
+                        {item.quantityBefore} → {item.quantityAfter}
+                      </div>
+                    );
+                  },
+                },
+                {
+                  key: "column-8",
+                  header: "Reason",
+                  className: "max-w-56 truncate px-5 py-4",
+                  headerClassName: "px-5 py-3",
+                  cell: (item) => <div title={item.reason}>{item.reason}</div>,
+                },
+              ]}
+            />
           </div>
         </section>
       )}
@@ -945,7 +1129,9 @@ export default function InventoryReportsPage() {
             </button>
             <button
               disabled={page >= totalPages || loading}
-              onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+              onClick={() =>
+                setPage((current) => Math.min(totalPages, current + 1))
+              }
               className="inline-flex items-center gap-1 rounded-lg border border-gray-200 px-3 py-2 text-sm disabled:opacity-40 dark:border-gray-700"
             >
               Next <ChevronRight className="h-4 w-4" />

@@ -20,6 +20,7 @@ import {
   AnimatedLineGraph,
   AnimatedDonutChart,
 } from "@/components/admin/analytics/AnalyticsCharts";
+import { DataTable, type DataTableColumn } from "@/components/tables";
 
 type ReportMode = "sales" | "orders" | "revenue";
 
@@ -342,6 +343,53 @@ export default function OrderAnalyticsPage({
     0,
   );
 
+  const tableColumns: DataTableColumn<AdminOrder>[] = [
+    {
+      key: "order",
+      header: "Order",
+      width: "150px",
+      cell: (order) => (
+        <span className="font-medium">{order.orderNumber}</span>
+      ),
+    },
+    {
+      key: "customer",
+      header: "Customer",
+      width: "200px",
+      cell: (order) => order.shippingAddress?.fullName || "—",
+    },
+    {
+      key: "date",
+      header: "Date",
+      width: "140px",
+      cell: (order) => new Date(order.createdAt).toLocaleDateString(),
+    },
+    {
+      key: "status",
+      header: "Status",
+      width: "140px",
+      cell: (order) => order.status.replaceAll("_", " "),
+    },
+    {
+      key: "payment",
+      header: "Payment",
+      width: "140px",
+      cell: (order) => order.paymentStatus.replaceAll("_", " "),
+    },
+    {
+      key: "total",
+      header: "Total",
+      width: "160px",
+      headerClassName: "text-right",
+      className: "text-right font-medium",
+      cell: (order) =>
+        money(
+          order.totals?.totalAmount ?? 0,
+          order.totals?.currency || "BDT",
+        ),
+    },
+  ];
+
   return (
     <main className="space-y-6 p-4 md:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -610,56 +658,15 @@ export default function OrderAnalyticsPage({
           </span>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[850px] text-left text-sm">
-            <thead>
-              <tr className="border-b text-xs text-gray-500 dark:border-gray-700">
-                <th className="p-3">Order</th>
-                <th className="p-3">Customer</th>
-                <th className="p-3">Date</th>
-                <th className="p-3">Status</th>
-                <th className="p-3">Payment</th>
-                <th className="p-3 text-right">Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredOrders.slice(0, 50).map((order) => (
-                <tr
-                  key={order._id}
-                  className="border-b last:border-0 dark:border-gray-800"
-                >
-                  <td className="p-3 font-medium">
-                    {order.orderNumber}
-                  </td>
-                  <td className="p-3">
-                    {order.shippingAddress?.fullName || "—"}
-                  </td>
-                  <td className="p-3">
-                    {new Date(order.createdAt).toLocaleDateString()}
-                  </td>
-                  <td className="p-3">
-                    {order.status.replaceAll("_", " ")}
-                  </td>
-                  <td className="p-3">
-                    {order.paymentStatus.replaceAll("_", " ")}
-                  </td>
-                  <td className="p-3 text-right font-medium">
-                    {money(
-                      order.totals?.totalAmount ?? 0,
-                      order.totals?.currency || "BDT",
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {!loading && filteredOrders.length === 0 && (
-          <p className="py-8 text-center text-sm text-gray-500">
-            No matching orders found.
-          </p>
-        )}
+        <DataTable
+          columns={tableColumns}
+          data={filteredOrders.slice(0, 50)}
+          getRowKey={(order, index) => order._id || String(index)}
+          loading={loading}
+          emptyMessage="No matching orders found."
+          defaultDensity="compact"
+          className="rounded-none border-0 shadow-none"
+        />
 
         {filteredOrders.length > 50 && (
           <p className="mt-3 text-xs text-gray-500">

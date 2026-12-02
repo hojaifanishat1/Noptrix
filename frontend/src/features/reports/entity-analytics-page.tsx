@@ -19,6 +19,7 @@ import {
   AnimatedAreaGraph,
   AnimatedDonutChart,
 } from "@/components/admin/analytics/AnalyticsCharts";
+import { DataTable, type DataTableColumn } from "@/components/tables";
 
 type ReportKind = "customers" | "products" | "sellers";
 
@@ -402,6 +403,48 @@ export default function EntityAnalyticsPage({
   }, [filtered]);
 
   const statuses = Array.from(new Set(rows.map((row) => row.status))).sort();
+  const tableColumns: DataTableColumn<ReportRow>[] = [
+    {
+      key: "name",
+      header: "Name",
+      width: "180px",
+      cell: (row) => (
+        <span className="font-medium text-gray-900 dark:text-white">
+          {row.name}
+        </span>
+      ),
+    },
+    {
+      key: "status",
+      header: "Status",
+      width: "130px",
+      cell: (row) => (
+        <span
+          className={`rounded-full px-2 py-1 text-xs font-medium ${statusClass(row.status)}`}
+        >
+          {row.status}
+        </span>
+      ),
+    },
+    { key: "details", header: "Details", cell: (row) => row.detail },
+    {
+      key: "metric",
+      header: "Metric",
+      width: "160px",
+      cell: (row) =>
+        kind === "customers"
+          ? row.secondary
+          : kind === "products"
+            ? currency(row.value)
+            : row.secondary,
+    },
+    {
+      key: "created",
+      header: "Created",
+      width: "150px",
+      cell: (row) => formatDate(row.createdAt),
+    },
+  ];
 
   return (
     <main className="space-y-6 p-4 md:p-6">
@@ -588,60 +631,16 @@ export default function EntityAnalyticsPage({
           </span>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-left text-sm">
-            <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800/60">
-              <tr>
-                <th className="px-4 py-3">Name</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Details</th>
-                <th className="px-4 py-3">Metric</th>
-                <th className="px-4 py-3">Created</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-              {loading ? (
-                <tr>
-                  <td colSpan={5} className="px-4 py-10 text-center text-gray-500">
-                    Loading report...
-                  </td>
-                </tr>
-              ) : filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="px-4 py-10 text-center text-gray-500">
-                    No records found.
-                  </td>
-                </tr>
-              ) : (
-                filtered.slice(0, 500).map((row) => (
-                  <tr key={row.id}>
-                    <td className="px-4 py-3 font-medium text-gray-900 dark:text-white">
-                      {row.name}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className={`rounded-full px-2 py-1 text-xs font-medium ${statusClass(row.status)}`}>
-                        {row.status}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-gray-600 dark:text-gray-400">
-                      {row.detail}
-                    </td>
-                    <td className="px-4 py-3 text-gray-600 dark:text-gray-400">
-                      {kind === "customers"
-                        ? row.secondary
-                        : kind === "products"
-                          ? currency(row.value)
-                          : row.secondary}
-                    </td>
-                    <td className="px-4 py-3 text-gray-600 dark:text-gray-400">
-                      {formatDate(row.createdAt)}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          columns={tableColumns}
+          data={filtered.slice(0, 500)}
+          getRowKey={(row) => row.id}
+          loading={loading}
+          loadingRows={6}
+          emptyMessage="No records found."
+          defaultDensity="compact"
+          className="rounded-none border-0 shadow-none"
+        />
 
         {!loading && filtered.length > 500 && (
           <div className="border-t border-gray-200 p-3 text-center text-xs text-gray-500 dark:border-gray-800">

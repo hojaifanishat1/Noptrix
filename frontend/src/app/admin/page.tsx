@@ -15,8 +15,6 @@ import {
     CheckCircle2,
     ClipboardList,
     Clock3,
-    LayoutDashboard,
-    Loader2,
     Package,
     RefreshCw,
     ShoppingCart,
@@ -42,6 +40,17 @@ import {
     AnimatedBarGraph,
     AnimatedDonutChart,
 } from "@/components/admin/analytics/AnalyticsCharts";
+import {
+    ErrorState,
+    LoadingState,
+    PageContainer,
+    PageHeader,
+    SectionCard,
+    StatsCards,
+} from "@/components/admin/ui";
+import {
+    Button,
+} from "@/components/ui";
 
 
 /*
@@ -56,54 +65,6 @@ function formatNumber(
     return new Intl.NumberFormat(
         "en-US",
     ).format(value);
-}
-
-
-/*
-|--------------------------------------------------------------------------
-| KPI Card
-|--------------------------------------------------------------------------
-*/
-
-interface KpiCardProps {
-    label: string;
-    value: number;
-    description: string;
-    icon: typeof Users;
-}
-
-function KpiCard({
-    label,
-    value,
-    description,
-    icon: Icon,
-}: KpiCardProps) {
-    return (
-        <div className="group relative overflow-hidden rounded-2xl border border-gray-200/80 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-gray-300 hover:shadow-xl hover:shadow-slate-200/60 dark:border-gray-800 dark:bg-gray-900 dark:hover:shadow-black/30">
-            <div className="flex items-start justify-between gap-4">
-                <div>
-                    <p className="text-sm font-medium text-gray-500">
-                        {label}
-                    </p>
-
-                    <p className="mt-3 text-3xl font-bold tracking-tight text-slate-950 tabular-nums dark:text-white">
-                        {formatNumber(value)}
-                    </p>
-
-                    <p className="mt-1 text-xs text-gray-500">
-                        {description}
-                    </p>
-                </div>
-
-                <div className="rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-100 p-3.5 text-blue-700 shadow-sm ring-1 ring-blue-100 transition-transform duration-300 group-hover:scale-110 dark:from-blue-950 dark:to-indigo-950 dark:text-blue-300 dark:ring-blue-900">
-                    <Icon
-                        size={20}
-                        strokeWidth={1.8}
-                    />
-                </div>
-            </div>
-        </div>
-    );
 }
 
 
@@ -292,19 +253,13 @@ export default function AdminPage() {
 
     if (isLoading) {
         return (
-            <main className="admin-dashboard min-h-full bg-gradient-to-br from-slate-50 via-white to-slate-100/80 p-4 sm:p-6 lg:p-8 dark:from-gray-950 dark:via-gray-950 dark:to-slate-950">
-                <div className="flex min-h-[60vh] items-center justify-center">
-                    <div className="flex flex-col items-center gap-3">
-                        <Loader2
-                            size={30}
-                            className="animate-spin text-gray-500"
-                        />
-
-                        <p className="text-sm text-gray-500">
-                            Loading dashboard...
-                        </p>
-                    </div>
-                </div>
+            <main className="admin-dashboard min-h-full bg-background">
+                <PageContainer>
+                    <LoadingState
+                        label="Loading dashboard..."
+                        className="min-h-[60vh]"
+                    />
+                </PageContainer>
             </main>
         );
     }
@@ -318,41 +273,17 @@ export default function AdminPage() {
 
     if (error || !dashboard) {
         return (
-            <main className="admin-dashboard min-h-full bg-gradient-to-br from-slate-50 via-white to-slate-100/80 p-4 sm:p-6 lg:p-8 dark:from-gray-950 dark:via-gray-950 dark:to-slate-950">
-                <div className="mx-auto flex min-h-[60vh] max-w-xl items-center justify-center">
-                    <div className="w-full rounded-2xl border border-red-200 bg-white p-8 text-center shadow-sm">
-                        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
-                            <AlertCircle
-                                size={24}
-                                strokeWidth={1.8}
-                            />
-                        </div>
-
-                        <h2 className="mt-4 text-lg font-semibold text-gray-900">
-                            Dashboard unavailable
-                        </h2>
-
-                        <p className="mt-2 text-sm text-gray-500">
-                            {error ??
-                                "No dashboard data is available."}
-                        </p>
-
-                        <button
-                            type="button"
-                            onClick={() => {
-                                void loadDashboard();
-                            }}
-                            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-gray-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-gray-800"
-                        >
-                            <RefreshCw
-                                size={16}
-                                strokeWidth={1.8}
-                            />
-
-                            Try again
-                        </button>
+            <main className="admin-dashboard min-h-full bg-background">
+                <PageContainer className="flex min-h-[70vh] items-center justify-center">
+                    <div className="w-full max-w-xl">
+                        <ErrorState
+                            title="Dashboard unavailable"
+                            description={error ?? "No dashboard data is available."}
+                            onRetry={() => void loadDashboard()}
+                            className="w-full"
+                        />
                     </div>
-                </div>
+                </PageContainer>
             </main>
         );
     }
@@ -374,61 +305,38 @@ export default function AdminPage() {
      */
 
     return (
-        <main className="admin-dashboard min-h-full bg-gradient-to-br from-slate-50 via-white to-slate-100/80 p-4 sm:p-6 lg:p-8 dark:from-gray-950 dark:via-gray-950 dark:to-slate-950">
-
-            {/* Header */}
-
-            <div className="relative mb-9 flex flex-col gap-5 overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-8 lg:flex-row lg:items-end lg:justify-between dark:border-gray-800 dark:bg-gray-900">
-                <div>
-                    <div className="flex items-center gap-2 text-sm font-medium text-gray-500">
-                        <LayoutDashboard
-                            size={17}
-                            strokeWidth={1.8}
-                        />
-
-                        <span>
-                            {accountLabel}
-                        </span>
-                    </div>
-
-                    <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl dark:text-white">
-                        {dashboardTitle}
-                    </h1>
-
-                    <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-600">
-                        {isEmployee
+        <main className="admin-dashboard min-h-full bg-background">
+            <PageContainer>
+                <PageHeader
+                    title={dashboardTitle}
+                    description={
+                        isEmployee
                             ? `Your dashboard and available sections follow the permissions assigned to the ${roleLabel} role.`
-                            : "Monitor your NOPTRIX platform, applications, sellers, riders, and customer activity from one place."}
-                    </p>
-                </div>
-
-                <button
-                    type="button"
-                    onClick={() => {
-                        void loadDashboard();
-                    }}
-                    className="inline-flex w-fit items-center gap-2 rounded-xl border border-slate-200 bg-slate-950 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-slate-900/10 transition-all duration-300 hover:-translate-y-0.5 hover:bg-slate-800 hover:shadow-xl active:translate-y-0 dark:border-gray-700 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200"
-                >
-                    <RefreshCw
-                        size={16}
-                        strokeWidth={1.8}
-                    />
-
-                    Refresh
-                </button>
-            </div>
+                            : "Monitor your NOPTRIX platform, applications, sellers, riders, and customer activity from one place."
+                    }
+                    eyebrow={accountLabel}
+                    actions={
+                        <Button
+                            type="button"
+                            variant="primary"
+                            onClick={() => void loadDashboard()}
+                        >
+                            <RefreshCw size={16} strokeWidth={1.8} />
+                            Refresh
+                        </Button>
+                    }
+                />
 
             {isEmployee && dashboard && !hasEmployeeDashboardContent && (
-                <section className="rounded-2xl border border-gray-200/80 bg-white p-6 shadow-sm transition-all duration-300 hover:border-gray-300 hover:shadow-lg dark:border-gray-800 dark:bg-gray-900 dark:hover:border-gray-700">
-                    <h2 className="text-lg font-semibold text-gray-900">
-                        No dashboard widgets assigned
-                    </h2>
-                    <p className="mt-2 text-sm text-gray-600">
-                        Ask an administrator to assign dashboard permissions to the{" "}
-                        {roleLabel} role. Your permitted sections will appear in the
-                        navigation.
+                <SectionCard
+                    title="No dashboard widgets assigned"
+                    description={`Ask an administrator to assign dashboard permissions to the ${roleLabel} role. Your permitted sections will appear in the navigation.`}
+                >
+                    <p className="text-sm text-muted-foreground">
+                        Dashboard widgets are shown only when your role has
+                        permission to access their data.
                     </p>
-                </section>
+                </SectionCard>
             )}
 
 
@@ -436,62 +344,31 @@ export default function AdminPage() {
 
             {canSeeDashboardOverview && dashboard && (
             <section>
-                <div className="mb-4">
-                    <h2 className="text-lg font-semibold text-gray-900">
-                        Platform Overview
-                    </h2>
-
-                    <p className="mt-1 text-sm text-gray-500">
-                        Current platform account statistics.
-                    </p>
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-                    {dashboard.access.users && <KpiCard
-                        label="Users"
-                        value={
-                            dashboard.counts.users
-                        }
-                        description="All platform users"
-                        icon={Users}
-                    />}
-
-                    {dashboard.access.customers && <KpiCard
-                        label="Customers"
-                        value={
-                            dashboard.counts.customers
-                        }
-                        description="Customer profiles"
-                        icon={UserRound}
-                    />}
-
-                    {dashboard.access.admins && <KpiCard
-                        label="Admins"
-                        value={
-                            dashboard.counts.admins
-                        }
-                        description="Active administrators"
-                        icon={Users}
-                    />}
-
-                    {dashboard.access.sellers && <KpiCard
-                        label="Sellers"
-                        value={
-                            dashboard.counts.sellers
-                        }
-                        description="Seller accounts"
-                        icon={Store}
-                    />}
-
-                    {dashboard.access.riders && <KpiCard
-                        label="Riders"
-                        value={
-                            dashboard.counts.riders
-                        }
-                        description="Rider accounts"
-                        icon={Truck}
-                    />}
-                </div>
+                <SectionCard
+                    title="Platform Overview"
+                    description="Current platform account statistics."
+                >
+                    <StatsCards
+                        columns={5}
+                        items={[
+                            ...(dashboard.access.users
+                                ? [{ id: "users", label: "Users", value: formatNumber(dashboard.counts.users), description: "All platform users", icon: Users }]
+                                : []),
+                            ...(dashboard.access.customers
+                                ? [{ id: "customers", label: "Customers", value: formatNumber(dashboard.counts.customers), description: "Customer profiles", icon: UserRound }]
+                                : []),
+                            ...(dashboard.access.admins
+                                ? [{ id: "admins", label: "Admins", value: formatNumber(dashboard.counts.admins), description: "Active administrators", icon: Users }]
+                                : []),
+                            ...(dashboard.access.sellers
+                                ? [{ id: "sellers", label: "Sellers", value: formatNumber(dashboard.counts.sellers), description: "Seller accounts", icon: Store }]
+                                : []),
+                            ...(dashboard.access.riders
+                                ? [{ id: "riders", label: "Riders", value: formatNumber(dashboard.counts.riders), description: "Rider accounts", icon: Truck }]
+                                : []),
+                        ]}
+                    />
+                </SectionCard>
             </section>
             )}
 
@@ -849,6 +726,7 @@ export default function AdminPage() {
                     ).toLocaleString()}
                 </span>
             </div>
+            </PageContainer>
         </main>
     );
 }

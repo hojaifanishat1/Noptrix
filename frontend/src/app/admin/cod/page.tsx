@@ -1,5 +1,6 @@
 "use client";
 
+import { DataTable } from "@/components/tables";
 import { useCallback, useEffect, useState } from "react";
 
 import { codAdminApi } from "@/services/api/cod-admin.api";
@@ -284,90 +285,160 @@ export default function CODAdminPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1100px] text-left text-sm">
-              <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-950 dark:text-gray-400">
-                <tr>
-                  <th className="px-4 py-3">COD ID</th>
-                  <th className="px-4 py-3">Order</th>
-                  <th className="px-4 py-3">Rider</th>
-                  <th className="px-4 py-3">Amount</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Created</th>
-                  <th className="px-4 py-3">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
-                {items.map((record) => (
-                  <tr key={record._id}>
-                    <td className="px-4 py-4 font-mono text-xs text-gray-600 dark:text-gray-300">
-                      {record._id}
-                    </td>
-                    <td className="px-4 py-4 text-gray-700 dark:text-gray-300">
-                      {referenceLabel(record.orderId)}
-                    </td>
-                    <td className="px-4 py-4 text-gray-700 dark:text-gray-300">
-                      {referenceLabel(record.riderId)}
-                    </td>
-                    <td className="px-4 py-4 font-medium text-gray-900 dark:text-white">
-                      {formatAmount(record.amount, record.currency)}
-                    </td>
-                    <td className="px-4 py-4">
-                      <StatusBadge status={record.status} />
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-4 text-gray-600 dark:text-gray-300">
-                      {formatDate(record.createdAt)}
-                    </td>
-                    <td className="px-4 py-4">
-                      <div className="flex flex-wrap gap-2">
-                        {record.status === "COLLECTED" && (
-                          <button
-                            type="button"
-                            onClick={() => void handleRemit(record)}
-                            disabled={!!actionId}
-                            className="rounded-lg bg-green-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-green-700 disabled:opacity-50"
-                          >
-                            {actionId === record._id ? "Processing..." : "Remit"}
-                          </button>
-                        )}
-                        {(record.status === "PENDING" || record.status === "COLLECTED") && (
-                          <button
-                            type="button"
-                            onClick={() => void handleReverse(record)}
-                            disabled={!!actionId}
-                            className="rounded-lg border border-red-300 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-50 dark:border-red-900 dark:hover:bg-red-950"
-                          >
-                            Reverse
-                          </button>
-                        )}
-                        <details className="relative">
-                          <summary className="cursor-pointer px-2 py-1.5 text-xs font-medium text-blue-600">
-                            Details
-                          </summary>
-                          <div className="absolute right-0 z-10 mt-2 w-72 rounded-lg border border-gray-200 bg-white p-3 shadow-xl dark:border-gray-700 dark:bg-gray-900">
-                            <p className="text-xs text-gray-500">Notes</p>
-                            <p className="mb-3 break-words text-sm text-gray-900 dark:text-white">
-                              {record.notes || "No notes"}
-                            </p>
-                            <p className="text-xs text-gray-500">Collected</p>
-                            <p className="mb-2 text-sm text-gray-900 dark:text-white">
-                              {formatDate(record.collectedAt)}
-                            </p>
-                            <p className="text-xs text-gray-500">Remitted</p>
-                            <p className="mb-2 text-sm text-gray-900 dark:text-white">
-                              {formatDate(record.remittedAt)}
-                            </p>
-                            <p className="text-xs text-gray-500">Reversed</p>
-                            <p className="text-sm text-gray-900 dark:text-white">
-                              {formatDate(record.reversedAt)}
-                            </p>
-                          </div>
-                        </details>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <DataTable
+              columns={[
+                {
+                  key: "cod-id",
+                  header: "COD ID",
+                  className:
+                    "px-4 py-4 font-mono text-xs text-gray-600 dark:text-gray-300",
+                  headerClassName: "px-4 py-3",
+                  cell: (record) => {
+                    return <>{record._id}</>;
+                  },
+                },
+                {
+                  key: "order",
+                  header: "Order",
+                  className: "px-4 py-4 text-gray-700 dark:text-gray-300",
+                  headerClassName: "px-4 py-3",
+                  cell: (record) => {
+                    return <>{referenceLabel(record.orderId)}</>;
+                  },
+                },
+                {
+                  key: "rider",
+                  header: "Rider",
+                  className: "px-4 py-4 text-gray-700 dark:text-gray-300",
+                  headerClassName: "px-4 py-3",
+                  cell: (record) => {
+                    return <>{referenceLabel(record.riderId)}</>;
+                  },
+                },
+                {
+                  key: "amount",
+                  header: "Amount",
+                  className:
+                    "px-4 py-4 font-medium text-gray-900 dark:text-white",
+                  headerClassName: "px-4 py-3",
+                  cell: (record) => {
+                    return <>{formatAmount(record.amount, record.currency)}</>;
+                  },
+                },
+                {
+                  key: "status",
+                  header: "Status",
+                  className: "px-4 py-4",
+                  headerClassName: "px-4 py-3",
+                  cell: (record) => {
+                    return (
+                      <>
+                        <StatusBadge status={record.status} />
+                      </>
+                    );
+                  },
+                },
+                {
+                  key: "created",
+                  header: "Created",
+                  className:
+                    "whitespace-nowrap px-4 py-4 text-gray-600 dark:text-gray-300",
+                  headerClassName: "px-4 py-3",
+                  cell: (record) => {
+                    return <>{formatDate(record.createdAt)}</>;
+                  },
+                },
+                {
+                  key: "actions",
+                  header: "Actions",
+                  className: "px-4 py-4",
+                  headerClassName: "px-4 py-3",
+                  cell: (record) => {
+                    return (
+                      <>
+                        <div className="flex flex-wrap gap-2">
+                          {record.status === "COLLECTED" && (
+                            <button
+                              type="button"
+                              onClick={() => void handleRemit(record)}
+                              disabled={!!actionId}
+                              className="rounded-lg bg-green-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-green-700 disabled:opacity-50"
+                            >
+                              {actionId === record._id
+                                ? "Processing..."
+                                : "Remit"}
+                            </button>
+                          )}
+                          {(record.status === "PENDING" ||
+                            record.status === "COLLECTED") && (
+                            <button
+                              type="button"
+                              onClick={() => void handleReverse(record)}
+                              disabled={!!actionId}
+                              className="rounded-lg border border-red-300 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-50 dark:border-red-900 dark:hover:bg-red-950"
+                            >
+                              Reverse
+                            </button>
+                          )}
+                          <details className="relative">
+                            <summary className="cursor-pointer px-2 py-1.5 text-xs font-medium text-blue-600">
+                              Details
+                            </summary>
+                            <div className="absolute right-0 z-10 mt-2 w-72 rounded-lg border border-gray-200 bg-white p-3 shadow-xl dark:border-gray-700 dark:bg-gray-900">
+                              <p className="text-xs text-gray-500">Notes</p>
+                              <p className="mb-3 break-words text-sm text-gray-900 dark:text-white">
+                                {record.notes || "No notes"}
+                              </p>
+                              <p className="text-xs text-gray-500">Collected</p>
+                              <p className="mb-2 text-sm text-gray-900 dark:text-white">
+                                {formatDate(record.collectedAt)}
+                              </p>
+                              <p className="text-xs text-gray-500">Remitted</p>
+                              <p className="mb-2 text-sm text-gray-900 dark:text-white">
+                                {formatDate(record.remittedAt)}
+                              </p>
+                              <p className="text-xs text-gray-500">Reversed</p>
+                              <p className="text-sm text-gray-900 dark:text-white">
+                                {formatDate(record.reversedAt)}
+                              </p>
+                            </div>
+                          </details>
+                        </div>
+                      </>
+                    );
+                  },
+                },
+              ]}
+              data={items}
+              getRowKey={(row, index) =>
+                String(
+                  (
+                    row as {
+                      _id?: unknown;
+                      id?: unknown;
+                      orderItemId?: unknown;
+                    }
+                  )._id ??
+                    (
+                      row as {
+                        _id?: unknown;
+                        id?: unknown;
+                        orderItemId?: unknown;
+                      }
+                    ).id ??
+                    (
+                      row as {
+                        _id?: unknown;
+                        id?: unknown;
+                        orderItemId?: unknown;
+                      }
+                    ).orderItemId ??
+                    index,
+                )
+              }
+
+              emptyMessage="No records found."
+            />
           </div>
         )}
 

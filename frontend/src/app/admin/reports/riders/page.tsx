@@ -1,5 +1,7 @@
 "use client";
 
+import { DataTable } from "@/components/tables";
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Bike,
@@ -9,7 +11,6 @@ import {
   Clock,
   Download,
   RefreshCw,
-  Truck,
 } from "lucide-react";
 import { ridersApi, type Rider } from "@/services/api/riders.api";
 
@@ -58,7 +59,9 @@ function Breakdown({
           {values.map(([label, count]) => (
             <div key={label}>
               <div className="mb-1 flex justify-between text-sm">
-                <span className="text-gray-600 dark:text-gray-300">{label}</span>
+                <span className="text-gray-600 dark:text-gray-300">
+                  {label}
+                </span>
                 <span className="font-medium text-gray-900 dark:text-white">
                   {count}
                 </span>
@@ -237,8 +240,7 @@ export default function RiderAnalyticsPage() {
 
     return keys
       .map(
-        (key) =>
-          [key, count((r) => r.vehicleType === key)] as [string, number],
+        (key) => [key, count((r) => r.vehicleType === key)] as [string, number],
       )
       .filter(([, value]) => value > 0);
   }, [filtered]);
@@ -248,10 +250,10 @@ export default function RiderAnalyticsPage() {
 
     return keys.map(
       (key) =>
-        [
-          key,
-          count((r) => (r.onboardingStatus || "NOT_STARTED") === key),
-        ] as [string, number],
+        [key, count((r) => (r.onboardingStatus || "NOT_STARTED") === key)] as [
+          string,
+          number,
+        ],
     );
   }, [filtered]);
 
@@ -265,9 +267,10 @@ export default function RiderAnalyticsPage() {
       const date = new Date(value);
       if (Number.isNaN(date.getTime())) continue;
 
-      const key = `${date.getFullYear()}-${String(
-        date.getMonth() + 1,
-      ).padStart(2, "0")}`;
+      const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(
+        2,
+        "0",
+      )}`;
 
       buckets.set(key, (buckets.get(key) || 0) + 1);
     }
@@ -324,7 +327,8 @@ export default function RiderAnalyticsPage() {
 
       {capped && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-          Rider list reached the 100,000-record loading limit. Results may be incomplete.
+          Rider list reached the 100,000-record loading limit. Results may be
+          incomplete.
         </div>
       )}
 
@@ -396,7 +400,9 @@ export default function RiderAnalyticsPage() {
             Monthly Rider Joining Trend
           </h2>
           {monthlyTrend.length === 0 ? (
-            <p className="text-sm text-gray-500">No joining date data available.</p>
+            <p className="text-sm text-gray-500">
+              No joining date data available.
+            </p>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
               {monthlyTrend.map(([month, value]) => (
@@ -429,59 +435,73 @@ export default function RiderAnalyticsPage() {
             {loading ? "Loading..." : `${filtered.length} matching riders`}
           </p>
         </div>
-        <table className="w-full min-w-[850px] text-left text-sm">
-          <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800">
-            <tr>
-              <th className="px-4 py-3">Rider</th>
-              <th className="px-4 py-3">Type</th>
-              <th className="px-4 py-3">Vehicle</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">Onboarding</th>
-              <th className="px-4 py-3">Availability</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-            {loading ? (
-              <tr>
-                <td colSpan={6} className="p-8 text-center text-gray-500">
-                  Loading riders...
-                </td>
-              </tr>
-            ) : filtered.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="p-8 text-center text-gray-500">
-                  No riders found.
-                </td>
-              </tr>
-            ) : (
-              filtered.slice(0, 500).map((rider) => (
-                <tr key={rider._id}>
-                  <td className="px-4 py-3">
-                    <p className="font-medium text-gray-900 dark:text-white">
-                      {rider.name}
-                    </p>
-                    <p className="text-xs text-gray-500">{rider.riderCode}</p>
-                  </td>
-                  <td className="px-4 py-3">{rider.type}</td>
-                  <td className="px-4 py-3">
-                    {rider.vehicleType || "—"}
-                  </td>
-                  <td className="px-4 py-3">{rider.status}</td>
-                  <td className="px-4 py-3">
-                    {rider.onboardingStatus || "NOT_STARTED"}
-                  </td>
-                  <td className="px-4 py-3">
-                    {rider.status === "ACTIVE"
-                      ? rider.isAvailable
-                        ? "Available"
-                        : "Unavailable"
-                      : "—"}
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+        <DataTable
+          data={filtered.slice(0, 500)}
+          getRowKey={(rider, rowIndex) => String(rider._id ?? rowIndex)}
+          loading={loading}
+          className="min-w-[850px]"
+          columns={[
+            {
+              key: "column-1",
+              header: "Rider",
+              className: "px-4 py-3",
+              headerClassName: "px-4 py-3",
+              cell: (rider, rowIndex) => (
+                <div>
+                  <p className="font-medium text-gray-900 dark:text-white">
+                    {rider.name}
+                  </p>
+                  <p className="text-xs text-gray-500">{rider.riderCode}</p>
+                </div>
+              ),
+            },
+            {
+              key: "column-2",
+              header: "Type",
+              className: "px-4 py-3",
+              headerClassName: "px-4 py-3",
+              cell: (rider, rowIndex) => <div>{rider.type}</div>,
+            },
+            {
+              key: "column-3",
+              header: "Vehicle",
+              className: "px-4 py-3",
+              headerClassName: "px-4 py-3",
+              cell: (rider, rowIndex) => <div>{rider.vehicleType || "—"}</div>,
+            },
+            {
+              key: "column-4",
+              header: "Status",
+              className: "px-4 py-3",
+              headerClassName: "px-4 py-3",
+              cell: (rider, rowIndex) => <div>{rider.status}</div>,
+            },
+            {
+              key: "column-5",
+              header: "Onboarding",
+              className: "px-4 py-3",
+              headerClassName: "px-4 py-3",
+              cell: (rider, rowIndex) => (
+                <div>{rider.onboardingStatus || "NOT_STARTED"}</div>
+              ),
+            },
+            {
+              key: "column-6",
+              header: "Availability",
+              className: "px-4 py-3",
+              headerClassName: "px-4 py-3",
+              cell: (rider, rowIndex) => (
+                <div>
+                  {rider.status === "ACTIVE"
+                    ? rider.isAvailable
+                      ? "Available"
+                      : "Unavailable"
+                    : "—"}
+                </div>
+              ),
+            },
+          ]}
+        />
         {!loading && filtered.length > 500 && (
           <p className="border-t p-3 text-center text-xs text-gray-500">
             Showing first 500 records. Export CSV for all matching records.

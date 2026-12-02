@@ -13,6 +13,7 @@ import {
   Truck,
   X,
 } from "lucide-react";
+import { DataTable, type DataTableColumn } from "@/components/tables";
 import apiClient from "@/services/api/client";
 
 type ProviderStatus = "active" | "inactive";
@@ -234,6 +235,59 @@ export default function ShippingProvidersPage() {
     }
   };
 
+  const columns: DataTableColumn<Provider>[] = [
+    {
+      key: "provider",
+      header: "Provider",
+      cell: (provider) => (
+        <>
+          <p className="font-semibold text-gray-900 dark:text-white">{provider.name}</p>
+          <p className="mt-1 max-w-xs truncate text-xs text-gray-500">{provider.description || "No description"}</p>
+        </>
+      ),
+    },
+    { key: "code", header: "Code", cell: (provider) => provider.code, className: "font-mono text-xs" },
+    { key: "tracking", header: "Tracking", cell: (provider) => provider.supportsTracking ? "Supported" : "Not configured" },
+    {
+      key: "website",
+      header: "Website",
+      cell: (provider) => provider.website ? (
+        <a href={provider.website} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline">
+          Open website
+        </a>
+      ) : "—",
+    },
+    {
+      key: "status",
+      header: "Status",
+      cell: (provider) => (
+        <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+          provider.status === "active"
+            ? "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300"
+            : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300"
+        }`}>{provider.status}</span>
+      ),
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      headerClassName: "text-right",
+      cell: (provider) => (
+        <div className="flex justify-end gap-2">
+          <button type="button" onClick={() => void toggleStatus(provider)} className="rounded-lg border border-gray-200 px-2.5 py-2 text-xs dark:border-gray-700">
+            {provider.status === "active" ? "Deactivate" : "Activate"}
+          </button>
+          <button type="button" onClick={() => openEdit(provider)} aria-label="Edit provider" className="rounded-lg border border-gray-200 p-2 dark:border-gray-700">
+            <Pencil className="h-4 w-4" />
+          </button>
+          <button type="button" onClick={() => void deleteProvider(provider)} disabled={deletingId === provider._id} aria-label="Delete provider" className="rounded-lg border border-red-200 p-2 text-red-600 disabled:opacity-50 dark:border-red-900">
+            {deletingId === provider._id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+          </button>
+        </div>
+      ),
+    },
+  ];
+
   return (
     <div className="space-y-6 p-4 sm:p-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -333,112 +387,14 @@ export default function ShippingProvidersPage() {
       </div>
 
       <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[850px] text-left text-sm">
-            <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800 dark:text-gray-400">
-              <tr>
-                <th className="px-4 py-3">Provider</th>
-                <th className="px-4 py-3">Code</th>
-                <th className="px-4 py-3">Tracking</th>
-                <th className="px-4 py-3">Website</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-              {loading ? (
-                <tr>
-                  <td colSpan={6} className="px-4 py-12 text-center">
-                    <Loader2 className="mx-auto h-6 w-6 animate-spin text-blue-600" />
-                    <p className="mt-2 text-gray-500">Loading providers...</p>
-                  </td>
-                </tr>
-              ) : items.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-4 py-12 text-center text-gray-500">
-                    No shipping providers found.
-                  </td>
-                </tr>
-              ) : (
-                items.map((provider) => (
-                  <tr key={provider._id}>
-                    <td className="px-4 py-4">
-                      <p className="font-semibold text-gray-900 dark:text-white">
-                        {provider.name}
-                      </p>
-                      <p className="mt-1 max-w-xs truncate text-xs text-gray-500">
-                        {provider.description || "No description"}
-                      </p>
-                    </td>
-                    <td className="px-4 py-4 font-mono text-xs">
-                      {provider.code}
-                    </td>
-                    <td className="px-4 py-4">
-                      {provider.supportsTracking ? "Supported" : "Not configured"}
-                    </td>
-                    <td className="px-4 py-4">
-                      {provider.website ? (
-                        <a
-                          href={provider.website}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-blue-600 hover:underline"
-                        >
-                          Open website
-                        </a>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                    <td className="px-4 py-4">
-                      <span
-                        className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                          provider.status === "active"
-                            ? "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300"
-                            : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300"
-                        }`}
-                      >
-                        {provider.status}
-                      </span>
-                    </td>
-                    <td className="px-4 py-4">
-                      <div className="flex justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() => void toggleStatus(provider)}
-                          className="rounded-lg border border-gray-200 px-2.5 py-2 text-xs dark:border-gray-700"
-                        >
-                          {provider.status === "active" ? "Deactivate" : "Activate"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => openEdit(provider)}
-                          aria-label="Edit provider"
-                          className="rounded-lg border border-gray-200 p-2 dark:border-gray-700"
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void deleteProvider(provider)}
-                          disabled={deletingId === provider._id}
-                          aria-label="Delete provider"
-                          className="rounded-lg border border-red-200 p-2 text-red-600 disabled:opacity-50 dark:border-red-900"
-                        >
-                          {deletingId === provider._id ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          ) : (
-                            <Trash2 className="h-4 w-4" />
-                          )}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          columns={columns}
+          data={items}
+          loading={loading}
+          emptyMessage="No shipping providers found."
+          getRowKey={(provider, index) => provider._id || String(index)}
+          className="rounded-none border-0 shadow-none"
+        />
 
         <div className="flex flex-col justify-between gap-3 border-t border-gray-200 px-4 py-3 text-sm dark:border-gray-800 sm:flex-row sm:items-center">
           <span className="text-gray-500">

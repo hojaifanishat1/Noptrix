@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { RefreshCw, ShieldCheck, Search } from "lucide-react";
+import { DataTable, type DataTableColumn } from "@/components/tables";
 
 import {
   sellersApi,
@@ -83,6 +84,46 @@ export default function AdminSellerSuspensionsPage() {
     }
   }
 
+  const columns: DataTableColumn<Seller>[] = [
+    {
+      key: "seller",
+      header: "Seller",
+      cell: (seller) => (
+        <>
+          {seller.businessName}
+          <div className="text-xs text-muted-foreground">{seller.sellerCode}</div>
+        </>
+      ),
+      className: "font-medium",
+    },
+    { key: "email", header: "Email", cell: (seller) => seller.email },
+    {
+      key: "suspended",
+      header: "Suspended at",
+      cell: (seller) => seller.suspendedAt ? new Date(seller.suspendedAt).toLocaleString() : "—",
+    },
+    {
+      key: "reason",
+      header: "Reason",
+      cell: (seller) => seller.suspensionReason || "No reason recorded",
+      className: "max-w-xs",
+    },
+    {
+      key: "action",
+      header: "Action",
+      cell: (seller) => (
+        <button
+          disabled={busy === seller._id}
+          onClick={() => void reactivate(seller)}
+          className="inline-flex items-center gap-2 rounded-md bg-green-600 px-3 py-2 text-white disabled:opacity-50"
+        >
+          <ShieldCheck className="h-4 w-4" />
+          Reactivate
+        </button>
+      ),
+    },
+  ];
+
   return (
     <main className="space-y-6 p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -129,58 +170,14 @@ export default function AdminSellerSuspensionsPage() {
       )}
 
       <section className="overflow-hidden rounded-xl border">
-        {loading ? (
-          <p className="p-8 text-center">Loading...</p>
-        ) : sellers.length === 0 ? (
-          <p className="p-8 text-center text-muted-foreground">
-            No suspended sellers found.
-          </p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-muted/50">
-                <tr>
-                  <th className="p-3">Seller</th>
-                  <th className="p-3">Email</th>
-                  <th className="p-3">Suspended at</th>
-                  <th className="p-3">Reason</th>
-                  <th className="p-3">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sellers.map((seller) => (
-                  <tr key={seller._id} className="border-t">
-                    <td className="p-3 font-medium">
-                      {seller.businessName}
-                      <div className="text-xs text-muted-foreground">
-                        {seller.sellerCode}
-                      </div>
-                    </td>
-                    <td className="p-3">{seller.email}</td>
-                    <td className="p-3">
-                      {seller.suspendedAt
-                        ? new Date(seller.suspendedAt).toLocaleString()
-                        : "—"}
-                    </td>
-                    <td className="max-w-xs p-3">
-                      {seller.suspensionReason || "No reason recorded"}
-                    </td>
-                    <td className="p-3">
-                      <button
-                        disabled={busy === seller._id}
-                        onClick={() => void reactivate(seller)}
-                        className="inline-flex items-center gap-2 rounded-md bg-green-600 px-3 py-2 text-white disabled:opacity-50"
-                      >
-                        <ShieldCheck className="h-4 w-4" />
-                        Reactivate
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <DataTable
+          columns={columns}
+          data={sellers}
+          loading={loading}
+          emptyMessage="No suspended sellers found."
+          getRowKey={(seller, index) => seller._id || String(index)}
+          className="rounded-none border-0 shadow-none"
+        />
 
         <div className="flex items-center justify-between border-t p-3 text-sm">
           <span>

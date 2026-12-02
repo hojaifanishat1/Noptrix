@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { DataTable } from "@/components/tables";
 import {
   AlertCircle,
   Boxes,
@@ -752,142 +753,145 @@ export default function AdminProductVariantsPage() {
                   </button>
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[1050px] text-left text-sm">
-                    <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-                      <tr>
-                        <th className="px-5 py-3">Variant</th>
-                        <th className="px-5 py-3">Options</th>
-                        <th className="px-5 py-3">SKU / Barcode</th>
-                        <th className="px-5 py-3">Price</th>
-                        <th className="px-5 py-3">Inventory</th>
-                        <th className="px-5 py-3">Status</th>
-                        <th className="px-5 py-3">Actions</th>
-                      </tr>
-                    </thead>
-
-                    <tbody className="divide-y divide-slate-100">
-                      {variants.map((variant) => (
-                        <tr
-                          key={variant._id}
-                          className="align-middle hover:bg-slate-50/70"
-                        >
-                          <td className="px-5 py-4">
-                            <p className="font-semibold">{variant.title}</p>
-                            <p className="mt-1 text-xs text-slate-400">
-                              Order: {variant.sortOrder}
-                            </p>
-                          </td>
-
-                          <td className="px-5 py-4">
-                            <div className="flex max-w-64 flex-wrap gap-1.5">
-                              {Object.entries(variant.options ?? {}).map(
-                                ([key, value]) => (
-                                  <span
-                                    key={key}
-                                    className="rounded-md bg-slate-100 px-2 py-1 text-xs text-slate-700"
-                                  >
-                                    {key}: {value}
-                                  </span>
-                                ),
-                              )}
-                            </div>
-                          </td>
-
-                          <td className="px-5 py-4">
-                            <p>{variant.sku || "—"}</p>
-                            <p className="mt-1 text-xs text-slate-400">
-                              {variant.barcode || "No barcode"}
-                            </p>
-                          </td>
-
-                          <td className="px-5 py-4">
-                            <p className="font-semibold">
-                              {variant.price !== undefined
-                                ? variant.price.toLocaleString()
-                                : "—"}
-                            </p>
-                            {variant.compareAtPrice !== undefined && (
-                              <p className="text-xs text-slate-400">
-                                Compare:{" "}
-                                {variant.compareAtPrice.toLocaleString()}
-                              </p>
-                            )}
-                          </td>
-
-                          <td className="px-5 py-4">
-                            {variant.trackInventory ? (
-                              <>
-                                <p className="font-semibold">
-                                  {variant.stockQuantity} units total
-                                </p>
-                                <p className="text-xs text-slate-500">
-                                  Low stock: {variant.lowStockThreshold}
-                                </p>
-                                <button
-                                  type="button"
-                                  disabled={
-                                    variant.status !== "ACTIVE" ||
-                                    actionId === variant._id
-                                  }
-                                  onClick={() => void openStockEditor(variant)}
-                                  className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:underline disabled:opacity-50"
-                                >
-                                  <Warehouse className="h-3.5 w-3.5" />
-                                  Update stock
-                                </button>
-                              </>
-                            ) : (
-                              <span className="text-slate-500">
-                                Not tracked
-                              </span>
-                            )}
-                          </td>
-
-                          <td className="px-5 py-4">
-                            <span
-                              className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
-                                variant.status === "ACTIVE"
-                                  ? "bg-emerald-50 text-emerald-700"
-                                  : "bg-slate-100 text-slate-600"
-                              }`}
-                            >
-                              {variant.status}
-                            </span>
-                          </td>
-
-                          <td className="px-5 py-4">
-                            <div className="flex items-center gap-3">
-                              <button
-                                type="button"
-                                disabled={saving || actionId === variant._id}
-                                onClick={() => void openEdit(variant)}
-                                className="inline-flex items-center gap-1 font-semibold text-blue-700 hover:underline disabled:opacity-50"
+                <DataTable
+                  className="min-w-[1050px]"
+                  data={variants}
+                  getRowKey={(variant, index) => String(variant._id ?? index)}
+                  columns={[
+                    {
+                      key: "variant",
+                      header: "Variant",
+                      cell: (variant) => (
+                        <>
+                          <p className="font-semibold">{variant.title}</p>
+                          <p className="mt-1 text-xs text-slate-400">
+                            Order: {variant.sortOrder}
+                          </p>
+                        </>
+                      ),
+                    },
+                    {
+                      key: "options",
+                      header: "Options",
+                      cell: (variant) => (
+                        <div className="flex max-w-64 flex-wrap gap-1.5">
+                          {Object.entries(variant.options ?? {}).map(
+                            ([key, value]) => (
+                              <span
+                                key={key}
+                                className="rounded-md bg-slate-100 px-2 py-1 text-xs text-slate-700"
                               >
-                                <Edit className="h-3.5 w-3.5" />
-                                Edit
-                              </button>
-
-                              {variant.status === "ACTIVE" && (
-                                <button
-                                  type="button"
-                                  disabled={actionId === variant._id}
-                                  onClick={() =>
-                                    void deactivateVariant(variant)
-                                  }
-                                  className="inline-flex items-center gap-1 font-medium text-red-600 hover:underline disabled:opacity-50"
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                  Deactivate
-                                </button>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                                {key}: {value}
+                              </span>
+                            ),
+                          )}
+                        </div>
+                      ),
+                    },
+                    {
+                      key: "sku",
+                      header: "SKU / Barcode",
+                      cell: (variant) => (
+                        <>
+                          <p>{variant.sku || "—"}</p>
+                          <p className="mt-1 text-xs text-slate-400">
+                            {variant.barcode || "No barcode"}
+                          </p>
+                        </>
+                      ),
+                    },
+                    {
+                      key: "price",
+                      header: "Price",
+                      cell: (variant) => (
+                        <>
+                          <p className="font-semibold">
+                            {variant.price !== undefined
+                              ? variant.price.toLocaleString()
+                              : "—"}
+                          </p>
+                          {variant.compareAtPrice !== undefined && (
+                            <p className="text-xs text-slate-400">
+                              Compare: {variant.compareAtPrice.toLocaleString()}
+                            </p>
+                          )}
+                        </>
+                      ),
+                    },
+                    {
+                      key: "inventory",
+                      header: "Inventory",
+                      cell: (variant) =>
+                        variant.trackInventory ? (
+                          <>
+                            <p className="font-semibold">
+                              {variant.stockQuantity} units total
+                            </p>
+                            <p className="text-xs text-slate-500">
+                              Low stock: {variant.lowStockThreshold}
+                            </p>
+                            <button
+                              type="button"
+                              disabled={
+                                variant.status !== "ACTIVE" ||
+                                actionId === variant._id
+                              }
+                              onClick={() => void openStockEditor(variant)}
+                              className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:underline disabled:opacity-50"
+                            >
+                              <Warehouse className="h-3.5 w-3.5" />
+                              Update stock
+                            </button>
+                          </>
+                        ) : (
+                          <span className="text-slate-500">Not tracked</span>
+                        ),
+                    },
+                    {
+                      key: "status",
+                      header: "Status",
+                      cell: (variant) => (
+                        <span
+                          className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
+                            variant.status === "ACTIVE"
+                              ? "bg-emerald-50 text-emerald-700"
+                              : "bg-slate-100 text-slate-600"
+                          }`}
+                        >
+                          {variant.status}
+                        </span>
+                      ),
+                    },
+                    {
+                      key: "actions",
+                      header: "Actions",
+                      cell: (variant) => (
+                        <div className="flex items-center gap-3">
+                          <button
+                            type="button"
+                            disabled={saving || actionId === variant._id}
+                            onClick={() => void openEdit(variant)}
+                            className="inline-flex items-center gap-1 font-semibold text-blue-700 hover:underline disabled:opacity-50"
+                          >
+                            <Edit className="h-3.5 w-3.5" />
+                            Edit
+                          </button>
+                          {variant.status === "ACTIVE" && (
+                            <button
+                              type="button"
+                              disabled={actionId === variant._id}
+                              onClick={() => void deactivateVariant(variant)}
+                              className="inline-flex items-center gap-1 font-medium text-red-600 hover:underline disabled:opacity-50"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              Deactivate
+                            </button>
+                          )}
+                        </div>
+                      ),
+                    },
+                  ]}
+                />
               )}
 
               <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-4 py-3 sm:px-5">
@@ -1006,7 +1010,7 @@ export default function AdminProductVariantsPage() {
                 </label>
               </div>
 
-                      <section className="rounded-xl border border-slate-200 p-4">
+              <section className="rounded-xl border border-slate-200 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h3 className="text-sm font-semibold text-slate-800">
@@ -1020,10 +1024,7 @@ export default function AdminProductVariantsPage() {
                     type="button"
                     disabled={optionRows.length >= 20}
                     onClick={() =>
-                      setOptionRows((rows) => [
-                        ...rows,
-                        { key: "", value: "" },
-                      ])
+                      setOptionRows((rows) => [...rows, { key: "", value: "" }])
                     }
                     className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
                   >

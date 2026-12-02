@@ -10,6 +10,8 @@
   --surface-muted: #f1f5f9;
   --border: #e2e8f0;
   --muted: #64748b;
+  --admin-primary: #2563eb;
+  --admin-primary-foreground: #ffffff;
 }
 
 .admin-theme {
@@ -19,6 +21,12 @@
   --surface-muted: #f1f5f9;
   --border: #e2e8f0;
   --muted: #64748b;
+  --admin-primary: #2563eb;
+  --admin-primary-foreground: #ffffff;
+}
+
+.admin-theme[data-accent="purple"] {
+  --admin-primary: #7c3aed;
 }
 
 .admin-theme.dark {
@@ -29,11 +37,25 @@
   --surface-muted: #1f2937;
   --border: #374151;
   --muted: #9ca3af;
+  --admin-primary-foreground: #ffffff;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-border: var(--border);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--foreground);
+  --color-muted: var(--surface-muted);
+  --color-muted-foreground: var(--muted);
+  --color-primary: var(--admin-primary);
+  --color-primary-foreground: var(--admin-primary-foreground);
+  --color-secondary: var(--surface-muted);
+  --color-secondary-foreground: var(--foreground);
+  --color-destructive: #dc2626;
+  --color-destructive-foreground: #ffffff;
+  --color-input: var(--border);
+  --color-ring: var(--admin-primary);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }

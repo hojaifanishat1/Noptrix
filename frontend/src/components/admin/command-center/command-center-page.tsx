@@ -3,14 +3,26 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  AlertCircle, ArrowRight, Command, Loader2, Plus,
-  RefreshCw, Search, Star, Trash2, CheckCircle2
+  ArrowRight, CheckCircle2, Loader2, Plus, Search, Star, Trash2,
 } from "lucide-react";
 import {
   ADMIN_NAVIGATION_SECTIONS,
   type AdminNavigationItem,
 } from "@/components/navigation/admin-navigation";
+import {
+  EmptyState,
+  ErrorState,
+  FilterToolbar,
+  LoadingState,
+  PageContainer,
+  PageHeader,
+  SectionCard,
+  StatsCards,
+} from "@/components/admin/ui";
+import { Button } from "@/components/ui";
+import { filterAdminNavigation } from "@/lib/permissions/navigation";
 import { getDashboardOverview } from "@/services/api/dashboard.api";
+import { useAuthStore } from "@/stores/auth.store";
 import type { DashboardOverview } from "@/types/dashboard";
 
 type Section = "search" | "quick-actions" | "favorites" | "recent" | "tasks" | "insights";
@@ -19,14 +31,6 @@ type Task = { id: string; title: string; done: boolean };
 const FAVORITES_KEY = "noptrix-command-center-favorites";
 const RECENT_KEY = "noptrix-command-center-recent";
 const TASKS_KEY = "noptrix-command-center-tasks";
-
-const allItems: AdminNavigationItem[] = Array.from(
-  new Map(
-    ADMIN_NAVIGATION_SECTIONS
-      .flatMap((section) => [...section.items])
-      .map((item) => [item.href, item])
-  ).values()
-);
 
 const QUICK_ACTION_IDS = [
   "orders", "products", "customers", "sellers", "riders",
@@ -46,19 +50,6 @@ function saveArray<T>(key: string, value: T[]) {
   window.localStorage.setItem(key, JSON.stringify(value));
 }
 
-function Header({ title, description }: { title: string; description: string }) {
-  return (
-    <header className="mb-7">
-      <div className="flex items-center gap-2 text-sm text-gray-500">
-        <Command size={16} />
-        Command Center
-      </div>
-      <h1 className="mt-2 text-2xl font-bold text-gray-900 dark:text-white">{title}</h1>
-      <p className="mt-2 max-w-3xl text-sm text-gray-500">{description}</p>
-    </header>
-  );
-}
-
 function PageLink({
   item,
   onVisit,
@@ -71,21 +62,22 @@ function PageLink({
     <Link
       href={item.href}
       onClick={() => onVisit?.(item)}
-      className="flex min-w-0 items-center gap-3 rounded-xl border border-gray-200 bg-white p-4 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-950 dark:hover:bg-gray-900"
+      className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted/60"
     >
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-700 dark:bg-gray-900 dark:text-gray-300">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
         <Icon size={19} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold text-gray-900 dark:text-white">{item.label}</span>
-        <span className="block truncate text-xs text-gray-500">{item.href}</span>
+        <span className="block truncate text-sm font-semibold text-foreground">{item.label}</span>
+        <span className="block truncate text-xs text-muted-foreground">{item.href}</span>
       </span>
-      <ArrowRight size={16} className="text-gray-400" />
+      <ArrowRight size={16} className="text-muted-foreground" />
     </Link>
   );
 }
 
 export default function CommandCenterPage({ section }: { section: Section }) {
+  const user = useAuthStore((state) => state.user);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [recent, setRecent] = useState<string[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -94,6 +86,24 @@ export default function CommandCenterPage({ section }: { section: Section }) {
   const [dashboard, setDashboard] = useState<DashboardOverview | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  const allItems = useMemo(
+    () => {
+      const uniqueItems = new Map<string, AdminNavigationItem>();
+
+      for (const navigationSection of filterAdminNavigation(
+        user,
+        ADMIN_NAVIGATION_SECTIONS,
+      )) {
+        for (const item of navigationSection.items) {
+          uniqueItems.set(item.href, item);
+        }
+      }
+
+      return [...uniqueItems.values()];
+    },
+    [user],
+  );
 
   useEffect(() => {
     setFavorites(readArray<string>(FAVORITES_KEY));
@@ -132,7 +142,7 @@ export default function CommandCenterPage({ section }: { section: Section }) {
       item.href.toLowerCase().includes(term) ||
       item.id.toLowerCase().includes(term)
     );
-  }, [query]);
+  }, [allItems, query]);
 
   const favoriteItems = favorites
     .map((href) => allItems.find((item) => item.href === href))
@@ -176,27 +186,38 @@ export default function CommandCenterPage({ section }: { section: Section }) {
   const [title, description] = titles[section];
 
   return (
-    <main className="min-h-full bg-gray-50 p-5 md:p-8 dark:bg-black">
-      <div className="mx-auto max-w-[1500px]">
-        <Header title={title} description={description} />
+    <main className="min-h-full bg-background">
+      <PageContainer>
+        <PageHeader
+          title={title}
+          description={description}
+          eyebrow="Command Center"
+        />
 
         {section === "search" && (
           <section>
-            <div className="relative mb-5 max-w-3xl">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={19} />
-              <input
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search pages, modules, routes..."
-                className="w-full rounded-xl border border-gray-200 bg-white py-3.5 pl-12 pr-4 text-sm outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-white"
-              />
-            </div>
-            <p className="mb-3 text-xs text-gray-500">{filteredItems.length} matching navigation items</p>
+            <FilterToolbar
+              className="mb-4"
+              searchValue={query}
+              onSearchChange={setQuery}
+              searchLabel="Search admin pages"
+              searchPlaceholder="Search pages, modules, routes..."
+            />
+            <p className="mb-3 text-xs text-muted-foreground">
+              {filteredItems.length} matching navigation items
+            </p>
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {filteredItems.map((item) => (
                 <PageLink key={item.href} item={item} onVisit={recordVisit} />
               ))}
-              {filteredItems.length === 0 && <p className="text-sm text-gray-500">No pages found.</p>}
+              {filteredItems.length === 0 && (
+                <EmptyState
+                  className="col-span-full"
+                  title="No pages found"
+                  description="Try a different search term."
+                  icon={<Search aria-hidden="true" className="h-5 w-5" />}
+                />
+              )}
             </div>
           </section>
         )}
@@ -206,31 +227,48 @@ export default function CommandCenterPage({ section }: { section: Section }) {
             {quickActions.map((item) => (
               <PageLink key={item.href} item={item} onVisit={recordVisit} />
             ))}
-            {quickActions.length === 0 && <p className="text-sm text-gray-500">No Quick Action items available.</p>}
+            {quickActions.length === 0 && (
+              <EmptyState
+                className="col-span-full"
+                title="No quick actions available"
+                description="No quick actions are available for your account."
+              />
+            )}
           </div>
         )}
 
         {section === "favorites" && (
           <section>
-            <div className="mb-5 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-950">
-              <p className="mb-3 text-sm font-semibold text-gray-900 dark:text-white">Add or Remove Pages</p>
+            <SectionCard
+              className="mb-5"
+              title="Add or Remove Pages"
+              contentClassName="pt-0"
+            >
               <div className="grid gap-2 md:grid-cols-2">
                 {allItems.map((item) => {
                   const selected = favorites.includes(item.href);
                   return (
                     <button key={item.href} type="button" onClick={() => toggleFavorite(item)}
-                      className="flex items-center justify-between rounded-lg border border-gray-100 px-3 py-2.5 text-left text-sm hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-900">
-                      <span className="truncate text-gray-700 dark:text-gray-200">{item.label}</span>
-                      <Star size={16} className={selected ? "fill-yellow-400 text-yellow-500" : "text-gray-400"} />
+                      className="flex items-center justify-between rounded-lg border border-border px-3 py-2.5 text-left text-sm transition-colors hover:bg-muted/60">
+                      <span className="truncate text-foreground">{item.label}</span>
+                      <Star size={16} className={selected ? "fill-yellow-400 text-yellow-500" : "text-muted-foreground"} />
                     </button>
                   );
                 })}
               </div>
-            </div>
-            <h2 className="mb-3 text-sm font-semibold text-gray-700 dark:text-gray-300">Saved pages ({favoriteItems.length})</h2>
+            </SectionCard>
+            <h2 className="mb-3 text-sm font-semibold text-foreground">
+              Saved pages ({favoriteItems.length})
+            </h2>
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {favoriteItems.map((item) => <PageLink key={item.href} item={item} onVisit={recordVisit} />)}
-              {favoriteItems.length === 0 && <p className="text-sm text-gray-500">No favorite pages yet. Select a star above to save a page.</p>}
+              {favoriteItems.length === 0 && (
+                <EmptyState
+                  className="col-span-full"
+                  title="No favorite pages yet"
+                  description="Select a star above to save a page."
+                />
+              )}
             </div>
           </section>
         )}
@@ -238,16 +276,23 @@ export default function CommandCenterPage({ section }: { section: Section }) {
         {section === "recent" && (
           <section>
             <div className="mb-4 flex justify-end">
-              <button type="button" onClick={() => { setRecent([]); saveArray(RECENT_KEY, []); }}
-                className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-600 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300">
+              <Button type="button" variant="outline" size="sm" onClick={() => { setRecent([]); saveArray(RECENT_KEY, []); }}>
                 Clear history
-              </button>
+              </Button>
             </div>
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {recentItems.map((item) => <PageLink key={item.href} item={item} onVisit={recordVisit} />)}
-              {recentItems.length === 0 && <p className="text-sm text-gray-500">No pages have been visited yet.</p>}
+              {recentItems.length === 0 && (
+                <EmptyState
+                  className="col-span-full"
+                  title="No recent pages"
+                  description="Pages opened from the Command Center will appear here."
+                />
+              )}
             </div>
-            <p className="mt-4 text-xs text-gray-400">Note: Only pages opened from the Command Center are tracked. Sidebar tracking must be added to monitor the entire Admin Panel.</p>
+            <p className="mt-4 text-xs text-muted-foreground">
+              Only pages opened from the Command Center are tracked.
+            </p>
           </section>
         )}
 
@@ -290,41 +335,59 @@ export default function CommandCenterPage({ section }: { section: Section }) {
         {section === "insights" && (
           <section>
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs text-gray-500">Source: GET /dashboard/overview</p>
-              <button type="button" onClick={() => void loadInsights()} disabled={loading}
-                className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm dark:border-gray-800 dark:bg-gray-950">
-                {loading ? <Loader2 className="animate-spin" size={16} /> : <RefreshCw size={16} />} Refresh
-              </button>
+              <p className="text-xs text-muted-foreground">
+                Source: GET /dashboard/overview
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => void loadInsights()}
+                disabled={loading}
+              >
+                {loading ? <Loader2 className="animate-spin" size={16} /> : null}
+                Refresh
+              </Button>
             </div>
-            {loading && <div className="flex items-center gap-2 py-12 text-sm text-gray-500"><Loader2 className="animate-spin" size={18} /> Loading dashboard data...</div>}
-            {error && <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-white p-4 text-sm text-red-700"><AlertCircle size={18} />{error}</div>}
+            {loading && <LoadingState label="Loading dashboard data..." />}
+            {error && (
+              <ErrorState
+                title="Unable to load insights"
+                description={error}
+                onRetry={() => void loadInsights()}
+              />
+            )}
             {dashboard && !loading && (
               <>
-                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-                  {([
-                    ["Users", dashboard.counts.users, dashboard.access.users],
-                    ["Customers", dashboard.counts.customers, dashboard.access.customers],
-                    ["Admins", dashboard.counts.admins, dashboard.access.admins],
-                    ["Sellers", dashboard.counts.sellers, dashboard.access.sellers],
-                    ["Riders", dashboard.counts.riders, dashboard.access.riders],
-                    ["Pending Seller Applications", dashboard.counts.pendingSellerApplications, dashboard.access.sellerApplications],
-                    ["Pending Job Applications", dashboard.counts.pendingJobApplications, dashboard.access.jobApplications],
-                  ] as [string, number, boolean][]).filter((entry) => entry[2]).map(([label, value]) => (
-                    <div key={label} className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-950">
-                      <p className="text-xs text-gray-500">{label}</p>
-                      <p className="mt-2 text-2xl font-bold text-gray-900 dark:text-white">{value.toLocaleString()}</p>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-5 rounded-xl border border-gray-200 bg-white p-4 text-xs text-gray-500 dark:border-gray-800 dark:bg-gray-950">
-                  API generated at: {new Date(dashboard.generatedAt).toLocaleString()}
-                </div>
-                <p className="mt-3 text-xs text-gray-400">Revenue, Orders, and Profit metrics are not available from this API.</p>
+                <StatsCards
+                  columns={3}
+                  items={[
+                    { id: "users", label: "Users", value: dashboard.counts.users, visible: dashboard.access.users },
+                    { id: "customers", label: "Customers", value: dashboard.counts.customers, visible: dashboard.access.customers },
+                    { id: "admins", label: "Admins", value: dashboard.counts.admins, visible: dashboard.access.admins },
+                    { id: "sellers", label: "Sellers", value: dashboard.counts.sellers, visible: dashboard.access.sellers },
+                    { id: "riders", label: "Riders", value: dashboard.counts.riders, visible: dashboard.access.riders },
+                    { id: "seller-applications", label: "Pending Seller Applications", value: dashboard.counts.pendingSellerApplications, visible: dashboard.access.sellerApplications },
+                    { id: "job-applications", label: "Pending Job Applications", value: dashboard.counts.pendingJobApplications, visible: dashboard.access.jobApplications },
+                  ]
+                    .flatMap(({ visible, ...item }) =>
+                      visible ? [item] : [],
+                    )}
+                />
+                <SectionCard
+                  className="mt-5"
+                  title="Data freshness"
+                  description={`API generated at: ${new Date(dashboard.generatedAt).toLocaleString()}`}
+                >
+                  <p className="text-xs text-muted-foreground">
+                    Revenue, Orders, and Profit metrics are not available from
+                    this API.
+                  </p>
+                </SectionCard>
               </>
             )}
           </section>
         )}
-      </div>
+      </PageContainer>
     </main>
   );
 }

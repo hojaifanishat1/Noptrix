@@ -8,6 +8,7 @@ import type {
   ActivityLog,
   ActivityType,
 } from "@/services/api/activity-logs.api";
+import { DataTable } from "@/components/tables";
 
 const ACTIVITY_TYPES: Array<"ALL" | ActivityType> = [
   "ALL",
@@ -217,69 +218,91 @@ export default function CustomerActivityPage() {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] text-left text-sm">
-              <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800/70 dark:text-gray-400">
-                <tr>
-                  <th className="px-4 py-3">Activity</th>
-                  <th className="px-4 py-3">Type</th>
-                  <th className="px-4 py-3">User ID</th>
-                  <th className="px-4 py-3">Resource</th>
-                  <th className="px-4 py-3">Request</th>
-                  <th className="px-4 py-3">IP address</th>
-                  <th className="px-4 py-3">Date</th>
-                </tr>
-              </thead>
-
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                {items.map((item, index) => (
-                  <tr
-                    key={item._id ?? item.id ?? `${item.createdAt}-${index}`}
-                    className="align-top hover:bg-gray-50 dark:hover:bg-gray-800/40"
-                  >
-                    <td className="max-w-sm px-4 py-4">
-                      <p className="font-medium text-gray-900 dark:text-white">
-                        {item.action}
+          <DataTable
+            data={items}
+            getRowKey={(item, index) =>
+              String(
+                ("_id" in item ? item._id : undefined) ??
+                  ("id" in item ? item.id : undefined) ??
+                  `${item.createdAt}-${index}`,
+              )
+            }
+            emptyMessage="No USER activity records match the selected filters."
+            columns={[
+              {
+                key: "activity",
+                header: "Activity",
+                cell: (item) => (
+                  <div className="max-w-sm">
+                    <p className="font-medium text-gray-900 dark:text-white">
+                      {item.action}
+                    </p>
+                    <p className="mt-1 whitespace-normal text-gray-500 dark:text-gray-400">
+                      {item.description ?? "—"}
+                    </p>
+                  </div>
+                ),
+              },
+              {
+                key: "type",
+                header: "Type",
+                cell: (item) => item.activityType,
+              },
+              {
+                key: "user",
+                header: "User ID",
+                cell: (item) => (
+                  <span className="font-mono text-xs text-gray-600 dark:text-gray-300">
+                    {item.actorId ?? "—"}
+                  </span>
+                ),
+              },
+              {
+                key: "resource",
+                header: "Resource",
+                cell: (item) => (
+                  <div>
+                    <p>{item.resource ?? "—"}</p>
+                    {item.resourceId && (
+                      <p className="mt-1 font-mono text-xs text-gray-500">
+                        {item.resourceId}
                       </p>
-                      <p className="mt-1 whitespace-normal text-gray-500 dark:text-gray-400">
-                        {item.description ?? "—"}
-                      </p>
-                    </td>
-
-                    <td className="px-4 py-4">{item.activityType}</td>
-
-                    <td className="px-4 py-4 font-mono text-xs text-gray-600 dark:text-gray-300">
-                      {item.actorId ?? "—"}
-                    </td>
-
-                    <td className="px-4 py-4">
-                      <p>{item.resource ?? "—"}</p>
-                      {item.resourceId && (
-                        <p className="mt-1 font-mono text-xs text-gray-500">
-                          {item.resourceId}
-                        </p>
-                      )}
-                    </td>
-
-                    <td className="px-4 py-4">
-                      <p>{item.method ?? "—"}</p>
-                      <p className="mt-1 max-w-xs truncate text-xs text-gray-500">
-                        {item.path ?? ""}
-                      </p>
-                    </td>
-
-                    <td className="px-4 py-4 text-gray-600 dark:text-gray-300">
-                      {item.ipAddress ?? "—"}
-                    </td>
-
-                    <td className="whitespace-nowrap px-4 py-4 text-gray-600 dark:text-gray-300">
-                      {formatDate(item.createdAt)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    )}
+                  </div>
+                ),
+              },
+              {
+                key: "request",
+                header: "Request",
+                cell: (item) => (
+                  <div>
+                    <p>{item.method ?? "—"}</p>
+                    <p className="mt-1 max-w-xs truncate text-xs text-gray-500">
+                      {item.path ?? ""}
+                    </p>
+                  </div>
+                ),
+              },
+              {
+                key: "ip",
+                header: "IP address",
+                cell: (item) => (
+                  <span className="text-gray-600 dark:text-gray-300">
+                    {item.ipAddress ?? "—"}
+                  </span>
+                ),
+              },
+              {
+                key: "date",
+                header: "Date",
+                cell: (item) => (
+                  <span className="whitespace-nowrap text-gray-600 dark:text-gray-300">
+                    {formatDate(item.createdAt)}
+                  </span>
+                ),
+              },
+            ]}
+          />
         )}
       </div>
 

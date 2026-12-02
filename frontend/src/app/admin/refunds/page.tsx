@@ -1,5 +1,7 @@
 "use client";
 
+import { DataTable } from "@/components/tables";
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
@@ -547,105 +549,145 @@ export default function AdminRefundsPage() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] text-left text-sm">
-              <thead>
-                <tr className="border-y border-gray-200 text-xs uppercase tracking-wide text-gray-500 dark:border-gray-800 dark:text-gray-400">
-                  <th className="px-3 py-3 font-semibold">Refund</th>
-                  <th className="px-3 py-3 font-semibold">Order</th>
-                  <th className="px-3 py-3 font-semibold">Customer</th>
-                  <th className="px-3 py-3 font-semibold">Reason</th>
-                  <th className="px-3 py-3 font-semibold">Amount</th>
-                  <th className="px-3 py-3 font-semibold">Status</th>
-                  <th className="px-3 py-3 font-semibold">Requested</th>
-                  <th className="px-3 py-3 text-right font-semibold">Action</th>
-                </tr>
-              </thead>
-
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                {loading ? (
-                  <tr>
-                    <td colSpan={8} className="px-3 py-14 text-center">
-                      <Loader2
-                        className="mx-auto animate-spin text-indigo-600"
-                        size={25}
-                      />
-                      <p className="mt-2 text-sm text-gray-500">
-                        Loading refunds...
-                      </p>
-                    </td>
-                  </tr>
-                ) : filteredRefunds.length === 0 ? (
-                  <tr>
-                    <td colSpan={8} className="px-3 py-14 text-center">
-                      <CreditCard
-                        className="mx-auto text-gray-300 dark:text-gray-700"
-                        size={32}
-                      />
-                      <p className="mt-2 font-medium text-gray-700 dark:text-gray-300">
-                        No refund requests found
-                      </p>
-                      <p className="mt-1 text-xs text-gray-500">
-                        Try changing the status filter or search term.
-                      </p>
-                    </td>
-                  </tr>
-                ) : (
-                  filteredRefunds.map((refund) => {
+            <DataTable
+              data={filteredRefunds}
+              getRowKey={(refund, rowIndex) => String(refund._id ?? rowIndex)}
+              loading={loading}
+              className="min-w-[900px]"
+              columns={[
+                {
+                  key: "column-1",
+                  header: "Refund",
+                  className: "px-3 py-4",
+                  headerClassName: "px-3 py-3 font-semibold",
+                  cell: (refund, rowIndex) => {
                     const order = getOrder(refund);
                     const user = getUser(refund);
-
                     return (
-                      <tr
-                        key={refund._id}
-                        className="transition hover:bg-gray-50 dark:hover:bg-gray-800/50"
-                      >
-                        <td className="px-3 py-4">
-                          <p className="font-semibold text-gray-900 dark:text-white">
-                            {refund.refundNumber}
-                          </p>
-                          <p className="mt-1 text-xs text-gray-500">
-                            {refund._id}
-                          </p>
-                        </td>
-                        <td className="px-3 py-4 font-medium text-gray-700 dark:text-gray-300">
-                          {order?.orderNumber ?? "—"}
-                        </td>
-                        <td className="px-3 py-4">
-                          <p className="font-medium text-gray-800 dark:text-gray-200">
-                            {user?.name ?? "Customer"}
-                          </p>
-                          <p className="mt-1 text-xs text-gray-500">
-                            {user?.email ?? "—"}
-                          </p>
-                        </td>
-                        <td className="px-3 py-4 text-gray-600 dark:text-gray-300">
-                          {REASON_LABELS[refund.reason] ?? refund.reason}
-                        </td>
-                        <td className="px-3 py-4 font-semibold text-gray-900 dark:text-white">
-                          {formatMoney(refund.amount, refund.currency)}
-                        </td>
-                        <td className="px-3 py-4">
-                          <StatusBadge status={refund.status} />
-                        </td>
-                        <td className="px-3 py-4 text-gray-500 dark:text-gray-400">
-                          {formatDate(refund.requestedAt ?? refund.createdAt)}
-                        </td>
-                        <td className="px-3 py-4 text-right">
-                          <button
-                            type="button"
-                            onClick={() => void openDetails(refund)}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-700 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-300"
-                          >
-                            <Eye size={14} />
-                            Details
-                          </button>
-                        </td>
-                      </tr>
+                      <div>
+                        <p className="font-semibold text-gray-900 dark:text-white">
+                          {refund.refundNumber}
+                        </p>
+                        <p className="mt-1 text-xs text-gray-500">
+                          {refund._id}
+                        </p>
+                      </div>
                     );
-                  })
-                )}
-              </tbody>
-            </table>
+                  },
+                },
+                {
+                  key: "column-2",
+                  header: "Order",
+                  className:
+                    "px-3 py-4 font-medium text-gray-700 dark:text-gray-300",
+                  headerClassName: "px-3 py-3 font-semibold",
+                  cell: (refund, rowIndex) => {
+                    const order = getOrder(refund);
+                    const user = getUser(refund);
+                    return <div>{order?.orderNumber ?? "—"}</div>;
+                  },
+                },
+                {
+                  key: "column-3",
+                  header: "Customer",
+                  className: "px-3 py-4",
+                  headerClassName: "px-3 py-3 font-semibold",
+                  cell: (refund, rowIndex) => {
+                    const order = getOrder(refund);
+                    const user = getUser(refund);
+                    return (
+                      <div>
+                        <p className="font-medium text-gray-800 dark:text-gray-200">
+                          {user?.name ?? "Customer"}
+                        </p>
+                        <p className="mt-1 text-xs text-gray-500">
+                          {user?.email ?? "—"}
+                        </p>
+                      </div>
+                    );
+                  },
+                },
+                {
+                  key: "column-4",
+                  header: "Reason",
+                  className: "px-3 py-4 text-gray-600 dark:text-gray-300",
+                  headerClassName: "px-3 py-3 font-semibold",
+                  cell: (refund, rowIndex) => {
+                    const order = getOrder(refund);
+                    const user = getUser(refund);
+                    return (
+                      <div>{REASON_LABELS[refund.reason] ?? refund.reason}</div>
+                    );
+                  },
+                },
+                {
+                  key: "column-5",
+                  header: "Amount",
+                  className:
+                    "px-3 py-4 font-semibold text-gray-900 dark:text-white",
+                  headerClassName: "px-3 py-3 font-semibold",
+                  cell: (refund, rowIndex) => {
+                    const order = getOrder(refund);
+                    const user = getUser(refund);
+                    return (
+                      <div>{formatMoney(refund.amount, refund.currency)}</div>
+                    );
+                  },
+                },
+                {
+                  key: "column-6",
+                  header: "Status",
+                  className: "px-3 py-4",
+                  headerClassName: "px-3 py-3 font-semibold",
+                  cell: (refund, rowIndex) => {
+                    const order = getOrder(refund);
+                    const user = getUser(refund);
+                    return (
+                      <div>
+                        <StatusBadge status={refund.status} />
+                      </div>
+                    );
+                  },
+                },
+                {
+                  key: "column-7",
+                  header: "Requested",
+                  className: "px-3 py-4 text-gray-500 dark:text-gray-400",
+                  headerClassName: "px-3 py-3 font-semibold",
+                  cell: (refund, rowIndex) => {
+                    const order = getOrder(refund);
+                    const user = getUser(refund);
+                    return (
+                      <div>
+                        {formatDate(refund.requestedAt ?? refund.createdAt)}
+                      </div>
+                    );
+                  },
+                },
+                {
+                  key: "column-8",
+                  header: "Action",
+                  className: "px-3 py-4 text-right",
+                  headerClassName: "px-3 py-3 text-right font-semibold",
+                  cell: (refund, rowIndex) => {
+                    const order = getOrder(refund);
+                    const user = getUser(refund);
+                    return (
+                      <div>
+                        <button
+                          type="button"
+                          onClick={() => void openDetails(refund)}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-700 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-300"
+                        >
+                          <Eye size={14} />
+                          Details
+                        </button>
+                      </div>
+                    );
+                  },
+                },
+              ]}
+            />
           </div>
 
           <div className="mt-4 flex flex-col gap-3 border-t border-gray-200 pt-4 dark:border-gray-800 sm:flex-row sm:items-center sm:justify-between">
@@ -839,7 +881,8 @@ export default function AdminRefundsPage() {
                     <div className="flex justify-between gap-3">
                       <span className="text-gray-500">Refund destination</span>
                       <span className="text-right font-medium text-gray-800 dark:text-gray-200">
-                        {selectedRefund.transaction.refundDestination ?? "MANUAL"}
+                        {selectedRefund.transaction.refundDestination ??
+                          "MANUAL"}
                       </span>
                     </div>
                     {selectedRefund.transaction.giftCardCode && (
@@ -934,7 +977,9 @@ export default function AdminRefundsPage() {
                       }
                       className="w-full rounded-lg border border-amber-300 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-amber-200 dark:border-amber-800 dark:bg-gray-950 dark:text-white"
                     >
-                      <option value="MANUAL">Manual / Cash / Bank Transfer</option>
+                      <option value="MANUAL">
+                        Manual / Cash / Bank Transfer
+                      </option>
                       <option value="GIFT_CARD">Gift Card</option>
                     </select>
 

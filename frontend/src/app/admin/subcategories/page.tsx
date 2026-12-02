@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { RefreshCw } from "lucide-react";
+import { DataTable, type DataTableColumn } from "@/components/tables";
 
 import { subcategoriesAdminApi } from "@/services/api/subcategories-admin.api";
 import { categoriesAdminApi } from "@/services/api/categories-admin.api";
@@ -189,6 +190,74 @@ export default function SubcategoriesPage() {
     setPage(1);
   };
 
+  const columns: DataTableColumn<Subcategory>[] = [
+    {
+      key: "subcategory",
+      header: "Subcategory",
+      cell: (item) => (
+        <div className="flex items-center gap-3">
+          {item.image?.secureUrl ? (
+            <img src={item.image.secureUrl} alt={item.name} className="h-11 w-11 rounded-lg border object-cover" />
+          ) : (
+            <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-gray-100 text-xs text-gray-400">No image</div>
+          )}
+          <div>
+            <p className="font-semibold text-gray-900">{item.name}</p>
+            <p className="text-xs text-gray-500">{item.slug}</p>
+          </div>
+        </div>
+      ),
+    },
+    { key: "category", header: "Category", cell: (item) => getCategoryName(item), className: "text-gray-600" },
+    {
+      key: "status",
+      header: "Status",
+      cell: (item) => (
+        <select
+          value={item.status}
+          disabled={actionId === item._id}
+          onChange={(event) => void changeStatus(item, event.target.value as SubcategoryStatus)}
+          className="rounded-md border px-2 py-1 text-xs"
+        >
+          {STATUSES.map((value) => <option key={value} value={value}>{value}</option>)}
+        </select>
+      ),
+    },
+    {
+      key: "featured",
+      header: "Featured",
+      cell: (item) => (
+        <button
+          type="button"
+          disabled={actionId === item._id}
+          onClick={() => void toggleFeatured(item)}
+          className={`rounded-full px-3 py-1 text-xs font-semibold ${item.isFeatured ? "bg-amber-100 text-amber-800" : "bg-gray-100 text-gray-600"}`}
+        >
+          {item.isFeatured ? "Featured" : "No"}
+        </button>
+      ),
+    },
+    {
+      key: "sort-order",
+      header: "Sort order",
+      cell: (item) => (
+        <button type="button" disabled={actionId === item._id} onClick={() => void changeSortOrder(item)} className="rounded border px-3 py-1 hover:bg-gray-100">
+          {item.sortOrder} · Edit
+        </button>
+      ),
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      cell: (item) => (
+        <div className="flex items-center gap-3">
+          <Link href={`/admin/subcategories/${item._id}`} className="font-medium text-blue-600 hover:underline">Edit</Link>
+          <button type="button" disabled={actionId === item._id} onClick={() => void deleteSubcategory(item)} className="font-medium text-red-600 hover:underline">Delete</button>
+        </div>
+      ),
+    },
+  ];
+
   return (
     <div className="space-y-6 p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -299,139 +368,14 @@ export default function SubcategoriesPage() {
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-xl border bg-white">
-        <table className="w-full min-w-[900px] text-left text-sm">
-          <thead className="border-b bg-gray-50 text-xs uppercase text-gray-500">
-            <tr>
-              <th className="px-5 py-4">Subcategory</th>
-              <th className="px-5 py-4">Category</th>
-              <th className="px-5 py-4">Status</th>
-              <th className="px-5 py-4">Featured</th>
-              <th className="px-5 py-4">Sort order</th>
-              <th className="px-5 py-4">Actions</th>
-            </tr>
-          </thead>
-
-          <tbody className="divide-y">
-            {loading ? (
-              <tr>
-                <td
-                  colSpan={6}
-                  className="px-5 py-12 text-center text-gray-500"
-                >
-                  Loading subcategories...
-                </td>
-              </tr>
-            ) : items.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={6}
-                  className="px-5 py-12 text-center text-gray-500"
-                >
-                  No subcategories found.
-                </td>
-              </tr>
-            ) : (
-              items.map((item) => (
-                <tr key={item._id} className="hover:bg-gray-50">
-                  <td className="px-5 py-4">
-                    <div className="flex items-center gap-3">
-                      {item.image?.secureUrl ? (
-                        <img
-                          src={item.image.secureUrl}
-                          alt={item.name}
-                          className="h-11 w-11 rounded-lg border object-cover"
-                        />
-                      ) : (
-                        <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-gray-100 text-xs text-gray-400">
-                          No image
-                        </div>
-                      )}
-
-                      <div>
-                        <p className="font-semibold text-gray-900">
-                          {item.name}
-                        </p>
-                        <p className="text-xs text-gray-500">{item.slug}</p>
-                      </div>
-                    </div>
-                  </td>
-
-                  <td className="px-5 py-4 text-gray-600">
-                    {getCategoryName(item)}
-                  </td>
-
-                  <td className="px-5 py-4">
-                    <select
-                      value={item.status}
-                      disabled={actionId === item._id}
-                      onChange={(event) =>
-                        void changeStatus(
-                          item,
-                          event.target.value as SubcategoryStatus,
-                        )
-                      }
-                      className="rounded-md border px-2 py-1 text-xs"
-                    >
-                      {STATUSES.map((value) => (
-                        <option key={value} value={value}>
-                          {value}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-
-                  <td className="px-5 py-4">
-                    <button
-                      type="button"
-                      disabled={actionId === item._id}
-                      onClick={() => void toggleFeatured(item)}
-                      className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                        item.isFeatured
-                          ? "bg-amber-100 text-amber-800"
-                          : "bg-gray-100 text-gray-600"
-                      }`}
-                    >
-                      {item.isFeatured ? "Featured" : "No"}
-                    </button>
-                  </td>
-
-                  <td className="px-5 py-4">
-                    <button
-                      type="button"
-                      disabled={actionId === item._id}
-                      onClick={() => void changeSortOrder(item)}
-                      className="rounded border px-3 py-1 hover:bg-gray-100"
-                    >
-                      {item.sortOrder} · Edit
-                    </button>
-                  </td>
-
-                  <td className="px-5 py-4">
-                    <div className="flex items-center gap-3">
-                      <Link
-                        href={`/admin/subcategories/${item._id}`}
-                        className="font-medium text-blue-600 hover:underline"
-                      >
-                        Edit
-                      </Link>
-
-                      <button
-                        type="button"
-                        disabled={actionId === item._id}
-                        onClick={() => void deleteSubcategory(item)}
-                        className="font-medium text-red-600 hover:underline"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        columns={columns}
+        data={items}
+        loading={loading}
+        emptyMessage="No subcategories found."
+        getRowKey={(item, index) => item._id || String(index)}
+        className="rounded-xl"
+      />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-gray-500">

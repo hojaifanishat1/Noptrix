@@ -1,17 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { DataTable } from "@/components/tables";
 import apiClient from "@/services/api/client";
 
 type PromotionType = "PERCENTAGE" | "FIXED_AMOUNT";
 
 type PromotionStatus =
-  | "DRAFT"
-  | "SCHEDULED"
-  | "ACTIVE"
-  | "PAUSED"
-  | "EXPIRED"
-  | "ARCHIVED";
+  "DRAFT" | "SCHEDULED" | "ACTIVE" | "PAUSED" | "EXPIRED" | "ARCHIVED";
 
 type Promotion = {
   _id: string;
@@ -92,14 +88,12 @@ const statuses: PromotionStatus[] = [
 ];
 
 function getError(error: unknown): string {
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "response" in error
-  ) {
-    const response = (error as {
-      response?: { data?: { message?: string } };
-    }).response;
+  if (typeof error === "object" && error !== null && "response" in error) {
+    const response = (
+      error as {
+        response?: { data?: { message?: string } };
+      }
+    ).response;
 
     return response?.data?.message || "Request failed.";
   }
@@ -122,9 +116,7 @@ function toDateInput(value?: string): string {
 
   if (Number.isNaN(date.getTime())) return "";
 
-  const local = new Date(
-    date.getTime() - date.getTimezoneOffset() * 60000,
-  );
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
 
   return local.toISOString().slice(0, 16);
 }
@@ -206,10 +198,7 @@ export default function PromotionsPage() {
     void loadPromotions();
   }, [loadPromotions]);
 
-  function updateField<K extends keyof FormState>(
-    key: K,
-    value: FormState[K],
-  ) {
+  function updateField<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((current) => ({
       ...current,
       [key]: value,
@@ -241,14 +230,10 @@ export default function PromotionsPage() {
       minOrderAmount: String(promotion.minOrderAmount ?? 0),
       startsAt: toDateInput(promotion.startsAt),
       endsAt: toDateInput(promotion.endsAt),
-      applicableProductIds:
-        promotion.applicableProductIds?.join(", ") || "",
-      applicableCategoryIds:
-        promotion.applicableCategoryIds?.join(", ") || "",
+      applicableProductIds: promotion.applicableProductIds?.join(", ") || "",
+      applicableCategoryIds: promotion.applicableCategoryIds?.join(", ") || "",
       usageLimit:
-        promotion.usageLimit !== undefined
-          ? String(promotion.usageLimit)
-          : "",
+        promotion.usageLimit !== undefined ? String(promotion.usageLimit) : "",
       perUserLimit:
         promotion.perUserLimit !== undefined
           ? String(promotion.perUserLimit)
@@ -284,12 +269,8 @@ export default function PromotionsPage() {
         endsAt: new Date(form.endsAt).toISOString(),
         applicableProductIds: splitIds(form.applicableProductIds),
         applicableCategoryIds: splitIds(form.applicableCategoryIds),
-        usageLimit: form.usageLimit
-          ? Number(form.usageLimit)
-          : undefined,
-        perUserLimit: form.perUserLimit
-          ? Number(form.perUserLimit)
-          : undefined,
+        usageLimit: form.usageLimit ? Number(form.usageLimit) : undefined,
+        perUserLimit: form.perUserLimit ? Number(form.perUserLimit) : undefined,
         isStackable: form.isStackable,
       };
 
@@ -326,10 +307,7 @@ export default function PromotionsPage() {
       setError("");
       setSuccess("");
 
-      await apiClient.patch(
-        `/promotions/${promotion._id}/status`,
-        { status },
-      );
+      await apiClient.patch(`/promotions/${promotion._id}/status`, { status });
 
       setSuccess("Promotion status updated.");
       await loadPromotions();
@@ -339,9 +317,7 @@ export default function PromotionsPage() {
   }
 
   async function deletePromotion(promotion: Promotion) {
-    const confirmed = window.confirm(
-      `Delete promotion "${promotion.title}"?`,
-    );
+    const confirmed = window.confirm(`Delete promotion "${promotion.title}"?`);
 
     if (!confirmed) return;
 
@@ -455,12 +431,8 @@ export default function PromotionsPage() {
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="flex items-center justify-between border-b border-slate-200 px-4 py-4">
-          <h2 className="font-semibold text-slate-900">
-            Promotions
-          </h2>
-          <span className="text-sm text-slate-500">
-            {total} total records
-          </span>
+          <h2 className="font-semibold text-slate-900">Promotions</h2>
+          <span className="text-sm text-slate-500">{total} total records</span>
         </div>
 
         {loading ? (
@@ -472,143 +444,146 @@ export default function PromotionsPage() {
             No promotions found.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[1100px] text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-                <tr>
-                  <th className="px-4 py-3">Promotion</th>
-                  <th className="px-4 py-3">Discount</th>
-                  <th className="px-4 py-3">Minimum Order</th>
-                  <th className="px-4 py-3">Period</th>
-                  <th className="px-4 py-3">Usage</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Actions</th>
-                </tr>
-              </thead>
-
-              <tbody className="divide-y divide-slate-100">
-                {promotions.map((promotion) => (
-                  <tr key={promotion._id} className="hover:bg-slate-50">
-                    <td className="px-4 py-4">
-                      <p className="font-semibold text-slate-900">
-                        {promotion.title}
-                      </p>
+          <DataTable
+            className="min-w-[1100px]"
+            data={promotions}
+            getRowKey={(promotion, index) => String(promotion._id ?? index)}
+            columns={[
+              {
+                key: "promotion",
+                header: "Promotion",
+                cell: (promotion) => (
+                  <>
+                    <p className="font-semibold text-slate-900">
+                      {promotion.title}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      /{promotion.slug}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-400">
+                      {promotion.isStackable ? "Stackable" : "Not stackable"}
+                    </p>
+                  </>
+                ),
+              },
+              {
+                key: "discount",
+                header: "Discount",
+                cell: (promotion) => (
+                  <>
+                    {promotion.type === "PERCENTAGE"
+                      ? `${promotion.value}%`
+                      : `${promotion.currency} ${promotion.value}`}
+                    {promotion.maxDiscountAmount !== undefined && (
                       <p className="mt-1 text-xs text-slate-500">
-                        /{promotion.slug}
+                        Max: {promotion.currency} {promotion.maxDiscountAmount}
                       </p>
-                      <p className="mt-1 text-xs text-slate-400">
-                        {promotion.isStackable
-                          ? "Stackable"
-                          : "Not stackable"}
-                      </p>
-                    </td>
-
-                    <td className="px-4 py-4 font-medium text-slate-800">
-                      {promotion.type === "PERCENTAGE"
-                        ? `${promotion.value}%`
-                        : `${promotion.currency} ${promotion.value}`}
-                      {promotion.maxDiscountAmount !== undefined && (
-                        <p className="mt-1 text-xs text-slate-500">
-                          Max: {promotion.currency}{" "}
-                          {promotion.maxDiscountAmount}
-                        </p>
-                      )}
-                    </td>
-
-                    <td className="px-4 py-4 text-slate-700">
-                      {promotion.currency} {promotion.minOrderAmount}
-                    </td>
-
-                    <td className="px-4 py-4 text-xs text-slate-600">
-                      <p>
-                        Start:{" "}
-                        {new Date(promotion.startsAt).toLocaleDateString()}
-                      </p>
-                      <p className="mt-1">
-                        End:{" "}
-                        {new Date(promotion.endsAt).toLocaleDateString()}
-                      </p>
-                    </td>
-
-                    <td className="px-4 py-4 text-slate-700">
-                      <p>{promotion.usageCount} used</p>
-                      <p className="mt-1 text-xs text-slate-500">
-                        Limit: {promotion.usageLimit ?? "Unlimited"}
-                      </p>
-                    </td>
-
-                    <td className="px-4 py-4">
-                      <span
-                        className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusStyle(
-                          promotion.status,
-                        )}`}
-                      >
-                        {promotion.status}
-                      </span>
-                    </td>
-
-                    <td className="px-4 py-4">
-                      <div className="flex flex-wrap gap-2">
+                    )}
+                  </>
+                ),
+              },
+              {
+                key: "minimum-order",
+                header: "Minimum Order",
+                cell: (promotion) =>
+                  `${promotion.currency} ${promotion.minOrderAmount}`,
+              },
+              {
+                key: "period",
+                header: "Period",
+                cell: (promotion) => (
+                  <div className="text-xs text-slate-600">
+                    <p>
+                      Start: {new Date(promotion.startsAt).toLocaleDateString()}
+                    </p>
+                    <p className="mt-1">
+                      End: {new Date(promotion.endsAt).toLocaleDateString()}
+                    </p>
+                  </div>
+                ),
+              },
+              {
+                key: "usage",
+                header: "Usage",
+                cell: (promotion) => (
+                  <>
+                    <p>{promotion.usageCount} used</p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Limit: {promotion.usageLimit ?? "Unlimited"}
+                    </p>
+                  </>
+                ),
+              },
+              {
+                key: "status",
+                header: "Status",
+                cell: (promotion) => (
+                  <span
+                    className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusStyle(
+                      promotion.status,
+                    )}`}
+                  >
+                    {promotion.status}
+                  </span>
+                ),
+              },
+              {
+                key: "actions",
+                header: "Actions",
+                cell: (promotion) => (
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openEdit(promotion)}
+                      className="rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium hover:bg-slate-100"
+                    >
+                      Edit
+                    </button>
+                    {promotion.status !== "ARCHIVED" && (
+                      <>
                         <button
                           type="button"
-                          onClick={() => openEdit(promotion)}
-                          className="rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium hover:bg-slate-100"
+                          onClick={() =>
+                            void changeStatus(
+                              promotion,
+                              promotion.status === "ACTIVE"
+                                ? "PAUSED"
+                                : "ACTIVE",
+                            )
+                          }
+                          className={
+                            promotion.status === "ACTIVE"
+                              ? "rounded-md bg-amber-100 px-2.5 py-1.5 text-xs font-medium text-amber-800"
+                              : "rounded-md bg-green-100 px-2.5 py-1.5 text-xs font-medium text-green-800"
+                          }
                         >
-                          Edit
+                          {promotion.status === "ACTIVE" ? "Pause" : "Activate"}
                         </button>
-
-                        {promotion.status !== "ARCHIVED" && (
-                          <>
-                            {promotion.status === "ACTIVE" ? (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  void changeStatus(promotion, "PAUSED")
-                                }
-                                className="rounded-md bg-amber-100 px-2.5 py-1.5 text-xs font-medium text-amber-800"
-                              >
-                                Pause
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  void changeStatus(promotion, "ACTIVE")
-                                }
-                                className="rounded-md bg-green-100 px-2.5 py-1.5 text-xs font-medium text-green-800"
-                              >
-                                Activate
-                              </button>
-                            )}
-
-                            <button
-                              type="button"
-                              onClick={() =>
-                                void changeStatus(promotion, "ARCHIVED")
-                              }
-                              className="rounded-md bg-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700"
-                            >
-                              Archive
-                            </button>
-                          </>
-                        )}
-
-                        {promotion.usageCount === 0 && (
-                          <button
-                            type="button"
-                            onClick={() => void deletePromotion(promotion)}
-                            className="rounded-md bg-red-100 px-2.5 py-1.5 text-xs font-medium text-red-700"
-                          >
-                            Delete
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void changeStatus(promotion, "ARCHIVED")
+                          }
+                          className="rounded-md bg-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700"
+                        >
+                          Archive
+                        </button>
+                      </>
+                    )}
+                    {promotion.usageCount === 0 && (
+                      <button
+                        type="button"
+                        onClick={() => void deletePromotion(promotion)}
+                        className="rounded-md bg-red-100 px-2.5 py-1.5 text-xs font-medium text-red-700"
+                      >
+                        Delete
+                      </button>
+                    )}
+                  </div>
+                ),
+              },
+            ]}
+          />
         )}
 
         <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-200 px-4 py-4 sm:flex-row">
@@ -681,9 +656,7 @@ export default function PromotionsPage() {
                       setForm((current) => ({
                         ...current,
                         title,
-                        slug: editingId
-                          ? current.slug
-                          : makeSlug(title),
+                        slug: editingId ? current.slug : makeSlug(title),
                       }));
                     }}
                     className="form-input"
@@ -710,10 +683,7 @@ export default function PromotionsPage() {
                   <select
                     value={form.type}
                     onChange={(event) =>
-                      updateField(
-                        "type",
-                        event.target.value as PromotionType,
-                      )
+                      updateField("type", event.target.value as PromotionType)
                     }
                     className="form-input"
                   >
@@ -956,13 +926,7 @@ function Field({
   );
 }
 
-function StatCard({
-  title,
-  value,
-}: {
-  title: string;
-  value: number;
-}) {
+function StatCard({ title, value }: { title: string; value: number }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
       <p className="text-sm text-slate-500">{title}</p>

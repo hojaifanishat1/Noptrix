@@ -5,6 +5,10 @@ import {
   Activity, AlertCircle, CheckCircle2, Clock, FileText,
   RefreshCw, Search, Server, Webhook, XCircle,
 } from "lucide-react";
+import {
+  DataTable as SharedDataTable,
+  type DataTableColumn,
+} from "@/components/tables";
 import { OwnerAuthGuard } from "@/components/common/OwnerAuthGuard";
 import activityLogsApi from "@/services/api/activity-logs.api";
 import { webhookEventsApi } from "@/services/api/webhook-events.api";
@@ -140,33 +144,28 @@ function DataTable({ rows }: { rows: RecordValue[] }) {
     );
   }
 
+  const tableColumns: DataTableColumn<RecordValue>[] = columns.map((key) => ({
+    key,
+    header: key.replace(/([A-Z])/g, " $1").replace(/[_-]/g, " "),
+    width: "180px",
+    cell: (row) =>
+      /status|health|state/i.test(key) ? (
+        <Status value={row[key]} />
+      ) : (
+        display(row[key])
+      ),
+  }));
+
   return (
-    <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950">
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[720px] text-left text-sm">
-          <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-900 dark:text-gray-400">
-            <tr>{columns.map((key) => (
-              <th key={key} className="whitespace-nowrap px-4 py-3 font-semibold">
-                {key.replace(/([A-Z])/g, " $1").replace(/[_-]/g, " ")}
-              </th>
-            ))}</tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-            {rows.map((row, index) => (
-              <tr key={String(row._id ?? row.id ?? index)} className="hover:bg-gray-50 dark:hover:bg-gray-900">
-                {columns.map((key) => (
-                  <td key={key} className="max-w-[320px] break-words px-4 py-3 text-gray-700 dark:text-gray-300">
-                    {/status|health|state/i.test(key)
-                      ? <Status value={row[key]} />
-                      : display(row[key])}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+    <SharedDataTable
+      columns={tableColumns}
+      data={rows}
+      getRowKey={(row, index) =>
+        String(row._id ?? row.id ?? row.key ?? index)
+      }
+      emptyMessage="No records found."
+      defaultDensity="compact"
+    />
   );
 }
 

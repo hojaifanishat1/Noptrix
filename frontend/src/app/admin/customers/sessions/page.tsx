@@ -18,6 +18,7 @@ import {
 } from "@/services/api/customer-sessions.api";
 
 import type { PeopleRecord } from "@/features/people/people.types";
+import { DataTable } from "@/components/tables";
 
 function getErrorMessage(error: unknown): string {
   if (error && typeof error === "object" && "response" in error) {
@@ -273,58 +274,66 @@ export default function CustomerSessionsPage() {
               No active sessions for this customer.
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] text-left text-sm">
-                <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-950/50">
-                  <tr>
-                    <th className="px-5 py-3">Device / browser</th>
-                    <th className="px-5 py-3">IP address</th>
-                    <th className="px-5 py-3">Last active</th>
-                    <th className="px-5 py-3">Expires</th>
-                    <th className="px-5 py-3">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                  {sessions.map((session) => (
-                    <tr
-                      key={session._id}
-                      className="text-gray-700 dark:text-gray-300"
+            <DataTable
+              data={sessions}
+              getRowKey={(session, index) =>
+                String(
+                  ("_id" in session ? session._id : undefined) ??
+                    ("id" in session ? session.id : undefined) ??
+                    index,
+                )
+              }
+              columns={[
+                {
+                  key: "device",
+                  header: "Device / browser",
+                  cell: (session) => (
+                    <div className="max-w-sm">
+                      <p className="break-words">
+                        {session.userAgent || "Unknown device"}
+                      </p>
+                      <p className="mt-1 flex items-center gap-1 text-xs text-gray-500">
+                        <ShieldCheck size={13} />
+                        {session.secretVerified
+                          ? "Security verified"
+                          : "Not verified"}
+                      </p>
+                    </div>
+                  ),
+                },
+                {
+                  key: "ip",
+                  header: "IP address",
+                  cell: (session) => session.ipAddress || "—",
+                },
+                {
+                  key: "last-active",
+                  header: "Last active",
+                  cell: (session) => formatDate(session.lastUsedAt),
+                },
+                {
+                  key: "expires",
+                  header: "Expires",
+                  cell: (session) => formatDate(session.expiresAt),
+                },
+                {
+                  key: "action",
+                  header: "Action",
+                  cell: (session) => (
+                    <button
+                      type="button"
+                      onClick={() => void revokeSession(session)}
+                      disabled={revokingSessionId === session._id}
+                      className="rounded-lg border border-red-300 px-3 py-1.5 text-xs font-medium text-red-700 disabled:opacity-50 dark:border-red-900 dark:text-red-300"
                     >
-                      <td className="max-w-sm px-5 py-4">
-                        <p className="break-words">
-                          {session.userAgent || "Unknown device"}
-                        </p>
-                        <p className="mt-1 flex items-center gap-1 text-xs text-gray-500">
-                          <ShieldCheck size={13} />
-                          {session.secretVerified
-                            ? "Security verified"
-                            : "Not verified"}
-                        </p>
-                      </td>
-                      <td className="px-5 py-4">{session.ipAddress || "—"}</td>
-                      <td className="px-5 py-4">
-                        {formatDate(session.lastUsedAt)}
-                      </td>
-                      <td className="px-5 py-4">
-                        {formatDate(session.expiresAt)}
-                      </td>
-                      <td className="px-5 py-4">
-                        <button
-                          type="button"
-                          onClick={() => void revokeSession(session)}
-                          disabled={revokingSessionId === session._id}
-                          className="rounded-lg border border-red-300 px-3 py-1.5 text-xs font-medium text-red-700 disabled:opacity-50 dark:border-red-900 dark:text-red-300"
-                        >
-                          {revokingSessionId === session._id
-                            ? "Revoking…"
-                            : "Revoke"}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                      {revokingSessionId === session._id
+                        ? "Revoking…"
+                        : "Revoke"}
+                    </button>
+                  ),
+                },
+              ]}
+            />
           )}
         </section>
       )}

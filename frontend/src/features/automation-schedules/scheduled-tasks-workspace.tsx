@@ -10,6 +10,8 @@ import {
   type ScheduleKind,
   type ScheduleRecurrence,
 } from "@/services/api/automation-schedule.api";
+import { ActionMenu, StatusBadge } from "@/components/admin/ui";
+import { DataTable, type DataTableColumn } from "@/components/tables";
 
 interface AutomationRuleOption {
   _id: string;
@@ -284,6 +286,106 @@ export default function ScheduledTasksWorkspace() {
     }
   }
 
+  const tableColumns: DataTableColumn<AutomationSchedule>[] = [
+    {
+      key: "task",
+      header: "Task",
+      width: "260px",
+      cell: (item) => (
+        <>
+          <div className="font-medium">{item.name}</div>
+          {item.description && (
+            <div className="mt-1 max-w-xs text-xs text-muted-foreground">
+              {item.description}
+            </div>
+          )}
+          {item.lastError && (
+            <div className="mt-1 max-w-xs text-xs text-red-600">
+              {item.lastError}
+            </div>
+          )}
+        </>
+      ),
+    },
+    { key: "type", header: "Type", width: "120px", cell: (item) => item.kind },
+    {
+      key: "next-run",
+      header: "Next run (UTC)",
+      width: "180px",
+      cell: (item) => formatDate(item.nextRunAt),
+    },
+    {
+      key: "repeat",
+      header: "Repeat",
+      width: "130px",
+      cell: (item) => item.recurrence,
+    },
+    {
+      key: "runs",
+      header: "Runs",
+      width: "90px",
+      cell: (item) => item.runCount,
+    },
+    {
+      key: "status",
+      header: "Status",
+      width: "140px",
+      cell: (item) => (
+        <StatusBadge
+          status={item.status}
+          tone={
+            item.status === "COMPLETED"
+              ? "success"
+              : item.status === "ACTIVE"
+                ? "info"
+                : "outline"
+          }
+        />
+      ),
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      width: "110px",
+      cell: (item) => (
+        <div className="space-y-2">
+          <ActionMenu label={`Actions for scheduled task ${item.name}`}>
+            {item.status !== "COMPLETED" && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => beginEdit(item)}
+                  className="w-full rounded-md px-3 py-2 text-left text-sm hover:bg-muted"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void changeStatus(item)}
+                  className="w-full rounded-md px-3 py-2 text-left text-sm hover:bg-muted"
+                >
+                  {item.status === "ACTIVE" ? "Pause" : "Resume"}
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              onClick={() => void remove(item)}
+              className="w-full rounded-md px-3 py-2 text-left text-sm text-destructive hover:bg-destructive/10"
+            >
+              Delete
+            </button>
+          </ActionMenu>
+          {item.lastRunAt && (
+            <div className="text-xs text-muted-foreground">
+              Last run: {formatDate(item.lastRunAt)}
+            </div>
+          )}
+        </div>
+      ),
+    },
+  ];
+
   return (
     <div className="space-y-6">
       <div>
@@ -530,93 +632,14 @@ export default function ScheduledTasksWorkspace() {
           </button>
         </div>
 
-        {loading ? (
-          <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">
-            Loading scheduled tasks...
-          </div>
-        ) : items.length === 0 ? (
-          <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">
-            No scheduled tasks yet.
-          </div>
-        ) : (
-          <div className="overflow-x-auto rounded-lg border">
-            <table className="w-full min-w-[850px] text-left text-sm">
-              <thead className="bg-muted/50">
-                <tr>
-                  <th className="p-3">Task</th>
-                  <th className="p-3">Type</th>
-                  <th className="p-3">Next run (UTC)</th>
-                  <th className="p-3">Repeat</th>
-                  <th className="p-3">Runs</th>
-                  <th className="p-3">Status</th>
-                  <th className="p-3">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item) => (
-                  <tr key={item._id} className="border-t align-top">
-                    <td className="p-3">
-                      <div className="font-medium">{item.name}</div>
-                      {item.description && (
-                        <div className="mt-1 max-w-xs text-xs text-muted-foreground">
-                          {item.description}
-                        </div>
-                      )}
-                      {item.lastError && (
-                        <div className="mt-1 max-w-xs text-xs text-red-600">
-                          {item.lastError}
-                        </div>
-                      )}
-                    </td>
-                    <td className="p-3">{item.kind}</td>
-                    <td className="p-3">{formatDate(item.nextRunAt)}</td>
-                    <td className="p-3">{item.recurrence}</td>
-                    <td className="p-3">{item.runCount}</td>
-                    <td className="p-3">
-                      <span className="rounded-full border px-2 py-1 text-xs">
-                        {item.status}
-                      </span>
-                    </td>
-                    <td className="p-3">
-                      <div className="flex flex-wrap gap-2">
-                        {item.status !== "COMPLETED" && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => beginEdit(item)}
-                              className="underline"
-                            >
-                              Edit
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => void changeStatus(item)}
-                              className="underline"
-                            >
-                              {item.status === "ACTIVE" ? "Pause" : "Resume"}
-                            </button>
-                          </>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => void remove(item)}
-                          className="text-red-600 underline"
-                        >
-                          Delete
-                        </button>
-                      </div>
-                      {item.lastRunAt && (
-                        <div className="mt-2 text-xs text-muted-foreground">
-                          Last run: {formatDate(item.lastRunAt)}
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <DataTable
+          columns={tableColumns}
+          data={items}
+          getRowKey={(item, index) => item._id || String(index)}
+          loading={loading}
+          emptyMessage="No scheduled tasks yet."
+          defaultDensity="compact"
+        />
       </section>
     </div>
   );

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import apiClient from "@/services/api/client";
+import { DataTable, type DataTableColumn } from "@/components/tables";
 import {
   Award,
   ArrowDownLeft,
@@ -309,6 +310,62 @@ export default function AdminRewardPointsPage() {
   };
 
   const totalPages = Math.max(1, pagination.totalPages || 1);
+  const accountColumns: DataTableColumn<RewardAccount>[] = [
+    {
+      key: "customer",
+      header: "Customer",
+      cell: (account) => {
+        const customer = getCustomer(account);
+        return (
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-violet-100 text-xs font-bold text-violet-700 dark:bg-violet-950 dark:text-violet-300">
+              {getInitials(customer.name)}
+            </div>
+            <div className="min-w-0">
+              <p className="truncate font-semibold text-gray-900 dark:text-white">
+                {customer.name || "Customer"}
+              </p>
+              <p className="max-w-[210px] truncate text-xs text-gray-500">
+                {customer.email || customer.phone || customer._id}
+              </p>
+            </div>
+          </div>
+        );
+      },
+    },
+    {
+      key: "balance",
+      header: "Balance",
+      cell: (account) => numberFormat(account.balance),
+      className: "font-bold tabular-nums text-violet-700 dark:text-violet-300",
+    },
+    {
+      key: "earned",
+      header: "Earned",
+      cell: (account) => numberFormat(account.lifetimeEarned),
+      className: "tabular-nums text-green-700 dark:text-green-400",
+    },
+    {
+      key: "redeemed",
+      header: "Redeemed",
+      cell: (account) => numberFormat(account.lifetimeRedeemed),
+      className: "tabular-nums text-orange-700 dark:text-orange-400",
+    },
+    {
+      key: "action",
+      header: "Action",
+      headerClassName: "text-right",
+      className: "text-right",
+      cell: (account) => (
+        <button
+          onClick={() => void loadHistory(account)}
+          className="rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-700 hover:border-violet-300 hover:text-violet-700 dark:border-gray-700 dark:text-gray-200"
+        >
+          View History
+        </button>
+      ),
+    },
+  ];
 
   return (
     <div className="space-y-6 p-4 md:p-6">
@@ -435,85 +492,14 @@ export default function AdminRewardPointsPage() {
             </div>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[650px] text-left text-sm">
-              <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500 dark:bg-gray-800/60 dark:text-gray-400">
-                <tr>
-                  <th className="px-5 py-3 font-semibold">Customer</th>
-                  <th className="px-5 py-3 font-semibold">Balance</th>
-                  <th className="px-5 py-3 font-semibold">Earned</th>
-                  <th className="px-5 py-3 font-semibold">Redeemed</th>
-                  <th className="px-5 py-3 text-right font-semibold">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                {loading ? (
-                  <tr>
-                    <td colSpan={5} className="py-12 text-center text-gray-500">
-                      <Loader2 className="mx-auto mb-2 animate-spin" size={22} />
-                      Loading customer accounts...
-                    </td>
-                  </tr>
-                ) : accounts.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="py-12 text-center text-gray-500">
-                      <Users size={28} className="mx-auto mb-2 opacity-40" />
-                      No reward point accounts found.
-                    </td>
-                  </tr>
-                ) : (
-                  accounts.map((account) => {
-                    const customer = getCustomer(account);
-                    const active =
-                      selected &&
-                      getCustomer(selected)._id === customer._id;
-
-                    return (
-                      <tr
-                        key={account._id}
-                        className={`transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/50 ${
-                          active ? "bg-violet-50/70 dark:bg-violet-950/20" : ""
-                        }`}
-                      >
-                        <td className="px-5 py-4">
-                          <div className="flex items-center gap-3">
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-violet-100 text-xs font-bold text-violet-700 dark:bg-violet-950 dark:text-violet-300">
-                              {getInitials(customer.name)}
-                            </div>
-                            <div className="min-w-0">
-                              <p className="truncate font-semibold text-gray-900 dark:text-white">
-                                {customer.name || "Customer"}
-                              </p>
-                              <p className="max-w-[210px] truncate text-xs text-gray-500">
-                                {customer.email || customer.phone || customer._id}
-                              </p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-5 py-4 font-bold tabular-nums text-violet-700 dark:text-violet-300">
-                          {numberFormat(account.balance)}
-                        </td>
-                        <td className="px-5 py-4 tabular-nums text-green-700 dark:text-green-400">
-                          {numberFormat(account.lifetimeEarned)}
-                        </td>
-                        <td className="px-5 py-4 tabular-nums text-orange-700 dark:text-orange-400">
-                          {numberFormat(account.lifetimeRedeemed)}
-                        </td>
-                        <td className="px-5 py-4 text-right">
-                          <button
-                            onClick={() => void loadHistory(account)}
-                            className="rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-700 hover:border-violet-300 hover:text-violet-700 dark:border-gray-700 dark:text-gray-200"
-                          >
-                            View History
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            columns={accountColumns}
+            data={accounts}
+            loading={loading}
+            emptyMessage="No reward point accounts found."
+            getRowKey={(account, index) => account._id || String(index)}
+            className="rounded-none border-0 shadow-none"
+          />
 
           <div className="flex items-center justify-between border-t border-gray-100 px-5 py-4 dark:border-gray-800">
             <p className="text-xs text-gray-500">

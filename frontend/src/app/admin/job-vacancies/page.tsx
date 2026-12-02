@@ -5,7 +5,6 @@ import {
     Archive,
     ArrowUpRight,
     BriefcaseBusiness,
-    CalendarDays,
     CheckCircle2,
     ChevronDown,
     ChevronLeft,
@@ -42,6 +41,7 @@ import {
 import {
     hasAnyPermission,
 } from "@/lib/permissions/permission";
+import { DataTable } from "@/components/tables";
 
 const PAGE_SIZE = 10;
 
@@ -948,447 +948,292 @@ export default function JobVacanciesPage() {
                     ) : (
                         <>
                             {/* Desktop */}
-                            <div className="hidden overflow-x-auto xl:block">
-                                <table className="w-full min-w-[1180px]">
-                                    <thead>
-                                        <tr className="border-b border-gray-100 bg-gray-50/70 text-left">
-                                            <th className="px-5 py-3 text-[10px] font-bold uppercase tracking-[0.08em] text-gray-400">
-                                                Position
-                                            </th>
-                                            <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-[0.08em] text-gray-400">
-                                                Department
-                                            </th>
-                                            <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-[0.08em] text-gray-400">
-                                                Employment
-                                            </th>
-                                            <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-[0.08em] text-gray-400">
-                                                Openings
-                                            </th>
-                                            <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-[0.08em] text-gray-400">
-                                                Status
-                                            </th>
-                                            <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-[0.08em] text-gray-400">
-                                                Deadline
-                                            </th>
-                                            <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-[0.08em] text-gray-400">
-                                                Share
-                                            </th>
-                                            <th className="px-4 py-3 text-right text-[10px] font-bold uppercase tracking-[0.08em] text-gray-400">
-                                                Actions
-                                            </th>
-                                        </tr>
-                                    </thead>
-
-                                    <tbody className="divide-y divide-gray-100">
-                                        {visibleVacancies.map(
-                                            (vacancy) => {
-                                                const isExpanded =
-                                                    expandedId ===
-                                                    vacancy.id;
-
-                                                const deadlineLabel =
-                                                    formatRelativeDeadline(
-                                                        vacancy.applicationDeadline,
-                                                    );
-
-                                                return (
-                                                    <tr
-                                                        key={
-                                                            vacancy.id
-                                                        }
-                                                        className="group align-top transition hover:bg-gray-50/70"
-                                                    >
-                                                        <td className="px-5 py-4">
-                                                            <div className="flex items-start gap-3">
-                                                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
-                                                                    <BriefcaseBusiness className="h-4 w-4" />
-                                                                </div>
-
-                                                                <div className="min-w-0">
-                                                                    <Link
-                                                                        href={`/admin/job-vacancies/${vacancy.id}`}
-                                                                        className="line-clamp-2 text-sm font-semibold text-gray-900 transition hover:text-slate-600"
-                                                                    >
-                                                                        {
-                                                                            vacancy.title
-                                                                        }
-                                                                    </Link>
-
-                                                                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-gray-400">
-                                                                        <span>
-                                                                            {
-                                                                                vacancy.jobTitle
-                                                                            }
-                                                                        </span>
-
-                                                                        <span>
-                                                                            •
-                                                                        </span>
-
-                                                                        <span>
-                                                                            {vacancy.isRemote
-                                                                                ? "Remote"
-                                                                                : vacancy.location ||
-                                                                                  "Location not specified"}
-                                                                        </span>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        </td>
-
-                                                        <td className="px-4 py-4">
-                                                            <span className="text-xs font-medium text-gray-700">
-                                                                {
-                                                                    vacancy.department
-                                                                }
-                                                            </span>
-                                                        </td>
-
-                                                        <td className="px-4 py-4">
-                                                            <span className="text-xs text-gray-600">
-                                                                {formatEnum(
-                                                                    vacancy.employmentType,
-                                                                )}
-                                                            </span>
-                                                        </td>
-
-                                                        <td className="px-4 py-4">
-                                                            <span className="text-xs font-semibold text-gray-700">
-                                                                {
-                                                                    vacancy.openings
-                                                                }
-                                                            </span>
-                                                        </td>
-
-                                                        <td className="px-4 py-4">
-                                                            <StatusBadge
-                                                                status={
-                                                                    vacancy.status
-                                                                }
-                                                            />
-                                                        </td>
-
-                                                        <td className="px-4 py-4">
-                                                            {vacancy.applicationDeadline ? (
-                                                                <div>
-                                                                    <p className="text-xs font-medium text-gray-700">
-                                                                        {formatDate(
-                                                                            vacancy.applicationDeadline,
-                                                                        )}
-                                                                    </p>
-
-                                                                    {deadlineLabel ? (
-                                                                        <p
-                                                                            className={cn(
-                                                                                "mt-1 text-[10px] font-medium",
-                                                                                deadlineLabel ===
-                                                                                    "Expired"
-                                                                                    ? "text-red-500"
-                                                                                    : "text-gray-400",
-                                                                            )}
-                                                                        >
-                                                                            {
-                                                                                deadlineLabel
-                                                                            }
-                                                                        </p>
-                                                                    ) : null}
-                                                                </div>
-                                                            ) : (
-                                                                <span className="text-xs text-gray-400">
-                                                                    No deadline
-                                                                </span>
-                                                            )}
-                                                        </td>
-
-                                                        <td className="px-4 py-4">
-                                                            {vacancy.status ===
-                                                            JOB_VACANCY_STATUSES.OPEN ? (
-                                                                <div className="flex items-center gap-1">
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() =>
-                                                                            void copyShareLink(
-                                                                                vacancy,
-                                                                            )
-                                                                        }
-                                                                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-gray-200 px-2.5 text-[11px] font-semibold text-gray-600 transition hover:bg-gray-50"
-                                                                    >
-                                                                        {copiedId ===
-                                                                        vacancy.id ? (
-                                                                            <>
-                                                                                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-                                                                                Copied
-                                                                            </>
-                                                                        ) : (
-                                                                            <>
-                                                                                <Copy className="h-3.5 w-3.5" />
-                                                                                Copy
-                                                                            </>
-                                                                        )}
-                                                                    </button>
-
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() =>
-                                                                            openPublicVacancy(
-                                                                                vacancy,
-                                                                            )
-                                                                        }
-                                                                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:bg-gray-50 hover:text-gray-900"
-                                                                        aria-label="Open public vacancy"
-                                                                    >
-                                                                        <ExternalLink className="h-3.5 w-3.5" />
-                                                                    </button>
-                                                                </div>
-                                                            ) : (
-                                                                <span className="text-xs text-gray-300">
-                                                                    —
-                                                                </span>
-                                                            )}
-                                                        </td>
-
-                                                        <td className="px-4 py-4">
-                                                            <div className="flex items-center justify-end gap-1">
-                                                                <Link
-                                                                    href={`/admin/job-vacancies/${vacancy.id}`}
-                                                                    className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-gray-800"
-                                                                    aria-label="View vacancy"
-                                                                >
-                                                                    <ArrowUpRight className="h-4 w-4" />
-                                                                </Link>
-
-                                                                {(canUpdate ||
-                                                                    isOwner) &&
-                                                                canEditVacancy(
-                                                                    vacancy,
-                                                                ) ? (
-                                                                    <Link
-                                                                        href={`/admin/job-vacancies/${vacancy.id}/edit`}
-                                                                        className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-gray-800"
-                                                                        aria-label="Edit vacancy"
-                                                                    >
-                                                                        <Edit3 className="h-4 w-4" />
-                                                                    </Link>
-                                                                ) : null}
-
-                                                                <div
-                                                                    className="relative"
-                                                                    onClick={(
-                                                                        event,
-                                                                    ) =>
-                                                                        event.stopPropagation()
-                                                                    }
-                                                                >
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() =>
-                                                                            setOpenMenuId(
-                                                                                (
-                                                                                    current,
-                                                                                ) =>
-                                                                                    current ===
-                                                                                    vacancy.id
-                                                                                        ? null
-                                                                                        : vacancy.id,
-                                                                            )
-                                                                        }
-                                                                        className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-gray-800"
-                                                                        aria-label="More actions"
-                                                                    >
-                                                                        <MoreHorizontal className="h-4 w-4" />
-                                                                    </button>
-
-                                                                    {openMenuId ===
-                                                                    vacancy.id ? (
-                                                                        <div className="absolute right-0 top-9 z-30 w-52 overflow-hidden rounded-xl border border-gray-200 bg-white p-1.5 shadow-xl">
-                                                                            {canUpdate &&
-                                                                            canPauseVacancy(
-                                                                                vacancy,
-                                                                            ) ? (
-                                                                                <button
-                                                                                    type="button"
-                                                                                    onClick={() =>
-                                                                                        openAction(
-                                                                                            "pause",
-                                                                                            vacancy,
-                                                                                        )
-                                                                                    }
-                                                                                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-gray-700 hover:bg-gray-50"
-                                                                                >
-                                                                                    <Pause className="h-3.5 w-3.5" />
-                                                                                    Pause vacancy
-                                                                                </button>
-                                                                            ) : null}
-
-                                                                            {canUpdate &&
-                                                                            canReopenVacancy(
-                                                                                vacancy,
-                                                                            ) ? (
-                                                                                <button
-                                                                                    type="button"
-                                                                                    onClick={() =>
-                                                                                        openAction(
-                                                                                            "publish",
-                                                                                            vacancy,
-                                                                                        )
-                                                                                    }
-                                                                                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-gray-700 hover:bg-gray-50"
-                                                                                >
-                                                                                    <Play className="h-3.5 w-3.5" />
-                                                                                    Reopen vacancy
-                                                                                </button>
-                                                                            ) : null}
-
-                                                                            {canUpdate &&
-                                                                            canCloseVacancy(
-                                                                                vacancy,
-                                                                            ) ? (
-                                                                                <button
-                                                                                    type="button"
-                                                                                    onClick={() =>
-                                                                                        openAction(
-                                                                                            "close",
-                                                                                            vacancy,
-                                                                                        )
-                                                                                    }
-                                                                                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-gray-700 hover:bg-gray-50"
-                                                                                >
-                                                                                    <Archive className="h-3.5 w-3.5" />
-                                                                                    Close vacancy
-                                                                                </button>
-                                                                            ) : null}
-
-                                                                            {canUpdate &&
-                                                                            canCancelVacancy(
-                                                                                vacancy,
-                                                                            ) ? (
-                                                                                <button
-                                                                                    type="button"
-                                                                                    onClick={() =>
-                                                                                        openAction(
-                                                                                            "cancel",
-                                                                                            vacancy,
-                                                                                        )
-                                                                                    }
-                                                                                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-red-600 hover:bg-red-50"
-                                                                                >
-                                                                                    <XCircle className="h-3.5 w-3.5" />
-                                                                                    Cancel vacancy
-                                                                                </button>
-                                                                            ) : null}
-
-                                                                            {canDelete &&
-                                                                            canDeleteVacancy(
-                                                                                vacancy,
-                                                                            ) ? (
-                                                                                <button
-                                                                                    type="button"
-                                                                                    onClick={() =>
-                                                                                        openAction(
-                                                                                            "delete",
-                                                                                            vacancy,
-                                                                                        )
-                                                                                    }
-                                                                                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-red-600 hover:bg-red-50"
-                                                                                >
-                                                                                    <Trash2 className="h-3.5 w-3.5" />
-                                                                                    Delete vacancy
-                                                                                </button>
-                                                                            ) : null}
-                                                                        </div>
-                                                                    ) : null}
-                                                                </div>
-
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() =>
-                                                                        setExpandedId(
-                                                                            (
-                                                                                current,
-                                                                            ) =>
-                                                                                current ===
-                                                                                vacancy.id
-                                                                                    ? null
-                                                                                    : vacancy.id,
-                                                                        )
-                                                                    }
-                                                                    className={cn(
-                                                                        "flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-gray-800",
-                                                                        isExpanded &&
-                                                                            "bg-gray-100 text-gray-800",
-                                                                    )}
-                                                                    aria-label="Toggle vacancy details"
-                                                                >
-                                                                    <ChevronDown
-                                                                        className={cn(
-                                                                            "h-4 w-4 transition",
-                                                                            isExpanded &&
-                                                                                "rotate-180",
-                                                                        )}
-                                                                    />
-                                                                </button>
-                                                            </div>
-
-                                                            {isExpanded ? (
-                                                                <div className="mt-3 max-w-sm rounded-xl border border-gray-100 bg-gray-50 p-3 text-left">
-                                                                    <div className="grid grid-cols-2 gap-3 text-[11px]">
-                                                                        <div>
-                                                                            <p className="text-gray-400">
-                                                                                Created
-                                                                            </p>
-                                                                            <p className="mt-1 font-medium text-gray-700">
-                                                                                {formatDate(
-                                                                                    vacancy.createdAt,
-                                                                                )}
-                                                                            </p>
-                                                                        </div>
-
-                                                                        <div>
-                                                                            <p className="text-gray-400">
-                                                                                Updated
-                                                                            </p>
-                                                                            <p className="mt-1 font-medium text-gray-700">
-                                                                                {formatDate(
-                                                                                    vacancy.updatedAt,
-                                                                                )}
-                                                                            </p>
-                                                                        </div>
-
-                                                                        <div>
-                                                                            <p className="text-gray-400">
-                                                                                Salary
-                                                                            </p>
-                                                                            <p className="mt-1 font-medium text-gray-700">
-                                                                                {vacancy.salaryType ===
-                                                                                "RANGE"
-                                                                                    ? `${vacancy.salaryCurrency ?? "BDT"} ${vacancy.salaryMin?.toLocaleString() ?? "—"} – ${vacancy.salaryMax?.toLocaleString() ?? "—"}`
-                                                                                    : formatEnum(
-                                                                                          vacancy.salaryType,
-                                                                                      )}
-                                                                            </p>
-                                                                        </div>
-
-                                                                        <div>
-                                                                            <p className="text-gray-400">
-                                                                                Slug
-                                                                            </p>
-                                                                            <p className="mt-1 truncate font-medium text-gray-700">
-                                                                                {
-                                                                                    vacancy.slug
-                                                                                }
-                                                                            </p>
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                            ) : null}
-                                                        </td>
-                                                    </tr>
-                                                );
-                                            },
-                                        )}
-                                    </tbody>
-                                </table>
+              <DataTable
+                data={visibleVacancies}
+                getRowKey={(vacancy, index) =>
+                  String(
+                    ("_id" in vacancy ? vacancy._id : undefined) ??
+                      ("id" in vacancy ? vacancy.id : undefined) ??
+                      index,
+                  )
+                }
+                columns={[
+                  {
+                    key: "position",
+                    header: "Position",
+                    cell: (vacancy) => (
+                      <div className="min-w-[220px]">
+                        <Link
+                          href={`/admin/job-vacancies/${vacancy.id}`}
+                          className="line-clamp-2 text-sm font-semibold text-gray-900 hover:text-slate-600"
+                        >
+                          {vacancy.title}
+                        </Link>
+                        <div className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] text-gray-400">
+                          <span>{vacancy.jobTitle}</span>
+                          <span>•</span>
+                          <span>
+                            {vacancy.isRemote
+                              ? "Remote"
+                              : vacancy.location || "Location not specified"}
+                          </span>
+                        </div>
+                      </div>
+                    ),
+                  },
+                  {
+                    key: "department",
+                    header: "Department",
+                    cell: (vacancy) => (
+                      <span className="text-xs font-medium text-gray-700">
+                        {vacancy.department}
+                      </span>
+                    ),
+                  },
+                  {
+                    key: "employment",
+                    header: "Employment",
+                    cell: (vacancy) => (
+                      <span className="text-xs text-gray-600">
+                        {formatEnum(vacancy.employmentType)}
+                      </span>
+                    ),
+                  },
+                  {
+                    key: "openings",
+                    header: "Openings",
+                    cell: (vacancy) => (
+                      <span className="text-xs font-semibold text-gray-700">
+                        {vacancy.openings}
+                      </span>
+                    ),
+                  },
+                  {
+                    key: "status",
+                    header: "Status",
+                    cell: (vacancy) => <StatusBadge status={vacancy.status} />,
+                  },
+                  {
+                    key: "deadline",
+                    header: "Deadline",
+                    cell: (vacancy) =>
+                      vacancy.applicationDeadline ? (
+                        <div>
+                          <p className="text-xs font-medium text-gray-700">
+                            {formatDate(vacancy.applicationDeadline)}
+                          </p>
+                          <p
+                            className={cn(
+                              "mt-1 text-[10px] font-medium",
+                              formatRelativeDeadline(
+                                vacancy.applicationDeadline,
+                              ) === "Expired"
+                                ? "text-red-500"
+                                : "text-gray-400",
+                            )}
+                          >
+                            {formatRelativeDeadline(
+                              vacancy.applicationDeadline,
+                            )}
+                          </p>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-gray-400">
+                          No deadline
+                        </span>
+                      ),
+                  },
+                  {
+                    key: "share",
+                    header: "Share",
+                    cell: (vacancy) =>
+                      vacancy.status === JOB_VACANCY_STATUSES.OPEN ? (
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => void copyShareLink(vacancy)}
+                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-gray-200 px-2.5 text-[11px] font-semibold text-gray-600 hover:bg-gray-50"
+                          >
+                            {copiedId === vacancy.id ? (
+                              <>
+                                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+                                Copied
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3.5 w-3.5" />
+                                Copy
+                              </>
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openPublicVacancy(vacancy)}
+                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50"
+                            aria-label="Open public vacancy"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-gray-300">—</span>
+                      ),
+                  },
+                  {
+                    key: "actions",
+                    header: "Actions",
+                    headerClassName: "text-right",
+                    cell: (vacancy) => (
+                      <div className="flex min-w-[190px] flex-col items-end gap-2">
+                        <div className="flex items-center justify-end gap-1">
+                          <Link
+                            href={`/admin/job-vacancies/${vacancy.id}`}
+                            className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-800"
+                            aria-label="View vacancy"
+                          >
+                            <ArrowUpRight className="h-4 w-4" />
+                          </Link>
+                          {(canUpdate || isOwner) && canEditVacancy(vacancy) ? (
+                            <Link
+                              href={`/admin/job-vacancies/${vacancy.id}/edit`}
+                              className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-800"
+                              aria-label="Edit vacancy"
+                            >
+                              <Edit3 className="h-4 w-4" />
+                            </Link>
+                          ) : null}
+                          <div className="relative">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setOpenMenuId((current) =>
+                                  current === vacancy.id ? null : vacancy.id,
+                                )
+                              }
+                              className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-800"
+                              aria-label="More actions"
+                            >
+                              <MoreHorizontal className="h-4 w-4" />
+                            </button>
+                            {openMenuId === vacancy.id ? (
+                              <div className="absolute right-0 top-9 z-30 w-52 overflow-hidden rounded-xl border border-gray-200 bg-white p-1.5 shadow-xl">
+                                {canUpdate && canPauseVacancy(vacancy) ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => openAction("pause", vacancy)}
+                                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-gray-700 hover:bg-gray-50"
+                                  >
+                                    <Pause className="h-3.5 w-3.5" />
+                                    Pause vacancy
+                                  </button>
+                                ) : null}
+                                {canUpdate && canReopenVacancy(vacancy) ? (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      openAction("publish", vacancy)
+                                    }
+                                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-gray-700 hover:bg-gray-50"
+                                  >
+                                    <Play className="h-3.5 w-3.5" />
+                                    Reopen vacancy
+                                  </button>
+                                ) : null}
+                                {canUpdate && canCloseVacancy(vacancy) ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => openAction("close", vacancy)}
+                                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-gray-700 hover:bg-gray-50"
+                                  >
+                                    <Archive className="h-3.5 w-3.5" />
+                                    Close vacancy
+                                  </button>
+                                ) : null}
+                                {canUpdate && canCancelVacancy(vacancy) ? (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      openAction("cancel", vacancy)
+                                    }
+                                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-red-600 hover:bg-red-50"
+                                  >
+                                    <XCircle className="h-3.5 w-3.5" />
+                                    Cancel vacancy
+                                  </button>
+                                ) : null}
+                                {canDelete && canDeleteVacancy(vacancy) ? (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      openAction("delete", vacancy)
+                                    }
+                                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-red-600 hover:bg-red-50"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                    Delete vacancy
+                                  </button>
+                                ) : null}
+                              </div>
+                            ) : null}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedId((current) =>
+                                current === vacancy.id ? null : vacancy.id,
+                              )
+                            }
+                            className={cn(
+                              "flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-800",
+                              expandedId === vacancy.id &&
+                                "bg-gray-100 text-gray-800",
+                            )}
+                            aria-label="Toggle vacancy details"
+                          >
+                            <ChevronDown
+                              className={cn(
+                                "h-4 w-4 transition",
+                                expandedId === vacancy.id && "rotate-180",
+                              )}
+                            />
+                          </button>
+                        </div>
+                        {expandedId === vacancy.id ? (
+                          <div className="mt-1 grid grid-cols-2 gap-3 rounded-xl border border-gray-100 bg-gray-50 p-3 text-left text-[11px]">
+                            <div>
+                              <p className="text-gray-400">Created</p>
+                              <p className="mt-1 font-medium text-gray-700">
+                                {formatDate(vacancy.createdAt)}
+                              </p>
                             </div>
+                            <div>
+                              <p className="text-gray-400">Updated</p>
+                              <p className="mt-1 font-medium text-gray-700">
+                                {formatDate(vacancy.updatedAt)}
+                              </p>
+                            </div>
+                            <div>
+                              <p className="text-gray-400">Salary</p>
+                              <p className="mt-1 font-medium text-gray-700">
+                                {vacancy.salaryType === "RANGE"
+                                  ? `${vacancy.salaryCurrency ?? "BDT"} ${vacancy.salaryMin?.toLocaleString() ?? "—"} – ${vacancy.salaryMax?.toLocaleString() ?? "—"}`
+                                  : formatEnum(vacancy.salaryType)}
+                              </p>
+                            </div>
+                            <div>
+                              <p className="text-gray-400">Slug</p>
+                              <p className="mt-1 truncate font-medium text-gray-700">
+                                {vacancy.slug}
+                              </p>
+                            </div>
+                          </div>
+                        ) : null}
+                      </div>
+                    ),
+                  },
+                ]}
+                className="hidden xl:block"
+              />
 
                             {/* Mobile / tablet */}
                             <div className="divide-y divide-gray-100 xl:hidden">

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import apiClient from "@/services/api/client";
+import { DataTable } from "@/components/tables";
 
 type Status = "DRAFT" | "ACTIVE" | "INACTIVE";
 
@@ -71,9 +72,11 @@ const statusOptions: Status[] = ["DRAFT", "ACTIVE", "INACTIVE"];
 
 function getError(error: unknown): string {
   if (typeof error === "object" && error !== null && "response" in error) {
-    const response = (error as {
-      response?: { data?: { message?: string } };
-    }).response;
+    const response = (
+      error as {
+        response?: { data?: { message?: string } };
+      }
+    ).response;
 
     return response?.data?.message || "Request failed.";
   }
@@ -86,9 +89,7 @@ function toDateInput(value: string): string {
 
   if (Number.isNaN(date.getTime())) return "";
 
-  const local = new Date(
-    date.getTime() - date.getTimezoneOffset() * 60000,
-  );
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
 
   return local.toISOString().slice(0, 16);
 }
@@ -124,13 +125,7 @@ function Field({
   );
 }
 
-function StatCard({
-  title,
-  value,
-}: {
-  title: string;
-  value: number;
-}) {
+function StatCard({ title, value }: { title: string; value: number }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
       <p className="text-sm text-slate-500">{title}</p>
@@ -186,21 +181,14 @@ export default function FlashSalesPage() {
     void loadSales();
   }, [loadSales]);
 
-  function updateField<K extends keyof FormState>(
-    key: K,
-    value: FormState[K],
-  ) {
+  function updateField<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((current) => ({
       ...current,
       [key]: value,
     }));
   }
 
-  function updateProduct(
-    index: number,
-    key: keyof SaleProduct,
-    value: string,
-  ) {
+  function updateProduct(index: number, key: keyof SaleProduct, value: string) {
     setForm((current) => ({
       ...current,
       products: current.products.map((product, i) =>
@@ -248,9 +236,7 @@ export default function FlashSalesPage() {
         productId: String(product.productId),
         salePrice: String(product.salePrice),
         quantityLimit:
-          product.quantityLimit != null
-            ? String(product.quantityLimit)
-            : "",
+          product.quantityLimit != null ? String(product.quantityLimit) : "",
       })),
     });
 
@@ -326,9 +312,7 @@ export default function FlashSalesPage() {
   }
 
   async function deleteSale(sale: FlashSale) {
-    const confirmed = window.confirm(
-      `Delete flash sale "${sale.name}"?`,
-    );
+    const confirmed = window.confirm(`Delete flash sale "${sale.name}"?`);
 
     if (!confirmed) return;
 
@@ -345,13 +329,9 @@ export default function FlashSalesPage() {
     }
   }
 
-  const activeCount = sales.filter(
-    (sale) => sale.status === "ACTIVE",
-  ).length;
+  const activeCount = sales.filter((sale) => sale.status === "ACTIVE").length;
 
-  const draftCount = sales.filter(
-    (sale) => sale.status === "DRAFT",
-  ).length;
+  const draftCount = sales.filter((sale) => sale.status === "DRAFT").length;
 
   const inactiveCount = sales.filter(
     (sale) => sale.status === "INACTIVE",
@@ -435,9 +415,7 @@ export default function FlashSalesPage() {
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="flex items-center justify-between border-b border-slate-200 px-4 py-4">
           <h2 className="font-semibold text-slate-900">Flash Sales</h2>
-          <span className="text-sm text-slate-500">
-            {total} total records
-          </span>
+          <span className="text-sm text-slate-500">{total} total records</span>
         </div>
 
         {loading ? (
@@ -449,128 +427,128 @@ export default function FlashSalesPage() {
             No flash sales found.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[1100px] text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-                <tr>
-                  <th className="px-4 py-3">Flash Sale</th>
-                  <th className="px-4 py-3">Duration</th>
-                  <th className="px-4 py-3">Products</th>
-                  <th className="px-4 py-3">Units Sold</th>
-                  <th className="px-4 py-3">Priority</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Actions</th>
-                </tr>
-              </thead>
-
-              <tbody className="divide-y divide-slate-100">
-                {sales.map((sale) => {
-                  const sold = sale.products.reduce(
-                    (sum, product) => sum + (product.soldQuantity || 0),
-                    0,
-                  );
-
+          <DataTable
+            data={sales}
+            getRowKey={(sale, index) =>
+              String(
+                ("_id" in sale ? sale._id : undefined) ??
+                  ("id" in sale ? sale.id : undefined) ??
+                  index,
+              )
+            }
+            columns={[
+              {
+                key: "sale",
+                header: "Flash Sale",
+                cell: (sale) => (
+                  <div>
+                    <p className="font-semibold text-slate-900">{sale.name}</p>
+                    <p className="mt-1 max-w-xs truncate text-xs text-slate-500">
+                      {sale.description || "No description"}
+                    </p>
+                  </div>
+                ),
+              },
+              {
+                key: "duration",
+                header: "Duration",
+                cell: (sale) => {
                   const now = Date.now();
                   const started = new Date(sale.startsAt).getTime() <= now;
                   const ended = new Date(sale.endsAt).getTime() <= now;
-
-                  let durationLabel = "Scheduled";
-
-                  if (ended) durationLabel = "Ended";
-                  else if (started) durationLabel = "Running";
-
+                  const durationLabel = ended
+                    ? "Ended"
+                    : started
+                      ? "Running"
+                      : "Scheduled";
                   return (
-                    <tr key={sale._id} className="hover:bg-slate-50">
-                      <td className="px-4 py-4">
-                        <p className="font-semibold text-slate-900">
-                          {sale.name}
-                        </p>
-                        <p className="mt-1 max-w-xs truncate text-xs text-slate-500">
-                          {sale.description || "No description"}
-                        </p>
-                      </td>
-
-                      <td className="px-4 py-4 text-xs text-slate-600">
-                        <p>
-                          {new Date(sale.startsAt).toLocaleString()}
-                        </p>
-                        <p className="mt-1">
-                          {new Date(sale.endsAt).toLocaleString()}
-                        </p>
-                        <p className="mt-1 font-semibold">
-                          {durationLabel}
-                        </p>
-                      </td>
-
-                      <td className="px-4 py-4 text-slate-700">
-                        {sale.products.length}
-                      </td>
-
-                      <td className="px-4 py-4 text-slate-700">
-                        {sold}
-                      </td>
-
-                      <td className="px-4 py-4 text-slate-700">
-                        {sale.priority}
-                      </td>
-
-                      <td className="px-4 py-4">
-                        <span
-                          className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass(
-                            sale.status,
-                          )}`}
-                        >
-                          {sale.status}
-                        </span>
-                      </td>
-
-                      <td className="px-4 py-4">
-                        <div className="flex flex-wrap gap-2">
-                          <button
-                            type="button"
-                            onClick={() => openEdit(sale)}
-                            className="rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium hover:bg-slate-100"
-                          >
-                            Edit
-                          </button>
-
-                          {sale.status === "ACTIVE" ? (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                void changeStatus(sale, "INACTIVE")
-                              }
-                              className="rounded-md bg-amber-100 px-2.5 py-1.5 text-xs font-medium text-amber-800"
-                            >
-                              Deactivate
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                void changeStatus(sale, "ACTIVE")
-                              }
-                              className="rounded-md bg-green-100 px-2.5 py-1.5 text-xs font-medium text-green-800"
-                            >
-                              Activate
-                            </button>
-                          )}
-
-                          <button
-                            type="button"
-                            onClick={() => void deleteSale(sale)}
-                            className="rounded-md bg-red-100 px-2.5 py-1.5 text-xs font-medium text-red-700"
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
+                    <div className="text-xs text-slate-600">
+                      <p>{new Date(sale.startsAt).toLocaleString()}</p>
+                      <p className="mt-1">
+                        {new Date(sale.endsAt).toLocaleString()}
+                      </p>
+                      <p className="mt-1 font-semibold">{durationLabel}</p>
+                    </div>
                   );
-                })}
-              </tbody>
-            </table>
-          </div>
+                },
+              },
+              {
+                key: "products",
+                header: "Products",
+                cell: (sale) => sale.products.length,
+              },
+              {
+                key: "sold",
+                header: "Units Sold",
+                cell: (sale) =>
+                  sale.products.reduce(
+                    (sum, product) => sum + (product.soldQuantity || 0),
+                    0,
+                  ),
+              },
+              {
+                key: "priority",
+                header: "Priority",
+                cell: (sale) => sale.priority,
+              },
+              {
+                key: "status",
+                header: "Status",
+                cell: (sale) => (
+                  <span>
+                    <span
+                      className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass(
+                        sale.status,
+                      )}`}
+                    >
+                      {sale.status}
+                    </span>
+                  </span>
+                ),
+              },
+              {
+                key: "actions",
+                header: "Actions",
+                cell: (sale) => (
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openEdit(sale)}
+                      className="rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium hover:bg-slate-100"
+                    >
+                      Edit
+                    </button>
+
+                    {sale.status === "ACTIVE" ? (
+                      <button
+                        type="button"
+                        onClick={() => void changeStatus(sale, "INACTIVE")}
+                        className="rounded-md bg-amber-100 px-2.5 py-1.5 text-xs font-medium text-amber-800"
+                      >
+                        Deactivate
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => void changeStatus(sale, "ACTIVE")}
+                        className="rounded-md bg-green-100 px-2.5 py-1.5 text-xs font-medium text-green-800"
+                      >
+                        Activate
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => void deleteSale(sale)}
+                      className="rounded-md bg-red-100 px-2.5 py-1.5 text-xs font-medium text-red-700"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                ),
+              },
+            ]}
+          />
         )}
 
         <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-200 px-4 py-4 sm:flex-row">

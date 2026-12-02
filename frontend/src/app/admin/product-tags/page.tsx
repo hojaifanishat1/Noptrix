@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import { DataTable } from "@/components/tables";
 import {
   AlertCircle,
   Check,
@@ -57,9 +58,7 @@ function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "Something went wrong.";
 }
 
-function getAssignedTag(
-  assignment: ProductTagAssignment,
-): ProductTag | null {
+function getAssignedTag(assignment: ProductTagAssignment): ProductTag | null {
   return typeof assignment.tagId === "object" ? assignment.tagId : null;
 }
 
@@ -152,7 +151,10 @@ export default function AdminProductTagsPage() {
       setProducts(products);
 
       setSelectedProductId((current) => {
-        if (requestedProductId && products.some((item) => item._id === requestedProductId)) {
+        if (
+          requestedProductId &&
+          products.some((item) => item._id === requestedProductId)
+        ) {
           return requestedProductId;
         }
         if (current && products.some((item) => item._id === current)) {
@@ -247,9 +249,7 @@ export default function AdminProductTagsPage() {
       trimmedSlug.length > 120 ||
       !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(trimmedSlug)
     ) {
-      window.alert(
-        "Slug must contain lowercase letters, numbers and hyphens.",
-      );
+      window.alert("Slug must contain lowercase letters, numbers and hyphens.");
       return;
     }
 
@@ -261,9 +261,7 @@ export default function AdminProductTagsPage() {
     const input: ProductTagInput = {
       name: trimmedName,
       slug: trimmedSlug,
-      ...(description.trim()
-        ? { description: description.trim() }
-        : {}),
+      ...(description.trim() ? { description: description.trim() } : {}),
     };
 
     setSaving(true);
@@ -352,11 +350,7 @@ export default function AdminProductTagsPage() {
       return;
     }
 
-    if (
-      !window.confirm(
-        `Remove "${tag.name}" from the selected product?`,
-      )
-    ) {
+    if (!window.confirm(`Remove "${tag.name}" from the selected product?`)) {
       return;
     }
 
@@ -382,9 +376,7 @@ export default function AdminProductTagsPage() {
       .map((tag) => tag._id),
   );
 
-  const availableTags = tags.filter(
-    (tag) => !assignedTagIds.has(tag._id),
-  );
+  const availableTags = tags.filter((tag) => !assignedTagIds.has(tag._id));
 
   const totalPages = Math.max(1, pagination.totalPages);
 
@@ -481,9 +473,7 @@ export default function AdminProductTagsPage() {
               <select
                 value={selectedProductId}
                 disabled={loadingProducts}
-                onChange={(event) =>
-                  setSelectedProductId(event.target.value)
-                }
+                onChange={(event) => setSelectedProductId(event.target.value)}
                 className={inputClass}
               >
                 <option value="">
@@ -537,9 +527,7 @@ export default function AdminProductTagsPage() {
 
           <div className="mt-5 border-t border-slate-100 pt-4">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-sm font-semibold">
-                Assigned tags
-              </h3>
+              <h3 className="text-sm font-semibold">Assigned tags</h3>
               <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
                 {assignments.length}
               </span>
@@ -550,9 +538,7 @@ export default function AdminProductTagsPage() {
                 Select a product to view its assigned tags.
               </p>
             ) : loadingAssignments ? (
-              <p className="text-sm text-slate-500">
-                Loading assigned tags...
-              </p>
+              <p className="text-sm text-slate-500">Loading assigned tags...</p>
             ) : assignments.length === 0 ? (
               <p className="rounded-lg bg-slate-50 p-4 text-sm text-slate-500">
                 No tags assigned to this product yet.
@@ -639,65 +625,66 @@ export default function AdminProductTagsPage() {
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[700px] text-left text-sm">
-                <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-                  <tr>
-                    <th className="px-5 py-3 font-semibold">Name</th>
-                    <th className="px-5 py-3 font-semibold">Slug</th>
-                    <th className="px-5 py-3 font-semibold">Description</th>
-                    <th className="px-5 py-3 text-right font-semibold">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-
-                <tbody className="divide-y divide-slate-100">
-                  {tags.map((tag) => (
-                    <tr key={tag._id} className="hover:bg-slate-50/70">
-                      <td className="px-5 py-4">
-                        <div className="flex items-center gap-2 font-semibold text-slate-800">
-                          <Tag className="h-4 w-4 text-slate-400" />
-                          {tag.name}
-                        </div>
-                      </td>
-
-                      <td className="px-5 py-4">
-                        <code className="rounded bg-slate-100 px-2 py-1 text-xs text-slate-600">
-                          {tag.slug}
-                        </code>
-                      </td>
-
-                      <td className="max-w-xs truncate px-5 py-4 text-slate-500">
-                        {tag.description || "—"}
-                      </td>
-
-                      <td className="px-5 py-4">
-                        <div className="flex justify-end gap-2">
-                          <button
-                            type="button"
-                            onClick={() => openEdit(tag)}
-                            className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-                          >
-                            Edit
-                          </button>
-
-                          <button
-                            type="button"
-                            disabled={actionId === tag._id}
-                            onClick={() => void deleteTag(tag)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-red-100 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                            Delete
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <DataTable
+              className="min-w-[700px]"
+              data={tags}
+              getRowKey={(tag, index) => String(tag._id ?? index)}
+              columns={[
+                {
+                  key: "name",
+                  header: "Name",
+                  className: "px-5 py-4",
+                  cell: (tag) => (
+                    <div className="flex items-center gap-2 font-semibold text-slate-800">
+                      <Tag className="h-4 w-4 text-slate-400" />
+                      {tag.name}
+                    </div>
+                  ),
+                },
+                {
+                  key: "slug",
+                  header: "Slug",
+                  className: "px-5 py-4",
+                  cell: (tag) => (
+                    <code className="rounded bg-slate-100 px-2 py-1 text-xs text-slate-600">
+                      {tag.slug}
+                    </code>
+                  ),
+                },
+                {
+                  key: "description",
+                  header: "Description",
+                  className: "max-w-xs truncate px-5 py-4 text-slate-500",
+                  cell: (tag) => tag.description || "—",
+                },
+                {
+                  key: "actions",
+                  header: "Actions",
+                  headerClassName: "text-right",
+                  className: "px-5 py-4",
+                  cell: (tag) => (
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openEdit(tag)}
+                        className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        disabled={actionId === tag._id}
+                        onClick={() => void deleteTag(tag)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-red-100 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Delete
+                      </button>
+                    </div>
+                  ),
+                },
+              ]}
+            />
           )}
 
           <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-4 py-3 sm:px-5">

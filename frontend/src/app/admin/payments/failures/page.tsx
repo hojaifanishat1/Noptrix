@@ -4,15 +4,14 @@ import { useCallback, useEffect, useState } from "react";
 
 import { paymentsAdminApi } from "@/services/api/payments-admin.api";
 import type { AdminPayment } from "@/features/payments/payment.types";
+import { DataTable } from "@/components/tables";
 
 const PAGE_SIZE = 20;
 
 function toIsoDate(value: string, endOfDay = false) {
   if (!value) return undefined;
 
-  const date = new Date(
-    `${value}T${endOfDay ? "23:59:59.999" : "00:00:00"}`,
-  );
+  const date = new Date(`${value}T${endOfDay ? "23:59:59.999" : "00:00:00"}`);
 
   return date.toISOString();
 }
@@ -229,91 +228,120 @@ export default function PaymentFailuresPage() {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[1050px] text-left text-sm">
-              <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-950 dark:text-gray-400">
-                <tr>
-                  <th className="px-4 py-3">Transaction</th>
-                  <th className="px-4 py-3">Order ID</th>
-                  <th className="px-4 py-3">Method / Provider</th>
-                  <th className="px-4 py-3">Amount</th>
-                  <th className="px-4 py-3">Failure reason</th>
-                  <th className="px-4 py-3">Date</th>
-                  <th className="px-4 py-3">Details</th>
-                </tr>
-              </thead>
-
-              <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
-                {payments.map((payment) => (
-                  <tr key={payment._id}>
-                    <td className="px-4 py-4">
-                      <p className="font-medium text-gray-900 dark:text-white">
-                        {payment.transactionId}
+          <DataTable
+            data={payments}
+            getRowKey={(payment, index) =>
+              String(
+                ("_id" in payment ? payment._id : undefined) ??
+                  ("id" in payment ? payment.id : undefined) ??
+                  index,
+              )
+            }
+            columns={[
+              {
+                key: "transaction",
+                header: "Transaction",
+                cell: (payment: AdminPayment) => (
+                  <div>
+                    <p className="font-medium text-gray-900 dark:text-white">
+                      {payment.transactionId}
+                    </p>
+                    <p className="mt-1 text-xs text-gray-500">
+                      {payment.providerTransactionId ||
+                        payment.referenceId ||
+                        "—"}
+                    </p>
+                  </div>
+                ),
+              },
+              {
+                key: "order",
+                header: "Order ID",
+                cell: (payment: AdminPayment) => (
+                  <span className="font-mono text-xs text-gray-600 dark:text-gray-300">
+                    {payment.orderId || "—"}
+                  </span>
+                ),
+              },
+              {
+                key: "method",
+                header: "Method / Provider",
+                cell: (payment: AdminPayment) => (
+                  <div>
+                    <p className="capitalize text-gray-900 dark:text-white">
+                      {payment.method}
+                    </p>
+                    <p className="mt-1 text-xs text-gray-500">
+                      {payment.provider || "—"}
+                    </p>
+                  </div>
+                ),
+              },
+              {
+                key: "amount",
+                header: "Amount",
+                cell: (payment: AdminPayment) => (
+                  <span className="font-medium text-gray-900 dark:text-white">
+                    {formatAmount(payment.amount, payment.currency)}
+                  </span>
+                ),
+              },
+              {
+                key: "reason",
+                header: "Failure reason",
+                cell: (payment: AdminPayment) => (
+                  <div className="max-w-xs">
+                    <span className="inline-flex rounded-full bg-red-100 px-2.5 py-1 text-xs font-semibold text-red-700 dark:bg-red-950 dark:text-red-300">
+                      Failed
+                    </span>
+                    <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">
+                      {payment.failureCode ||
+                        payment.failureMessage ||
+                        "No failure reason provided"}
+                    </p>
+                  </div>
+                ),
+              },
+              {
+                key: "date",
+                header: "Date",
+                cell: (payment: AdminPayment) => (
+                  <span className="whitespace-nowrap text-gray-600 dark:text-gray-300">
+                    {formatDate(payment.createdAt)}
+                  </span>
+                ),
+              },
+              {
+                key: "details",
+                header: "Details",
+                cell: (payment: AdminPayment) => (
+                  <details className="relative">
+                    <summary className="cursor-pointer font-medium text-blue-600 hover:text-blue-700">
+                      View
+                    </summary>
+                    <div className="absolute right-0 z-10 mt-2 w-80 rounded-lg border border-gray-200 bg-white p-4 shadow-xl dark:border-gray-700 dark:bg-gray-900">
+                      <p className="mb-2 font-semibold text-gray-900 dark:text-white">
+                        Failure details
                       </p>
-                      <p className="mt-1 text-xs text-gray-500">
-                        {payment.providerTransactionId || payment.referenceId || "—"}
+                      <p className="text-xs text-gray-500">Failure code</p>
+                      <p className="mb-3 break-words text-sm text-gray-900 dark:text-white">
+                        {payment.failureCode || "Not provided"}
                       </p>
-                    </td>
-
-                    <td className="px-4 py-4 font-mono text-xs text-gray-600 dark:text-gray-300">
-                      {payment.orderId || "—"}
-                    </td>
-
-                    <td className="px-4 py-4">
-                      <p className="capitalize text-gray-900 dark:text-white">
-                        {payment.method}
+                      <p className="text-xs text-gray-500">Failure message</p>
+                      <p className="mb-3 break-words text-sm text-gray-900 dark:text-white">
+                        {payment.failureMessage ||
+                          "No failure message provided"}
                       </p>
-                      <p className="mt-1 text-xs text-gray-500">
-                        {payment.provider || "—"}
+                      <p className="text-xs text-gray-500">Payment ID</p>
+                      <p className="break-all text-xs text-gray-900 dark:text-white">
+                        {payment._id}
                       </p>
-                    </td>
-
-                    <td className="px-4 py-4 font-medium text-gray-900 dark:text-white">
-                      {formatAmount(payment.amount, payment.currency)}
-                    </td>
-
-                    <td className="max-w-xs px-4 py-4">
-                      <span className="inline-flex rounded-full bg-red-100 px-2.5 py-1 text-xs font-semibold text-red-700 dark:bg-red-950 dark:text-red-300">
-                        Failed
-                      </span>
-                      <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">
-                        {payment.failureCode || payment.failureMessage || "No failure reason provided"}
-                      </p>
-                    </td>
-
-                    <td className="whitespace-nowrap px-4 py-4 text-gray-600 dark:text-gray-300">
-                      {formatDate(payment.createdAt)}
-                    </td>
-
-                    <td className="px-4 py-4">
-                      <details className="relative">
-                        <summary className="cursor-pointer font-medium text-blue-600 hover:text-blue-700">
-                          View
-                        </summary>
-                        <div className="absolute right-0 z-10 mt-2 w-80 rounded-lg border border-gray-200 bg-white p-4 shadow-xl dark:border-gray-700 dark:bg-gray-900">
-                          <p className="mb-2 font-semibold text-gray-900 dark:text-white">
-                            Failure details
-                          </p>
-                          <p className="text-xs text-gray-500">Failure code</p>
-                          <p className="mb-3 break-words text-sm text-gray-900 dark:text-white">
-                            {payment.failureCode || "Not provided"}
-                          </p>
-                          <p className="text-xs text-gray-500">Failure message</p>
-                          <p className="mb-3 break-words text-sm text-gray-900 dark:text-white">
-                            {payment.failureMessage || "No failure message provided"}
-                          </p>
-                          <p className="text-xs text-gray-500">Payment ID</p>
-                          <p className="break-all text-xs text-gray-900 dark:text-white">
-                            {payment._id}
-                          </p>
-                        </div>
-                      </details>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    </div>
+                  </details>
+                ),
+              },
+            ]}
+          />
         )}
 
         <div className="flex items-center justify-between border-t border-gray-200 p-4 dark:border-gray-800">

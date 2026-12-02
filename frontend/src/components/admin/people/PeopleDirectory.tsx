@@ -6,12 +6,12 @@ import {
   AlertCircle,
   ChevronLeft,
   ChevronRight,
-  LoaderCircle,
   RefreshCw,
   Search,
   Users,
 } from "lucide-react";
 
+import { DataTable, type DataTableColumn } from "@/components/tables";
 import { hasPermission } from "@/lib/permissions/permission";
 
 import { useAuthStore } from "@/stores/auth.store";
@@ -191,6 +191,108 @@ export default function PeopleDirectory({
 
   const rangeStart = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
   const rangeEnd = Math.min(page * PAGE_SIZE, total);
+  const columns: DataTableColumn<PeopleRecord>[] = [
+    {
+      key: "person",
+      header: "Person",
+      width: "240px",
+      cell: (person) => (
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-50 text-sm font-semibold text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
+            {person.avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={person.avatarUrl}
+                alt=""
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              getInitials(person.name)
+            )}
+          </div>
+          <div className="min-w-0">
+            <p className="truncate font-medium text-gray-900 dark:text-white">
+              {person.name}
+            </p>
+            <p className="truncate text-xs text-gray-500 dark:text-gray-400">
+              {person.id}
+            </p>
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: "contact",
+      header: "Contact",
+      width: "220px",
+      cell: (person) => (
+        <>
+          <div>{person.email || "—"}</div>
+          <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+            {person.phone || "—"}
+          </div>
+        </>
+      ),
+    },
+    {
+      key: "status",
+      header: "Status",
+      width: "220px",
+      cell: (person) => (
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${statusClass(person.status)}`}
+          >
+            {person.status}
+          </span>
+          {canUpdate && (
+            <select
+              aria-label={`Change ${person.name} status`}
+              value={person.status}
+              disabled={changingStatusId === person.id}
+              onChange={(event) =>
+                void handleStatusChange(
+                  person,
+                  event.target.value as PersonStatus,
+                )
+              }
+              className="rounded-md border border-gray-300 bg-white px-2 py-1 text-xs text-gray-700 disabled:opacity-60 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-300"
+            >
+              {STATUS_OPTIONS.filter((status) => status !== "ALL").map(
+                (status) => (
+                  <option key={status} value={status}>
+                    {status}
+                  </option>
+                ),
+              )}
+            </select>
+          )}
+        </div>
+      ),
+    },
+    ...(entityLabel === "Customers"
+      ? [
+          {
+            key: "orders",
+            header: "Orders",
+            width: "90px",
+            cell: (person: PeopleRecord) => person.totalOrders ?? 0,
+          },
+        ]
+      : []),
+    {
+      key: "last-login",
+      header: "Last login",
+      width: "140px",
+      cell: (person) => formatDate(person.lastLoginAt),
+    },
+    {
+      key: "joined",
+      header: "Joined",
+      width: "140px",
+      cell: (person) => formatDate(person.createdAt),
+    },
+  ];
 
   if (!hasPermission(user, readPermission)) {
     return (
@@ -305,124 +407,16 @@ export default function PeopleDirectory({
           </span>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-left text-sm">
-            <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500 dark:bg-gray-950/50 dark:text-gray-400">
-              <tr>
-                <th className="px-5 py-3 font-medium">Person</th>
-                <th className="px-5 py-3 font-medium">Contact</th>
-                <th className="px-5 py-3 font-medium">Status</th>
-                {entityLabel === "Customers" && (
-                  <th className="px-5 py-3 font-medium">Orders</th>
-                )}
-                <th className="px-5 py-3 font-medium">Last login</th>
-                <th className="px-5 py-3 font-medium">Joined</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-              {loading ? (
-                <tr>
-                  <td
-                    colSpan={entityLabel === "Customers" ? 6 : 5}
-                    className="px-5 py-12 text-center text-gray-500 dark:text-gray-400"
-                  >
-                    <span className="inline-flex items-center gap-2">
-                      <LoaderCircle size={16} className="animate-spin" />
-                      Loading {entityLabel.toLowerCase()}…
-                    </span>
-                  </td>
-                </tr>
-              ) : people.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={entityLabel === "Customers" ? 6 : 5}
-                    className="px-5 py-12 text-center text-gray-500 dark:text-gray-400"
-                  >
-                    No {entityLabel.toLowerCase()} found.
-                  </td>
-                </tr>
-              ) : (
-                people.map((person) => (
-                  <tr
-                    key={person.id}
-                    className="text-gray-700 dark:text-gray-300"
-                  >
-                    <td className="px-5 py-4">
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-50 text-sm font-semibold text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
-                          {person.avatarUrl ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={person.avatarUrl}
-                              alt=""
-                              className="h-full w-full object-cover"
-                            />
-                          ) : (
-                            getInitials(person.name)
-                          )}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="truncate font-medium text-gray-900 dark:text-white">
-                            {person.name}
-                          </p>
-                          <p className="truncate text-xs text-gray-500 dark:text-gray-400">
-                            {person.id}
-                          </p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-5 py-4">
-                      <div>{person.email || "—"}</div>
-                      <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                        {person.phone || "—"}
-                      </div>
-                    </td>
-                    <td className="px-5 py-4">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span
-                          className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${statusClass(person.status)}`}
-                        >
-                          {person.status}
-                        </span>
-                        {canUpdate && (
-                          <select
-                            aria-label={`Change ${person.name} status`}
-                            value={person.status}
-                            disabled={changingStatusId === person.id}
-                            onChange={(event) =>
-                              void handleStatusChange(
-                                person,
-                                event.target.value as PersonStatus,
-                              )
-                            }
-                            className="rounded-md border border-gray-300 bg-white px-2 py-1 text-xs text-gray-700 disabled:opacity-60 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-300"
-                          >
-                            {STATUS_OPTIONS.filter(
-                              (status) => status !== "ALL",
-                            ).map((status) => (
-                              <option key={status} value={status}>
-                                {status}
-                              </option>
-                            ))}
-                          </select>
-                        )}
-                      </div>
-                    </td>
-                    {entityLabel === "Customers" && (
-                      <td className="px-5 py-4">{person.totalOrders ?? 0}</td>
-                    )}
-                    <td className="px-5 py-4">
-                      {formatDate(person.lastLoginAt)}
-                    </td>
-                    <td className="px-5 py-4">
-                      {formatDate(person.createdAt)}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          className="rounded-none border-0 shadow-none"
+          columns={columns}
+          data={people}
+          getRowKey={(person) => person.id}
+          loading={loading}
+          loadingRows={PAGE_SIZE}
+          emptyMessage={`No ${entityLabel.toLowerCase()} found.`}
+          defaultDensity="comfortable"
+        />
 
         <div className="flex flex-col gap-3 border-t border-gray-200 px-5 py-3 text-sm text-gray-500 dark:border-gray-800 dark:text-gray-400 sm:flex-row sm:items-center sm:justify-between">
           <p>

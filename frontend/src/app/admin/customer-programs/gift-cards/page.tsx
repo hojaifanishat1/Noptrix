@@ -1,5 +1,6 @@
 "use client";
 
+import { DataTable } from "@/components/tables";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import apiClient from "@/services/api/client";
 import {
@@ -385,52 +386,117 @@ export default function CustomerGiftCardsPage() {
                 </div>
 
                 <div className="mt-4 overflow-x-auto rounded-xl border border-gray-100 dark:border-gray-800">
-                  <table className="w-full min-w-[700px] text-left text-sm">
-                    <thead className="bg-gray-50 text-xs text-gray-500 dark:bg-gray-800/70">
-                      <tr>
-                        <th className="px-4 py-3">Gift Card Code</th>
-                        <th className="px-4 py-3">Initial</th>
-                        <th className="px-4 py-3">Remaining</th>
-                        <th className="px-4 py-3">Expiry</th>
-                        <th className="px-4 py-3">Status</th>
-                        <th className="px-4 py-3">Details</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                      {customer.cards.map((card) => (
-                        <tr key={card._id}>
-                          <td className="px-4 py-3 font-semibold text-gray-900 dark:text-white">
-                            {card.code}
-                          </td>
-                          <td className="px-4 py-3">
-                            {money(card.initialBalance, card.currency)}
-                          </td>
-                          <td className="px-4 py-3 font-semibold text-green-700 dark:text-green-400">
-                            {money(card.balance, card.currency)}
-                          </td>
-                          <td className="px-4 py-3 text-gray-500">
-                            {date(card.expiresAt)}
-                          </td>
-                          <td className="px-4 py-3">
-                            <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusStyles[card.status]}`}>
-                              {card.status}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3">
-                            <button
-                              type="button"
-                              onClick={() => void showDetails(card)}
-                              disabled={detailsLoading}
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:hover:bg-gray-800"
-                            >
-                              <Eye size={14} />
-                              View
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                  <DataTable
+                    columns={[
+                      {
+                        key: "gift-card-code",
+                        header: "Gift Card Code",
+                        className:
+                          "px-4 py-3 font-semibold text-gray-900 dark:text-white",
+                        headerClassName: "px-4 py-3",
+                        cell: (card) => {
+                          return <>{card.code}</>;
+                        },
+                      },
+                      {
+                        key: "initial",
+                        header: "Initial",
+                        className: "px-4 py-3",
+                        headerClassName: "px-4 py-3",
+                        cell: (card) => {
+                          return (
+                            <>{money(card.initialBalance, card.currency)}</>
+                          );
+                        },
+                      },
+                      {
+                        key: "remaining",
+                        header: "Remaining",
+                        className:
+                          "px-4 py-3 font-semibold text-green-700 dark:text-green-400",
+                        headerClassName: "px-4 py-3",
+                        cell: (card) => {
+                          return <>{money(card.balance, card.currency)}</>;
+                        },
+                      },
+                      {
+                        key: "expiry",
+                        header: "Expiry",
+                        className: "px-4 py-3 text-gray-500",
+                        headerClassName: "px-4 py-3",
+                        cell: (card) => {
+                          return <>{date(card.expiresAt)}</>;
+                        },
+                      },
+                      {
+                        key: "status",
+                        header: "Status",
+                        className: "px-4 py-3",
+                        headerClassName: "px-4 py-3",
+                        cell: (card) => {
+                          return (
+                            <>
+                              <span
+                                className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusStyles[card.status]}`}
+                              >
+                                {card.status}
+                              </span>
+                            </>
+                          );
+                        },
+                      },
+                      {
+                        key: "details",
+                        header: "Details",
+                        className: "px-4 py-3",
+                        headerClassName: "px-4 py-3",
+                        cell: (card) => {
+                          return (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => void showDetails(card)}
+                                disabled={detailsLoading}
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:hover:bg-gray-800"
+                              >
+                                <Eye size={14} />
+                                View
+                              </button>
+                            </>
+                          );
+                        },
+                      },
+                    ]}
+                    data={customer.cards}
+                    getRowKey={(row, index) =>
+                      String(
+                        (
+                          row as {
+                            _id?: unknown;
+                            id?: unknown;
+                            orderItemId?: unknown;
+                          }
+                        )._id ??
+                          (
+                            row as {
+                              _id?: unknown;
+                              id?: unknown;
+                              orderItemId?: unknown;
+                            }
+                          ).id ??
+                          (
+                            row as {
+                              _id?: unknown;
+                              id?: unknown;
+                              orderItemId?: unknown;
+                            }
+                          ).orderItemId ??
+                          index,
+                      )
+                    }
+
+                    emptyMessage="No records found."
+                  />
                 </div>
               </div>
             ))}

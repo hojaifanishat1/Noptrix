@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import apiClient from "@/services/api/client";
+import { DataTable } from "@/components/tables";
 
 type GiftCardStatus = "ACTIVE" | "INACTIVE" | "DEPLETED";
 
@@ -64,17 +65,11 @@ function formatMoney(amount: number, currency: string) {
 function formatDate(value?: string | null) {
   if (!value) return "No expiry";
   const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? "—"
-    : date.toLocaleDateString();
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString();
 }
 
 function getErrorMessage(error: unknown) {
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "response" in error
-  ) {
+  if (typeof error === "object" && error !== null && "response" in error) {
     const response = error.response as {
       data?: { message?: string };
     };
@@ -111,17 +106,14 @@ export default function GiftCardsPage() {
     setError("");
 
     try {
-      const response = await apiClient.get<GiftCardResponse>(
-        "/gift-cards",
-        {
-          params: {
-            page,
-            limit: 20,
-            ...(search.trim() ? { search: search.trim() } : {}),
-            ...(statusFilter ? { status: statusFilter } : {}),
-          },
+      const response = await apiClient.get<GiftCardResponse>("/gift-cards", {
+        params: {
+          page,
+          limit: 20,
+          ...(search.trim() ? { search: search.trim() } : {}),
+          ...(statusFilter ? { status: statusFilter } : {}),
         },
-      );
+      });
 
       setCards(response.data.data || []);
       setPagination(
@@ -145,18 +137,19 @@ export default function GiftCardsPage() {
   }, [loadGiftCards]);
 
   const activeCount = cards.filter((card) => card.status === "ACTIVE").length;
-  const inactiveCount = cards.filter((card) => card.status === "INACTIVE").length;
-  const depletedCount = cards.filter((card) => card.status === "DEPLETED").length;
+  const inactiveCount = cards.filter(
+    (card) => card.status === "INACTIVE",
+  ).length;
+  const depletedCount = cards.filter(
+    (card) => card.status === "DEPLETED",
+  ).length;
 
   const totalRemaining = cards.reduce(
     (sum, card) => sum + (card.balance || 0),
     0,
   );
 
-  function updateForm(
-    field: keyof typeof emptyForm,
-    value: string,
-  ) {
+  function updateForm(field: keyof typeof emptyForm, value: string) {
     setForm((current) => ({ ...current, [field]: value }));
   }
 
@@ -227,10 +220,7 @@ export default function GiftCardsPage() {
     }
   }
 
-  async function updateStatus(
-    card: GiftCard,
-    status: "ACTIVE" | "INACTIVE",
-  ) {
+  async function updateStatus(card: GiftCard, status: "ACTIVE" | "INACTIVE") {
     const action = status === "ACTIVE" ? "activate" : "deactivate";
 
     if (!window.confirm(`Are you sure you want to ${action} this gift card?`)) {
@@ -241,10 +231,7 @@ export default function GiftCardsPage() {
     setSuccess("");
 
     try {
-      await apiClient.patch(
-        `/gift-cards/${card._id}/status`,
-        { status },
-      );
+      await apiClient.patch(`/gift-cards/${card._id}/status`, { status });
 
       setSuccess(`Gift card ${action}d successfully.`);
 
@@ -307,7 +294,9 @@ export default function GiftCardsPage() {
 
         <div className="rounded-xl border bg-white p-5">
           <p className="text-sm text-gray-500">Active on This Page</p>
-          <p className="mt-2 text-2xl font-bold text-green-600">{activeCount}</p>
+          <p className="mt-2 text-2xl font-bold text-green-600">
+            {activeCount}
+          </p>
         </div>
 
         <div className="rounded-xl border bg-white p-5">
@@ -318,7 +307,9 @@ export default function GiftCardsPage() {
         </div>
 
         <div className="rounded-xl border bg-white p-5">
-          <p className="text-sm text-gray-500">Remaining Balance on This Page</p>
+          <p className="text-sm text-gray-500">
+            Remaining Balance on This Page
+          </p>
           <p className="mt-2 text-2xl font-bold">
             {formatMoney(totalRemaining, cards[0]?.currency || "BDT")}
           </p>
@@ -361,101 +352,115 @@ export default function GiftCardsPage() {
           </button>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[950px] text-left text-sm">
-            <thead className="bg-gray-50 text-xs uppercase text-gray-500">
-              <tr>
-                <th className="px-4 py-3">Gift Card</th>
-                <th className="px-4 py-3">Recipient</th>
-                <th className="px-4 py-3">Initial Balance</th>
-                <th className="px-4 py-3">Remaining</th>
-                <th className="px-4 py-3">Expiry</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Created</th>
-                <th className="px-4 py-3">Actions</th>
-              </tr>
-            </thead>
+        <DataTable
+          data={cards}
+          loading={loading}
+          getRowKey={(card, index) =>
+            String(
+              ("_id" in card ? card._id : undefined) ??
+                ("id" in card ? card.id : undefined) ??
+                index,
+            )
+          }
+          emptyMessage="No gift cards found."
+          columns={[
+            {
+              key: "card",
+              header: "Gift Card",
+              cell: (card) => (
+                <div>
+                  <p className="font-semibold text-gray-900">{card.code}</p>
+                  <p className="mt-1 text-xs text-gray-500">
+                    ID: {card._id.slice(-8)}
+                  </p>
+                </div>
+              ),
+            },
+            {
+              key: "recipient",
+              header: "Recipient",
+              cell: (card) => (
+                <div>
+                  <p>{card.recipientName || "—"}</p>
+                  <p className="mt-1 text-xs text-gray-500">
+                    {card.recipientEmail || "No email"}
+                  </p>
+                </div>
+              ),
+            },
+            {
+              key: "initial-balance",
+              header: "Initial Balance",
+              cell: (card) => (
+                <span className="font-medium">
+                  {formatMoney(card.initialBalance, card.currency)}
+                </span>
+              ),
+            },
+            {
+              key: "remaining",
+              header: "Remaining",
+              cell: (card) => (
+                <span className="font-semibold">
+                  {formatMoney(card.balance, card.currency)}
+                </span>
+              ),
+            },
+            {
+              key: "expiry",
+              header: "Expiry",
+              cell: (card) => formatDate(card.expiresAt),
+            },
+            {
+              key: "status",
+              header: "Status",
+              cell: (card) => (
+                <span>
+                  <span
+                    className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusStyles[card.status]}`}
+                  >
+                    {card.status}
+                  </span>
+                </span>
+              ),
+            },
+            {
+              key: "created",
+              header: "Created",
+              cell: (card) => formatDate(card.createdAt),
+            },
+            {
+              key: "actions",
+              header: "Actions",
+              cell: (card) => (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void viewDetails(card._id)}
+                    className="rounded-md border px-3 py-1.5 text-xs hover:bg-gray-100"
+                  >
+                    View
+                  </button>
 
-            <tbody className="divide-y">
-              {loading ? (
-                <tr>
-                  <td colSpan={8} className="px-4 py-12 text-center text-gray-500">
-                    Loading gift cards...
-                  </td>
-                </tr>
-              ) : cards.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="px-4 py-12 text-center text-gray-500">
-                    No gift cards found.
-                  </td>
-                </tr>
-              ) : (
-                cards.map((card) => (
-                  <tr key={card._id} className="hover:bg-gray-50">
-                    <td className="px-4 py-4">
-                      <p className="font-semibold text-gray-900">{card.code}</p>
-                      <p className="mt-1 text-xs text-gray-500">
-                        ID: {card._id.slice(-8)}
-                      </p>
-                    </td>
-
-                    <td className="px-4 py-4">
-                      <p>{card.recipientName || "—"}</p>
-                      <p className="mt-1 text-xs text-gray-500">
-                        {card.recipientEmail || "No email"}
-                      </p>
-                    </td>
-
-                    <td className="px-4 py-4 font-medium">
-                      {formatMoney(card.initialBalance, card.currency)}
-                    </td>
-
-                    <td className="px-4 py-4 font-semibold">
-                      {formatMoney(card.balance, card.currency)}
-                    </td>
-
-                    <td className="px-4 py-4">{formatDate(card.expiresAt)}</td>
-
-                    <td className="px-4 py-4">
-                      <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusStyles[card.status]}`}>
-                        {card.status}
-                      </span>
-                    </td>
-
-                    <td className="px-4 py-4">{formatDate(card.createdAt)}</td>
-
-                    <td className="px-4 py-4">
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => void viewDetails(card._id)}
-                          className="rounded-md border px-3 py-1.5 text-xs hover:bg-gray-100"
-                        >
-                          View
-                        </button>
-
-                        {card.status !== "DEPLETED" && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              void updateStatus(
-                                card,
-                                card.status === "ACTIVE" ? "INACTIVE" : "ACTIVE",
-                              )
-                            }
-                            className="rounded-md border px-3 py-1.5 text-xs hover:bg-gray-100"
-                          >
-                            {card.status === "ACTIVE" ? "Deactivate" : "Activate"}
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                  {card.status !== "DEPLETED" && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void updateStatus(
+                          card,
+                          card.status === "ACTIVE" ? "INACTIVE" : "ACTIVE",
+                        )
+                      }
+                      className="rounded-md border px-3 py-1.5 text-xs hover:bg-gray-100"
+                    >
+                      {card.status === "ACTIVE" ? "Deactivate" : "Activate"}
+                    </button>
+                  )}
+                </div>
+              ),
+            },
+          ]}
+        />
 
         <div className="flex flex-col justify-between gap-3 border-t p-4 sm:flex-row sm:items-center">
           <p className="text-sm text-gray-500">
@@ -515,7 +520,9 @@ export default function GiftCardsPage() {
                     min="0.01"
                     step="0.01"
                     value={form.initialBalance}
-                    onChange={(event) => updateForm("initialBalance", event.target.value)}
+                    onChange={(event) =>
+                      updateForm("initialBalance", event.target.value)
+                    }
                     placeholder="100"
                     className="mt-1 w-full rounded-lg border px-3 py-2 font-normal"
                   />
@@ -528,7 +535,9 @@ export default function GiftCardsPage() {
                     minLength={3}
                     maxLength={3}
                     value={form.currency}
-                    onChange={(event) => updateForm("currency", event.target.value.toUpperCase())}
+                    onChange={(event) =>
+                      updateForm("currency", event.target.value.toUpperCase())
+                    }
                     placeholder="BDT"
                     className="mt-1 w-full rounded-lg border px-3 py-2 font-normal uppercase"
                   />
@@ -540,7 +549,9 @@ export default function GiftCardsPage() {
                 <input
                   type="datetime-local"
                   value={form.expiresAt}
-                  onChange={(event) => updateForm("expiresAt", event.target.value)}
+                  onChange={(event) =>
+                    updateForm("expiresAt", event.target.value)
+                  }
                   min={new Date().toISOString().slice(0, 16)}
                   className="mt-1 w-full rounded-lg border px-3 py-2 font-normal"
                 />
@@ -551,7 +562,9 @@ export default function GiftCardsPage() {
                   Recipient Name
                   <input
                     value={form.recipientName}
-                    onChange={(event) => updateForm("recipientName", event.target.value)}
+                    onChange={(event) =>
+                      updateForm("recipientName", event.target.value)
+                    }
                     maxLength={120}
                     placeholder="Customer name"
                     className="mt-1 w-full rounded-lg border px-3 py-2 font-normal"
@@ -563,7 +576,9 @@ export default function GiftCardsPage() {
                   <input
                     type="email"
                     value={form.recipientEmail}
-                    onChange={(event) => updateForm("recipientEmail", event.target.value)}
+                    onChange={(event) =>
+                      updateForm("recipientEmail", event.target.value)
+                    }
                     placeholder="customer@example.com"
                     className="mt-1 w-full rounded-lg border px-3 py-2 font-normal"
                   />
@@ -632,7 +647,10 @@ export default function GiftCardsPage() {
                 <div>
                   <p className="text-xs text-gray-500">Initial Balance</p>
                   <p className="mt-1 font-semibold">
-                    {formatMoney(selectedCard.initialBalance, selectedCard.currency)}
+                    {formatMoney(
+                      selectedCard.initialBalance,
+                      selectedCard.currency,
+                    )}
                   </p>
                 </div>
                 <div>
@@ -651,7 +669,9 @@ export default function GiftCardsPage() {
                 </div>
                 <div>
                   <p className="text-xs text-gray-500">Recipient</p>
-                  <p className="mt-1 font-medium">{selectedCard.recipientName || "—"}</p>
+                  <p className="mt-1 font-medium">
+                    {selectedCard.recipientName || "—"}
+                  </p>
                 </div>
                 <div>
                   <p className="text-xs text-gray-500">Recipient Email</p>
@@ -661,18 +681,24 @@ export default function GiftCardsPage() {
                 </div>
                 <div>
                   <p className="text-xs text-gray-500">Expiry</p>
-                  <p className="mt-1 font-medium">{formatDate(selectedCard.expiresAt)}</p>
+                  <p className="mt-1 font-medium">
+                    {formatDate(selectedCard.expiresAt)}
+                  </p>
                 </div>
                 <div>
                   <p className="text-xs text-gray-500">Created</p>
-                  <p className="mt-1 font-medium">{formatDate(selectedCard.createdAt)}</p>
+                  <p className="mt-1 font-medium">
+                    {formatDate(selectedCard.createdAt)}
+                  </p>
                 </div>
               </div>
 
               {selectedCard.note && (
                 <div>
                   <p className="text-xs text-gray-500">Note</p>
-                  <p className="mt-1 whitespace-pre-wrap text-sm">{selectedCard.note}</p>
+                  <p className="mt-1 whitespace-pre-wrap text-sm">
+                    {selectedCard.note}
+                  </p>
                 </div>
               )}
 

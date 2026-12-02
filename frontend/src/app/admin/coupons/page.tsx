@@ -1,5 +1,6 @@
 "use client";
 
+import { DataTable } from "@/components/tables";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import apiClient from "@/services/api/client";
 
@@ -439,114 +440,194 @@ export default function AdminCouponsPage() {
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[1050px] text-left text-sm">
-                <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-                  <tr>
-                    <th className="px-3 py-3">Coupon</th>
-                    <th className="px-3 py-3">Discount</th>
-                    <th className="px-3 py-3">Minimum Order</th>
-                    <th className="px-3 py-3">Usage</th>
-                    <th className="px-3 py-3">Validity</th>
-                    <th className="px-3 py-3">Status</th>
-                    <th className="px-3 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {coupons.map((coupon) => (
-                    <tr key={coupon._id} className="hover:bg-slate-50">
-                      <td className="px-3 py-4">
-                        <p className="font-bold tracking-wide text-slate-900">
-                          {coupon.code}
-                        </p>
-                        <p className="mt-1 max-w-[220px] truncate text-xs text-slate-500">
-                          {coupon.description || "No description"}
-                        </p>
-                      </td>
-
-                      <td className="px-3 py-4 font-semibold text-slate-800">
-                        {coupon.discountType === "PERCENTAGE"
-                          ? `${coupon.discountValue}%`
-                          : money(coupon.discountValue)}
-                        {coupon.maximumDiscountAmount !== undefined && (
-                          <p className="mt-1 text-xs font-normal text-slate-500">
-                            Max {money(coupon.maximumDiscountAmount)}
+              <DataTable
+                columns={[
+                  {
+                    key: "coupon",
+                    header: "Coupon",
+                    className: "px-3 py-4",
+                    headerClassName: "px-3 py-3",
+                    cell: (coupon) => {
+                      return (
+                        <>
+                          <p className="font-bold tracking-wide text-slate-900">
+                            {coupon.code}
                           </p>
-                        )}
-                      </td>
-
-                      <td className="px-3 py-4">
-                        {money(coupon.minimumOrderAmount)}
-                      </td>
-
-                      <td className="px-3 py-4">
-                        <p className="font-medium text-slate-800">
-                          {coupon.usageCount}
-                          {coupon.usageLimit !== undefined
-                            ? ` / ${coupon.usageLimit}`
-                            : " / Unlimited"}
-                        </p>
-                        {coupon.usageLimitPerUser !== undefined && (
-                          <p className="mt-1 text-xs text-slate-500">
-                            {coupon.usageLimitPerUser} per user
+                          <p className="mt-1 max-w-[220px] truncate text-xs text-slate-500">
+                            {coupon.description || "No description"}
                           </p>
-                        )}
-                      </td>
-
-                      <td className="px-3 py-4 text-xs text-slate-600">
-                        <p>From: {formatDate(coupon.startsAt)}</p>
-                        <p className="mt-1">Until: {formatDate(coupon.expiresAt)}</p>
-                      </td>
-
-                      <td className="px-3 py-4">
-                        <span
-                          className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                            coupon.status === "ACTIVE"
-                              ? "bg-emerald-100 text-emerald-700"
-                              : "bg-slate-100 text-slate-600"
-                          }`}
-                        >
-                          {coupon.status}
-                        </span>
-                      </td>
-
-                      <td className="px-3 py-4">
-                        <div className="flex justify-end gap-2">
-                          <button
-                            type="button"
-                            onClick={() => openEdit(coupon)}
-                            className="rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium hover:bg-slate-100"
+                        </>
+                      );
+                    },
+                  },
+                  {
+                    key: "discount",
+                    header: "Discount",
+                    className: "px-3 py-4 font-semibold text-slate-800",
+                    headerClassName: "px-3 py-3",
+                    cell: (coupon) => {
+                      return (
+                        <>
+                          {coupon.discountType === "PERCENTAGE"
+                            ? `${coupon.discountValue}%`
+                            : money(coupon.discountValue)}
+                          {coupon.maximumDiscountAmount !== undefined && (
+                            <p className="mt-1 text-xs font-normal text-slate-500">
+                              Max {money(coupon.maximumDiscountAmount)}
+                            </p>
+                          )}
+                        </>
+                      );
+                    },
+                  },
+                  {
+                    key: "minimum-order",
+                    header: "Minimum Order",
+                    className: "px-3 py-4",
+                    headerClassName: "px-3 py-3",
+                    cell: (coupon) => {
+                      return <>{money(coupon.minimumOrderAmount)}</>;
+                    },
+                  },
+                  {
+                    key: "usage",
+                    header: "Usage",
+                    className: "px-3 py-4",
+                    headerClassName: "px-3 py-3",
+                    cell: (coupon) => {
+                      return (
+                        <>
+                          <p className="font-medium text-slate-800">
+                            {coupon.usageCount}
+                            {coupon.usageLimit !== undefined
+                              ? ` / ${coupon.usageLimit}`
+                              : " / Unlimited"}
+                          </p>
+                          {coupon.usageLimitPerUser !== undefined && (
+                            <p className="mt-1 text-xs text-slate-500">
+                              {coupon.usageLimitPerUser} per user
+                            </p>
+                          )}
+                        </>
+                      );
+                    },
+                  },
+                  {
+                    key: "validity",
+                    header: "Validity",
+                    className: "px-3 py-4 text-xs text-slate-600",
+                    headerClassName: "px-3 py-3",
+                    cell: (coupon) => {
+                      return (
+                        <>
+                          <p>From: {formatDate(coupon.startsAt)}</p>
+                          <p className="mt-1">
+                            Until: {formatDate(coupon.expiresAt)}
+                          </p>
+                        </>
+                      );
+                    },
+                  },
+                  {
+                    key: "status",
+                    header: "Status",
+                    className: "px-3 py-4",
+                    headerClassName: "px-3 py-3",
+                    cell: (coupon) => {
+                      return (
+                        <>
+                          <span
+                            className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                              coupon.status === "ACTIVE"
+                                ? "bg-emerald-100 text-emerald-700"
+                                : "bg-slate-100 text-slate-600"
+                            }`}
                           >
-                            Edit
-                          </button>
+                            {coupon.status}
+                          </span>
+                        </>
+                      );
+                    },
+                  },
+                  {
+                    key: "actions",
+                    header: "Actions",
+                    className: "px-3 py-4",
+                    headerClassName: "px-3 py-3 text-right",
+                    cell: (coupon) => {
+                      return (
+                        <>
+                          <div className="flex justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => openEdit(coupon)}
+                              className="rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium hover:bg-slate-100"
+                            >
+                              Edit
+                            </button>
 
-                          <button
-                            type="button"
-                            disabled={busyId === coupon._id}
-                            onClick={() => void toggleStatus(coupon)}
-                            className="rounded-md border border-amber-300 px-2.5 py-1.5 text-xs font-medium text-amber-700 hover:bg-amber-50 disabled:opacity-50"
-                          >
-                            {coupon.status === "ACTIVE" ? "Deactivate" : "Activate"}
-                          </button>
+                            <button
+                              type="button"
+                              disabled={busyId === coupon._id}
+                              onClick={() => void toggleStatus(coupon)}
+                              className="rounded-md border border-amber-300 px-2.5 py-1.5 text-xs font-medium text-amber-700 hover:bg-amber-50 disabled:opacity-50"
+                            >
+                              {coupon.status === "ACTIVE"
+                                ? "Deactivate"
+                                : "Activate"}
+                            </button>
 
-                          <button
-                            type="button"
-                            disabled={busyId === coupon._id || coupon.usageCount > 0}
-                            onClick={() => void deleteCoupon(coupon)}
-                            title={
-                              coupon.usageCount > 0
-                                ? "Redeemed coupons cannot be deleted"
-                                : "Delete coupon"
-                            }
-                            className="rounded-md border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                            <button
+                              type="button"
+                              disabled={
+                                busyId === coupon._id || coupon.usageCount > 0
+                              }
+                              onClick={() => void deleteCoupon(coupon)}
+                              title={
+                                coupon.usageCount > 0
+                                  ? "Redeemed coupons cannot be deleted"
+                                  : "Delete coupon"
+                              }
+                              className="rounded-md border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </>
+                      );
+                    },
+                  },
+                ]}
+                data={coupons}
+                getRowKey={(row, index) =>
+                  String(
+                    (
+                      row as {
+                        _id?: unknown;
+                        id?: unknown;
+                        orderItemId?: unknown;
+                      }
+                    )._id ??
+                      (
+                        row as {
+                          _id?: unknown;
+                          id?: unknown;
+                          orderItemId?: unknown;
+                        }
+                      ).id ??
+                      (
+                        row as {
+                          _id?: unknown;
+                          id?: unknown;
+                          orderItemId?: unknown;
+                        }
+                      ).orderItemId ??
+                      index,
+                  )
+                }
+
+                emptyMessage="No records found."
+              />
             </div>
 
             <div className="mt-4 flex flex-col justify-between gap-3 border-t border-slate-100 pt-4 text-sm sm:flex-row sm:items-center">

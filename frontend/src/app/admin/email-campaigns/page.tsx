@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import apiClient from "@/services/api/client";
+import { DataTable } from "@/components/tables";
 
 type CampaignStatus =
   | "DRAFT"
@@ -95,7 +96,9 @@ export default function CampaignsPage() {
       resetForm();
       await loadCampaigns();
     } catch {
-      setError("Unable to save campaign. Check required fields and Owner access.");
+      setError(
+        "Unable to save campaign. Check required fields and Owner access.",
+      );
     } finally {
       setSaving(false);
     }
@@ -118,7 +121,9 @@ export default function CampaignsPage() {
     setNotice("");
 
     try {
-      await apiClient.patch(`/marketing/email-campaigns/${id}/status`, { status });
+      await apiClient.patch(`/marketing/email-campaigns/${id}/status`, {
+        status,
+      });
       setNotice("Campaign status updated.");
       await loadCampaigns();
     } catch {
@@ -137,7 +142,9 @@ export default function CampaignsPage() {
       setNotice("Campaign delivery request completed.");
       await loadCampaigns();
     } catch {
-      setError("Campaign could not be sent. Check its status and delivery configuration.");
+      setError(
+        "Campaign could not be sent. Check its status and delivery configuration.",
+      );
     }
   }
 
@@ -186,13 +193,19 @@ export default function CampaignsPage() {
       </section>
 
       {error && (
-        <div role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-700">
+        <div
+          role="alert"
+          className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-700"
+        >
           {error}
         </div>
       )}
 
       {notice && (
-        <div role="status" className="rounded-lg border border-green-300 bg-green-50 p-3 text-sm text-green-700">
+        <div
+          role="status"
+          className="rounded-lg border border-green-300 bg-green-50 p-3 text-sm text-green-700"
+        >
           {notice}
         </div>
       )}
@@ -232,7 +245,9 @@ export default function CampaignsPage() {
             <input
               maxLength={2000}
               value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              onChange={(e) =>
+                setForm({ ...form, description: e.target.value })
+              }
               className="rounded-lg border p-2"
               placeholder="Campaign description"
             />
@@ -258,7 +273,11 @@ export default function CampaignsPage() {
               disabled={saving}
               className="rounded-lg bg-black px-5 py-2 text-white disabled:opacity-50"
             >
-              {saving ? "Saving..." : editingId ? "Update Email Campaign" : "Create Email Campaign"}
+              {saving
+                ? "Saving..."
+                : editingId
+                  ? "Update Email Campaign"
+                  : "Create Email Campaign"}
             </button>
 
             {editingId && (
@@ -290,67 +309,92 @@ export default function CampaignsPage() {
         ) : items.length === 0 ? (
           <p className="py-8 text-center text-gray-500">No campaigns found.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[850px] text-left text-sm">
-              <thead>
-                <tr className="border-b text-gray-500">
-                  <th className="p-3">Campaign</th>
-                  <th className="p-3">Status</th>
-                  <th className="p-3">Recipients</th>
-                  <th className="p-3">Successful</th>
-                  <th className="p-3">Failed</th>
-                  <th className="p-3">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item) => (
-                  <tr key={item._id} className="border-b last:border-0">
-                    <td className="p-3">
-                      <p className="font-medium">{item.name}</p>
-                      <p className="text-xs text-gray-500">{item.subject || "No subject"}</p>
-                    </td>
-                    <td className="p-3">{item.status}</td>
-                    <td className="p-3">{item.stats?.recipients ?? 0}</td>
-                    <td className="p-3">{item.stats?.successful ?? 0}</td>
-                    <td className="p-3">{item.stats?.failed ?? 0}</td>
-                    <td className="p-3">
-                      <div className="flex flex-wrap gap-2">
-                        <button onClick={() => editCampaign(item)} className="rounded border px-2 py-1">
-                          Edit
-                        </button>
+          <DataTable
+            data={items}
+            getRowKey={(item, index) =>
+              String(
+                ("_id" in item ? item._id : undefined) ??
+                  ("id" in item ? item.id : undefined) ??
+                  index,
+              )
+            }
+            columns={[
+              {
+                key: "campaign",
+                header: "Campaign",
+                cell: (item) => (
+                  <div>
+                    <p className="font-medium">{item.name}</p>
+                    <p className="text-xs text-gray-500">
+                      {item.subject || "No subject"}
+                    </p>
+                  </div>
+                ),
+              },
+              { key: "status", header: "Status", cell: (item) => item.status },
+              {
+                key: "recipients",
+                header: "Recipients",
+                cell: (item) => item.stats?.recipients ?? 0,
+              },
+              {
+                key: "successful",
+                header: "Successful",
+                cell: (item) => item.stats?.successful ?? 0,
+              },
+              {
+                key: "failed",
+                header: "Failed",
+                cell: (item) => item.stats?.failed ?? 0,
+              },
+              {
+                key: "actions",
+                header: "Actions",
+                cell: (item) => (
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      onClick={() => editCampaign(item)}
+                      className="rounded border px-2 py-1"
+                    >
+                      Edit
+                    </button>
 
-                        <select
-                          aria-label={`Status for ${item.name}`}
-                          value={item.status}
-                          onChange={(e) => changeStatus(item._id, e.target.value as CampaignStatus)}
-                          className="rounded border px-2 py-1"
-                        >
-                          {["DRAFT", "READY", "PAUSED", "ARCHIVED"].map((status) => (
-                            <option key={status} value={status}>{status}</option>
-                          ))}
-                        </select>
+                    <select
+                      aria-label={`Status for ${item.name}`}
+                      value={item.status}
+                      onChange={(e) =>
+                        changeStatus(item._id, e.target.value as CampaignStatus)
+                      }
+                      className="rounded border px-2 py-1"
+                    >
+                      {["DRAFT", "READY", "PAUSED", "ARCHIVED"].map(
+                        (status) => (
+                          <option key={status} value={status}>
+                            {status}
+                          </option>
+                        ),
+                      )}
+                    </select>
 
-                        <button
-                          onClick={() => sendCampaign(item._id)}
-                          disabled={item.status !== "READY"}
-                          className="rounded bg-blue-600 px-2 py-1 text-white disabled:opacity-40"
-                        >
-                          Send
-                        </button>
+                    <button
+                      onClick={() => sendCampaign(item._id)}
+                      disabled={item.status !== "READY"}
+                      className="rounded bg-blue-600 px-2 py-1 text-white disabled:opacity-40"
+                    >
+                      Send
+                    </button>
 
-                        <button
-                          onClick={() => deleteCampaign(item._id)}
-                          className="rounded border border-red-300 px-2 py-1 text-red-600"
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    <button
+                      onClick={() => deleteCampaign(item._id)}
+                      className="rounded border border-red-300 px-2 py-1 text-red-600"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                ),
+              },
+            ]}
+          />
         )}
       </section>
     </main>

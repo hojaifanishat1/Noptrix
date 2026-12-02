@@ -1,12 +1,12 @@
 "use client";
 
+import { DataTable } from "@/components/tables";
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Download, RefreshCw, FileBarChart, Loader2 } from "lucide-react";
 
 import { paymentsAdminApi } from "@/services/api/payments-admin.api";
-import {
-  AnimatedDonutChart,
-} from "@/components/admin/analytics/AnalyticsCharts";
+import { AnimatedDonutChart } from "@/components/admin/analytics/AnalyticsCharts";
 import type {
   AdminPayment,
   PaymentStatus,
@@ -154,12 +154,12 @@ export default function PaymentReportsPage() {
     );
 
     return currencies.map((currency) => {
-      const items = rows.filter(
-        (row) => (row.currency || "BDT") === currency,
-      );
+      const items = rows.filter((row) => (row.currency || "BDT") === currency);
 
       const sum = (filter: (row: AdminPayment) => boolean) =>
-        items.filter(filter).reduce((total, row) => total + Number(row.amount || 0), 0);
+        items
+          .filter(filter)
+          .reduce((total, row) => total + Number(row.amount || 0), 0);
 
       return {
         currency,
@@ -169,8 +169,7 @@ export default function PaymentReportsPage() {
         failed: sum((row) => row.status === "failed"),
         refunded: sum(
           (row) =>
-            row.status === "refunded" ||
-            row.status === "partially_refunded",
+            row.status === "refunded" || row.status === "partially_refunded",
         ),
       };
     });
@@ -277,7 +276,10 @@ export default function PaymentReportsPage() {
       </section>
 
       {error && (
-        <div role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-700">
+        <div
+          role="alert"
+          className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-700"
+        >
           {error}
         </div>
       )}
@@ -285,12 +287,19 @@ export default function PaymentReportsPage() {
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-xl border p-4 dark:border-gray-800">
           <p className="text-sm text-gray-500">Total transactions</p>
-          <p className="mt-2 text-2xl font-bold">{rows.length.toLocaleString()}</p>
+          <p className="mt-2 text-2xl font-bold">
+            {rows.length.toLocaleString()}
+          </p>
         </div>
 
         {totals.map((item) => (
-          <div key={item.currency} className="rounded-xl border p-4 dark:border-gray-800">
-            <p className="text-sm text-gray-500">Total amount · {item.currency}</p>
+          <div
+            key={item.currency}
+            className="rounded-xl border p-4 dark:border-gray-800"
+          >
+            <p className="text-sm text-gray-500">
+              Total amount · {item.currency}
+            </p>
             <p className="mt-2 text-2xl font-bold">
               {money(item.total, item.currency)}
             </p>
@@ -303,7 +312,10 @@ export default function PaymentReportsPage() {
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {totals.map((item) => (
-          <div key={item.currency} className="rounded-xl border p-4 dark:border-gray-800">
+          <div
+            key={item.currency}
+            className="rounded-xl border p-4 dark:border-gray-800"
+          >
             <h2 className="font-semibold">{item.currency} Summary</h2>
             <div className="mt-3 space-y-2 text-sm">
               <div className="flex justify-between gap-2">
@@ -337,20 +349,34 @@ export default function PaymentReportsPage() {
           <h2 className="font-semibold">Payment Status Breakdown</h2>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[500px] text-left text-sm">
-            <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800">
-              <tr>
-                <th className="p-3">Status</th>
-                <th className="p-3">Transactions</th>
-                <th className="p-3">Amount</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y dark:divide-gray-800">
-              {statusCounts.map((item) => (
-                <tr key={item.status}>
-                  <td className="p-3 capitalize">{item.status.replaceAll("_", " ")}</td>
-                  <td className="p-3">{item.count}</td>
-                  <td className="p-3">
+          <DataTable
+            data={statusCounts}
+            getRowKey={(item, rowIndex) => String(item.status ?? rowIndex)}
+            className="min-w-[500px]"
+            columns={[
+              {
+                key: "column-1",
+                header: "Status",
+                className: "p-3 capitalize",
+                headerClassName: "p-3",
+                cell: (item, rowIndex) => (
+                  <div>{item.status.replaceAll("_", " ")}</div>
+                ),
+              },
+              {
+                key: "column-2",
+                header: "Transactions",
+                className: "p-3",
+                headerClassName: "p-3",
+                cell: (item, rowIndex) => <div>{item.count}</div>,
+              },
+              {
+                key: "column-3",
+                header: "Amount",
+                className: "p-3",
+                headerClassName: "p-3",
+                cell: (item, rowIndex) => (
+                  <div>
                     {item.amount.toLocaleString(undefined, {
                       minimumFractionDigits: 2,
                       maximumFractionDigits: 2,
@@ -358,11 +384,11 @@ export default function PaymentReportsPage() {
                     <span className="ml-1 text-xs text-gray-500">
                       (mixed currencies, if applicable)
                     </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  </div>
+                ),
+              },
+            ]}
+          />
         </div>
       </section>
 
@@ -383,36 +409,70 @@ export default function PaymentReportsPage() {
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1000px] text-left text-sm">
-              <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800">
-                <tr>
-                  <th className="p-3">Transaction</th>
-                  <th className="p-3">Order</th>
-                  <th className="p-3">Amount</th>
-                  <th className="p-3">Method</th>
-                  <th className="p-3">Provider</th>
-                  <th className="p-3">Status</th>
-                  <th className="p-3">Created</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y dark:divide-gray-800">
-                {rows.map((row) => (
-                  <tr key={row._id || row.transactionId}>
-                    <td className="p-3 font-medium">{row.transactionId}</td>
-                    <td className="p-3">{row.orderId}</td>
-                    <td className="p-3 whitespace-nowrap">
-                      {money(row.amount, row.currency)}
-                    </td>
-                    <td className="p-3 capitalize">{row.method}</td>
-                    <td className="p-3">{row.provider}</td>
-                    <td className="p-3 capitalize">{row.status.replaceAll("_", " ")}</td>
-                    <td className="p-3 whitespace-nowrap text-gray-500">
-                      {new Date(row.createdAt).toLocaleString()}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <DataTable
+              data={rows}
+              getRowKey={(row, rowIndex) =>
+                String(row._id ?? row.transactionId ?? rowIndex)
+              }
+              className="min-w-[1000px]"
+              columns={[
+                {
+                  key: "column-1",
+                  header: "Transaction",
+                  className: "p-3 font-medium",
+                  headerClassName: "p-3",
+                  cell: (row, rowIndex) => <div>{row.transactionId}</div>,
+                },
+                {
+                  key: "column-2",
+                  header: "Order",
+                  className: "p-3",
+                  headerClassName: "p-3",
+                  cell: (row, rowIndex) => <div>{row.orderId}</div>,
+                },
+                {
+                  key: "column-3",
+                  header: "Amount",
+                  className: "p-3 whitespace-nowrap",
+                  headerClassName: "p-3",
+                  cell: (row, rowIndex) => (
+                    <div>{money(row.amount, row.currency)}</div>
+                  ),
+                },
+                {
+                  key: "column-4",
+                  header: "Method",
+                  className: "p-3 capitalize",
+                  headerClassName: "p-3",
+                  cell: (row, rowIndex) => <div>{row.method}</div>,
+                },
+                {
+                  key: "column-5",
+                  header: "Provider",
+                  className: "p-3",
+                  headerClassName: "p-3",
+                  cell: (row, rowIndex) => <div>{row.provider}</div>,
+                },
+                {
+                  key: "column-6",
+                  header: "Status",
+                  className: "p-3 capitalize",
+                  headerClassName: "p-3",
+                  cell: (row, rowIndex) => (
+                    <div>{row.status.replaceAll("_", " ")}</div>
+                  ),
+                },
+                {
+                  key: "column-7",
+                  header: "Created",
+                  className: "p-3 whitespace-nowrap text-gray-500",
+                  headerClassName: "p-3",
+                  cell: (row, rowIndex) => (
+                    <div>{new Date(row.createdAt).toLocaleString()}</div>
+                  ),
+                },
+              ]}
+            />
           </div>
         )}
       </section>

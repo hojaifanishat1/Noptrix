@@ -17,6 +17,7 @@ import {
 
 import { lowStockAdminApi } from "@/services/api/low-stock-admin.api";
 import { inventoryAdminApi } from "@/services/api/inventory-admin.api";
+import { DataTable } from "@/components/tables";
 
 import type {
   LowStockFilters,
@@ -463,134 +464,122 @@ export default function AdminLowStockPage() {
           )}
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[850px] text-left text-sm">
-            <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800/60 dark:text-gray-400">
-              <tr>
-                <th className="px-5 py-3 font-semibold">Product</th>
-                <th className="px-5 py-3 font-semibold">Warehouse</th>
-                <th className="px-5 py-3 text-right font-semibold">Quantity</th>
-                <th className="px-5 py-3 text-right font-semibold">Reserved</th>
-                <th className="px-5 py-3 text-right font-semibold">
-                  Available
-                </th>
-                <th className="px-5 py-3 text-right font-semibold">
-                  Threshold
-                </th>
-                <th className="px-5 py-3 font-semibold">Status</th>
-                <th className="px-5 py-3 text-right font-semibold">Action</th>
-              </tr>
-            </thead>
-
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-              {loading ? (
-                <tr>
-                  <td colSpan={8} className="px-5 py-14 text-center">
-                    <Loader2
-                      className="mx-auto animate-spin text-blue-500"
-                      size={25}
-                    />
-                    <p className="mt-2 text-sm text-gray-500">
-                      Loading stock alerts...
+        <DataTable
+          data={items}
+          loading={loading}
+          getRowKey={(item, index) =>
+            String(
+              ("_id" in item ? item._id : undefined) ??
+                ("id" in item ? item.id : undefined) ??
+                index,
+            )
+          }
+          emptyMessage="No inventory records match the selected filters."
+          columns={[
+            {
+              key: "product",
+              header: "Product",
+              cell: (item) => (
+                <div>
+                  <p className="font-medium text-gray-900 dark:text-white">
+                    {getName(item.productId)}
+                  </p>
+                  {item.variantId && (
+                    <p className="text-sm text-gray-600 dark:text-gray-400">
+                      Variant: {getName(item.variantId)}
                     </p>
-                  </td>
-                </tr>
-              ) : items.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="px-5 py-14 text-center">
-                    <Package
-                      className="mx-auto text-gray-300 dark:text-gray-600"
-                      size={34}
-                    />
-                    <p className="mt-3 font-medium text-gray-700 dark:text-gray-300">
-                      No stock alerts found
-                    </p>
-                    <p className="mt-1 text-xs text-gray-500">
-                      No inventory records match the selected filters.
-                    </p>
-                  </td>
-                </tr>
-              ) : (
-                items.map((item) => (
-                  <tr
-                    key={item._id || item.id}
-                    className="hover:bg-gray-50 dark:hover:bg-gray-800/40"
-                  >
-                    <td className="px-5 py-4">
-                      <p className="font-medium text-gray-900 dark:text-white">
-                        {getName(item.productId)}
-                      </p>
-                      {item.variantId && (
-                        <p className="text-sm text-gray-600 dark:text-gray-400">
-                          Variant: {getName(item.variantId)}
-                        </p>
-                      )}
-                      <p className="mt-1 text-xs text-gray-500">
-                        SKU: {getProductSku(item)}
-                      </p>
-                    </td>
-
-                    <td className="px-5 py-4">
-                      <div className="flex items-center gap-2 text-gray-700 dark:text-gray-300">
-                        <Warehouse size={15} className="text-gray-400" />
-                        {getName(item.warehouseId)}
-                      </div>
-                    </td>
-
-                    <td className="px-5 py-4 text-right font-medium text-gray-700 dark:text-gray-300">
-                      {item.quantity.toLocaleString()}
-                    </td>
-                    <td className="px-5 py-4 text-right text-gray-600 dark:text-gray-400">
-                      {item.reservedQuantity.toLocaleString()}
-                    </td>
-                    <td className="px-5 py-4 text-right font-bold text-gray-900 dark:text-white">
-                      {getAvailable(item).toLocaleString()}
-                    </td>
-                    <td className="px-5 py-4 text-right text-gray-600 dark:text-gray-400">
-                      {item.lowStockThreshold.toLocaleString()}
-                    </td>
-                    <td className="px-5 py-4">
-                      <StatusBadge status={item.stockStatus} />
-                    </td>
-                    <td className="px-5 py-4 text-right">
-                      <Link
-                        href={`/admin/purchases?${new URLSearchParams({
-                          restock: "1",
-                          productId:
-                            typeof item.productId === "string"
-                              ? item.productId
-                              : item.productId._id,
-                          ...(item.variantId
-                            ? {
-                                variantId:
-                                  typeof item.variantId === "string"
-                                    ? item.variantId
-                                    : item.variantId._id,
-                              }
-                            : {}),
-                          warehouseId:
-                            typeof item.warehouseId === "string"
-                              ? item.warehouseId
-                              : item.warehouseId._id,
-                          quantity: String(
-                            Math.max(
-                              1,
-                              item.lowStockThreshold * 2 - getAvailable(item),
-                            ),
-                          ),
-                        }).toString()}`}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-50 dark:border-blue-900 dark:text-blue-300 dark:hover:bg-blue-950/40"
-                      >
-                        <ShoppingBag size={14} />
-                        Create purchase
-                      </Link>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                  )}
+                  <p className="mt-1 text-xs text-gray-500">
+                    SKU: {getProductSku(item)}
+                  </p>
+                </div>
+              ),
+            },
+            {
+              key: "warehouse",
+              header: "Warehouse",
+              cell: (item) => (
+                <div className="flex items-center gap-2 text-gray-700 dark:text-gray-300">
+                  <Warehouse size={15} className="text-gray-400" />
+                  {getName(item.warehouseId)}
+                </div>
+              ),
+            },
+            {
+              key: "quantity",
+              header: "Quantity",
+              headerClassName: "text-right",
+              className:
+                "text-right font-medium text-gray-700 dark:text-gray-300",
+              cell: (item) => item.quantity.toLocaleString(),
+            },
+            {
+              key: "reserved",
+              header: "Reserved",
+              headerClassName: "text-right",
+              className: "text-right text-gray-600 dark:text-gray-400",
+              cell: (item) => item.reservedQuantity.toLocaleString(),
+            },
+            {
+              key: "available",
+              header: "Available",
+              headerClassName: "text-right",
+              className: "text-right font-bold text-gray-900 dark:text-white",
+              cell: (item) => getAvailable(item).toLocaleString(),
+            },
+            {
+              key: "threshold",
+              header: "Threshold",
+              headerClassName: "text-right",
+              className: "text-right text-gray-600 dark:text-gray-400",
+              cell: (item) => item.lowStockThreshold.toLocaleString(),
+            },
+            {
+              key: "status",
+              header: "Status",
+              cell: (item) => <StatusBadge status={item.stockStatus} />,
+            },
+            {
+              key: "action",
+              header: "Action",
+              headerClassName: "text-right",
+              className: "text-right",
+              cell: (item) => (
+                <Link
+                  href={`/admin/purchases?${new URLSearchParams({
+                    restock: "1",
+                    productId:
+                      typeof item.productId === "string"
+                        ? item.productId
+                        : item.productId._id,
+                    ...(item.variantId
+                      ? {
+                          variantId:
+                            typeof item.variantId === "string"
+                              ? item.variantId
+                              : item.variantId._id,
+                        }
+                      : {}),
+                    warehouseId:
+                      typeof item.warehouseId === "string"
+                        ? item.warehouseId
+                        : item.warehouseId._id,
+                    quantity: String(
+                      Math.max(
+                        1,
+                        item.lowStockThreshold * 2 - getAvailable(item),
+                      ),
+                    ),
+                  }).toString()}`}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-50 dark:border-blue-900 dark:text-blue-300 dark:hover:bg-blue-950/40"
+                >
+                  <ShoppingBag size={14} />
+                  Create purchase
+                </Link>
+              ),
+            },
+          ]}
+        />
 
         <div className="flex flex-col justify-between gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800 sm:flex-row sm:items-center">
           <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">

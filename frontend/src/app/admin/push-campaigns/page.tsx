@@ -1,5 +1,7 @@
 "use client";
 
+import { DataTable } from "@/components/tables";
+
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import apiClient from "@/services/api/client";
 
@@ -214,10 +216,8 @@ export default function AdminPushCampaignsPage() {
       userStatuses: campaign.audience?.userStatuses?.length
         ? campaign.audience.userStatuses
         : ["ACTIVE"],
-      verifiedEmailOnly:
-        campaign.audience?.verifiedEmailOnly ?? false,
-      verifiedPhoneOnly:
-        campaign.audience?.verifiedPhoneOnly ?? false,
+      verifiedEmailOnly: campaign.audience?.verifiedEmailOnly ?? false,
+      verifiedPhoneOnly: campaign.audience?.verifiedPhoneOnly ?? false,
     });
 
     setError("");
@@ -320,11 +320,7 @@ export default function AdminPushCampaignsPage() {
   }
 
   async function changeStatus(campaign: Campaign, status: Status) {
-    if (
-      !window.confirm(
-        `Change "${campaign.name}" status to ${status}?`,
-      )
-    ) {
+    if (!window.confirm(`Change "${campaign.name}" status to ${status}?`)) {
       return;
     }
 
@@ -361,9 +357,7 @@ export default function AdminPushCampaignsPage() {
     setNotice("");
 
     try {
-      await apiClient.post(
-        `/marketing/push-campaigns/${campaign._id}/send`,
-      );
+      await apiClient.post(`/marketing/push-campaigns/${campaign._id}/send`);
 
       setNotice("Push campaign delivery request completed.");
       await loadCampaigns();
@@ -375,11 +369,7 @@ export default function AdminPushCampaignsPage() {
   }
 
   async function deleteCampaign(campaign: Campaign) {
-    if (
-      !window.confirm(
-        `Permanently delete "${campaign.name}"?`,
-      )
-    ) {
+    if (!window.confirm(`Permanently delete "${campaign.name}"?`)) {
       return;
     }
 
@@ -388,9 +378,7 @@ export default function AdminPushCampaignsPage() {
     setNotice("");
 
     try {
-      await apiClient.delete(
-        `/marketing/push-campaigns/${campaign._id}`,
-      );
+      await apiClient.delete(`/marketing/push-campaigns/${campaign._id}`);
 
       setNotice("Push campaign deleted successfully.");
 
@@ -406,13 +394,11 @@ export default function AdminPushCampaignsPage() {
     }
   }
 
-  const activeCount = campaigns.filter(
-    (item) => ["READY", "SENDING"].includes(item.status),
+  const activeCount = campaigns.filter((item) =>
+    ["READY", "SENDING"].includes(item.status),
   ).length;
 
-  const sentCount = campaigns.filter(
-    (item) => item.status === "SENT",
-  ).length;
+  const sentCount = campaigns.filter((item) => item.status === "SENT").length;
 
   const recipientCount = campaigns.reduce(
     (sum, item) => sum + (item.stats?.recipients ?? 0),
@@ -429,9 +415,7 @@ export default function AdminPushCampaignsPage() {
     <main className="space-y-6 p-4 md:p-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">
-            Push Campaigns
-          </h1>
+          <h1 className="text-2xl font-bold text-slate-900">Push Campaigns</h1>
           <p className="mt-1 text-sm text-slate-500">
             Create, schedule and manage push notification campaigns.
           </p>
@@ -518,22 +502,20 @@ export default function AdminPushCampaignsPage() {
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[1150px] text-left text-sm">
-                <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-                  <tr>
-                    <th className="px-3 py-3">Campaign</th>
-                    <th className="px-3 py-3">Audience</th>
-                    <th className="px-3 py-3">Delivery Stats</th>
-                    <th className="px-3 py-3">Schedule</th>
-                    <th className="px-3 py-3">Status</th>
-                    <th className="px-3 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-
-                <tbody className="divide-y divide-slate-100">
-                  {campaigns.map((campaign) => (
-                    <tr key={campaign._id} className="hover:bg-slate-50">
-                      <td className="px-3 py-4">
+              <DataTable
+                data={campaigns}
+                getRowKey={(campaign, rowIndex) =>
+                  String(campaign._id ?? rowIndex)
+                }
+                className="min-w-[1150px]"
+                columns={[
+                  {
+                    key: "column-1",
+                    header: "Campaign",
+                    className: "px-3 py-4",
+                    headerClassName: "px-3 py-3",
+                    cell: (campaign, rowIndex) => (
+                      <div>
                         <p className="font-semibold text-slate-900">
                           {campaign.name}
                         </p>
@@ -543,9 +525,16 @@ export default function AdminPushCampaignsPage() {
                         <p className="mt-1 text-xs text-slate-400">
                           Created: {formatDate(campaign.createdAt)}
                         </p>
-                      </td>
-
-                      <td className="px-3 py-4">
+                      </div>
+                    ),
+                  },
+                  {
+                    key: "column-2",
+                    header: "Audience",
+                    className: "px-3 py-4",
+                    headerClassName: "px-3 py-3",
+                    cell: (campaign, rowIndex) => (
+                      <div>
                         <p className="text-xs font-medium text-slate-700">
                           {campaign.audience?.userStatuses?.join(", ") ||
                             "ACTIVE"}
@@ -555,9 +544,16 @@ export default function AdminPushCampaignsPage() {
                             ? "Verified phone only"
                             : "Phone verification: Any"}
                         </p>
-                      </td>
-
-                      <td className="px-3 py-4">
+                      </div>
+                    ),
+                  },
+                  {
+                    key: "column-3",
+                    header: "Delivery Stats",
+                    className: "px-3 py-4",
+                    headerClassName: "px-3 py-3",
+                    cell: (campaign, rowIndex) => (
+                      <div>
                         <p className="font-medium text-slate-800">
                           {campaign.stats?.successful ?? 0} successful
                         </p>
@@ -568,21 +564,40 @@ export default function AdminPushCampaignsPage() {
                           {campaign.stats?.failed ?? 0} failed ·{" "}
                           {campaign.stats?.skipped ?? 0} skipped
                         </p>
-                      </td>
-
-                      <td className="px-3 py-4 text-xs text-slate-600">
-                        {formatDate(campaign.scheduledAt)}
-                      </td>
-
-                      <td className="px-3 py-4">
+                      </div>
+                    ),
+                  },
+                  {
+                    key: "column-4",
+                    header: "Schedule",
+                    className: "px-3 py-4 text-xs text-slate-600",
+                    headerClassName: "px-3 py-3",
+                    cell: (campaign, rowIndex) => (
+                      <div>{formatDate(campaign.scheduledAt)}</div>
+                    ),
+                  },
+                  {
+                    key: "column-5",
+                    header: "Status",
+                    className: "px-3 py-4",
+                    headerClassName: "px-3 py-3",
+                    cell: (campaign, rowIndex) => (
+                      <div>
                         <span
                           className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass(campaign.status)}`}
                         >
                           {campaign.status}
                         </span>
-                      </td>
-
-                      <td className="px-3 py-4">
+                      </div>
+                    ),
+                  },
+                  {
+                    key: "column-6",
+                    header: "Actions",
+                    className: "px-3 py-4",
+                    headerClassName: "px-3 py-3 text-right",
+                    cell: (campaign, rowIndex) => (
+                      <div>
                         <div className="flex flex-wrap justify-end gap-2">
                           {canEdit(campaign.status) && (
                             <button
@@ -646,11 +661,11 @@ export default function AdminPushCampaignsPage() {
                             </button>
                           )}
                         </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                      </div>
+                    ),
+                  },
+                ]}
+              />
             </div>
 
             <div className="mt-4 flex flex-col justify-between gap-3 border-t border-slate-100 pt-4 text-sm sm:flex-row sm:items-center">
@@ -854,13 +869,7 @@ export default function AdminPushCampaignsPage() {
   );
 }
 
-function StatCard({
-  label,
-  value,
-}: {
-  label: string;
-  value: number;
-}) {
+function StatCard({ label, value }: { label: string; value: number }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
       <p className="text-sm text-slate-500">{label}</p>

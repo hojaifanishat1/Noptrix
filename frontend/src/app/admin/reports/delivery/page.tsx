@@ -1,5 +1,7 @@
 "use client";
 
+import { DataTable } from "@/components/tables";
+
 import { useCallback, useEffect, useState } from "react";
 import {
   Activity,
@@ -15,12 +17,7 @@ import {
 
 import { AdminAuthGuard } from "@/components/common/AdminAuthGuard";
 import { Button } from "@/components/ui/Button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/Card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { useAuthStore } from "@/stores/auth.store";
 import { hasPermission } from "@/lib/permissions/permission";
 import {
@@ -70,7 +67,9 @@ function MetricCard({
             <p className="text-sm text-muted-foreground">{label}</p>
             <p className="mt-2 text-2xl font-bold tabular-nums">{value}</p>
             {description && (
-              <p className="mt-1 text-xs text-muted-foreground">{description}</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {description}
+              </p>
             )}
           </div>
           <div className="rounded-lg bg-primary/10 p-2 text-primary">
@@ -145,7 +144,10 @@ function DeliveryReportsContent() {
       ["Returned", report.totals.returned],
       ["Active", report.totals.active],
       ["Success Rate (%)", report.totals.successRate],
-      ["Average Delivery Minutes", report.totals.averageDeliveryMinutes ?? "N/A"],
+      [
+        "Average Delivery Minutes",
+        report.totals.averageDeliveryMinutes ?? "N/A",
+      ],
       [],
       ["Status", "Count"],
       ...report.statusBreakdown.map((item) => [item.status, item.count]),
@@ -180,9 +182,7 @@ function DeliveryReportsContent() {
       ...report.failureReasons.map((item) => [item.reason, item.count]),
     ];
 
-    const csv = rows
-      .map((row) => row.map(csvCell).join(","))
-      .join("\n");
+    const csv = rows.map((row) => row.map(csvCell).join(",")).join("\n");
 
     const blob = new Blob(["\uFEFF", csv], {
       type: "text/csv;charset=utf-8;",
@@ -208,7 +208,8 @@ function DeliveryReportsContent() {
         <div>
           <h1 className="text-2xl font-bold">Delivery Reports</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Actual delivery performance, fees and rider analytics from delivery records.
+            Actual delivery performance, fees and rider analytics from delivery
+            records.
           </p>
         </div>
 
@@ -228,7 +229,9 @@ function DeliveryReportsContent() {
             onClick={() => void loadReport()}
             disabled={loading}
           >
-            <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw
+              className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`}
+            />
             Refresh
           </Button>
         </div>
@@ -260,7 +263,11 @@ function DeliveryReportsContent() {
               />
             </label>
 
-            <Button type="button" onClick={() => void loadReport()} disabled={loading}>
+            <Button
+              type="button"
+              onClick={() => void loadReport()}
+              disabled={loading}
+            >
               Apply Filters
             </Button>
           </div>
@@ -343,7 +350,9 @@ function DeliveryReportsContent() {
               </CardHeader>
               <CardContent>
                 {report.statusBreakdown.length === 0 ? (
-                  <p className="py-6 text-sm text-muted-foreground">No delivery records in this period.</p>
+                  <p className="py-6 text-sm text-muted-foreground">
+                    No delivery records in this period.
+                  </p>
                 ) : (
                   <div className="space-y-4">
                     {report.statusBreakdown.map((item) => {
@@ -354,7 +363,9 @@ function DeliveryReportsContent() {
                       return (
                         <div key={item.status}>
                           <div className="mb-1 flex justify-between gap-3 text-sm">
-                            <span className="capitalize">{item.status.replaceAll("_", " ")}</span>
+                            <span className="capitalize">
+                              {item.status.replaceAll("_", " ")}
+                            </span>
                             <span className="font-semibold tabular-nums">
                               {number(item.count)} · {percentage.toFixed(1)}%
                             </span>
@@ -379,11 +390,16 @@ function DeliveryReportsContent() {
               </CardHeader>
               <CardContent>
                 {report.feeTotals.length === 0 ? (
-                  <p className="py-6 text-sm text-muted-foreground">No fee records available.</p>
+                  <p className="py-6 text-sm text-muted-foreground">
+                    No fee records available.
+                  </p>
                 ) : (
                   <div className="space-y-3">
                     {report.feeTotals.map((item) => (
-                      <div key={item.currency} className="rounded-lg border border-border p-4">
+                      <div
+                        key={item.currency}
+                        className="rounded-lg border border-border p-4"
+                      >
                         <div className="flex justify-between gap-3">
                           <span className="font-semibold">{item.currency}</span>
                           <span className="text-sm text-muted-foreground">
@@ -392,13 +408,17 @@ function DeliveryReportsContent() {
                         </div>
                         <div className="mt-3 grid grid-cols-2 gap-3">
                           <div>
-                            <p className="text-xs text-muted-foreground">Total Fees</p>
+                            <p className="text-xs text-muted-foreground">
+                              Total Fees
+                            </p>
                             <p className="mt-1 font-semibold tabular-nums">
                               {money(item.totalFees, item.currency)}
                             </p>
                           </div>
                           <div>
-                            <p className="text-xs text-muted-foreground">Delivered Fees</p>
+                            <p className="text-xs text-muted-foreground">
+                              Delivered Fees
+                            </p>
                             <p className="mt-1 font-semibold tabular-nums">
                               {money(item.deliveredFees, item.currency)}
                             </p>
@@ -409,7 +429,8 @@ function DeliveryReportsContent() {
                   </div>
                 )}
                 <p className="mt-3 text-xs text-muted-foreground">
-                  Fees are grouped by currency; different currencies are never combined.
+                  Fees are grouped by currency; different currencies are never
+                  combined.
                 </p>
               </CardContent>
             </Card>
@@ -421,12 +442,19 @@ function DeliveryReportsContent() {
             </CardHeader>
             <CardContent>
               {report.dailyTrend.length === 0 ? (
-                <p className="py-6 text-sm text-muted-foreground">No trend data available.</p>
+                <p className="py-6 text-sm text-muted-foreground">
+                  No trend data available.
+                </p>
               ) : (
                 <div className="space-y-3">
                   {report.dailyTrend.map((item) => (
-                    <div key={item.date} className="grid grid-cols-[90px_1fr_65px] items-center gap-3">
-                      <span className="text-xs text-muted-foreground">{item.date}</span>
+                    <div
+                      key={item.date}
+                      className="grid grid-cols-[90px_1fr_65px] items-center gap-3"
+                    >
+                      <span className="text-xs text-muted-foreground">
+                        {item.date}
+                      </span>
                       <div className="h-3 overflow-hidden rounded-full bg-muted">
                         <div
                           className="h-full rounded-full bg-primary"
@@ -452,39 +480,75 @@ function DeliveryReportsContent() {
             </CardHeader>
             <CardContent>
               {report.riderPerformance.length === 0 ? (
-                <p className="py-6 text-sm text-muted-foreground">No assigned rider records in this period.</p>
+                <p className="py-6 text-sm text-muted-foreground">
+                  No assigned rider records in this period.
+                </p>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[650px] text-sm">
-                    <thead>
-                      <tr className="border-b border-border text-left text-muted-foreground">
-                        <th className="p-3">Rider</th>
-                        <th className="p-3 text-right">Total</th>
-                        <th className="p-3 text-right">Delivered</th>
-                        <th className="p-3 text-right">Failed</th>
-                        <th className="p-3 text-right">Success Rate</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {report.riderPerformance.map((rider) => (
-                        <tr key={rider.riderId} className="border-b border-border last:border-0">
-                          <td className="p-3">
+                  <DataTable
+                    data={report.riderPerformance}
+                    getRowKey={(rider, rowIndex) =>
+                      String(rider.riderId ?? rowIndex)
+                    }
+                    className="min-w-[650px]"
+                    columns={[
+                      {
+                        key: "column-1",
+                        header: "Rider",
+                        className: "p-3",
+                        headerClassName: "p-3",
+                        cell: (rider, rowIndex) => (
+                          <div>
                             <div className="flex items-center gap-2">
                               <Bike className="h-4 w-4 text-muted-foreground" />
                               <div>
                                 <p className="font-medium">{rider.riderName}</p>
-                                <p className="text-xs text-muted-foreground">{rider.riderCode || rider.riderId}</p>
+                                <p className="text-xs text-muted-foreground">
+                                  {rider.riderCode || rider.riderId}
+                                </p>
                               </div>
                             </div>
-                          </td>
-                          <td className="p-3 text-right tabular-nums">{number(rider.total)}</td>
-                          <td className="p-3 text-right tabular-nums">{number(rider.delivered)}</td>
-                          <td className="p-3 text-right tabular-nums">{number(rider.failed)}</td>
-                          <td className="p-3 text-right tabular-nums">{rider.successRate}%</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                          </div>
+                        ),
+                      },
+                      {
+                        key: "column-2",
+                        header: "Total",
+                        className: "p-3 text-right tabular-nums",
+                        headerClassName: "p-3 text-right",
+                        cell: (rider, rowIndex) => (
+                          <div>{number(rider.total)}</div>
+                        ),
+                      },
+                      {
+                        key: "column-3",
+                        header: "Delivered",
+                        className: "p-3 text-right tabular-nums",
+                        headerClassName: "p-3 text-right",
+                        cell: (rider, rowIndex) => (
+                          <div>{number(rider.delivered)}</div>
+                        ),
+                      },
+                      {
+                        key: "column-4",
+                        header: "Failed",
+                        className: "p-3 text-right tabular-nums",
+                        headerClassName: "p-3 text-right",
+                        cell: (rider, rowIndex) => (
+                          <div>{number(rider.failed)}</div>
+                        ),
+                      },
+                      {
+                        key: "column-5",
+                        header: "Success Rate",
+                        className: "p-3 text-right tabular-nums",
+                        headerClassName: "p-3 text-right",
+                        cell: (rider, rowIndex) => (
+                          <div>{rider.successRate}%</div>
+                        ),
+                      },
+                    ]}
+                  />
                 </div>
               )}
             </CardContent>
@@ -502,9 +566,14 @@ function DeliveryReportsContent() {
               ) : (
                 <div className="space-y-3">
                   {report.failureReasons.map((item) => (
-                    <div key={item.reason} className="flex items-center justify-between gap-4 rounded-lg border border-border p-3">
+                    <div
+                      key={item.reason}
+                      className="flex items-center justify-between gap-4 rounded-lg border border-border p-3"
+                    >
                       <span className="text-sm">{item.reason}</span>
-                      <span className="font-semibold tabular-nums">{number(item.count)}</span>
+                      <span className="font-semibold tabular-nums">
+                        {number(item.count)}
+                      </span>
                     </div>
                   ))}
                 </div>

@@ -13,6 +13,7 @@ import { stockMovementsAdminApi } from "@/services/api/stock-movements-admin.api
 import { warehouseAdminApi } from "@/services/api/warehouse-admin.api";
 import { productsAdminApi } from "@/services/api/products-admin.api";
 import { productVariantsAdminApi } from "@/services/api/product-variants-admin.api";
+import { DataTable, type DataTableColumn } from "@/components/tables";
 
 import type {
   CreateStockMovementInput,
@@ -525,6 +526,82 @@ export default function StockMovementsPage() {
     }));
   };
 
+  const movementColumns: DataTableColumn<StockMovement>[] = [
+    {
+      key: "movement",
+      header: "Movement",
+      cell: (movement) => (
+        <div className="flex flex-col items-start gap-1.5">
+          <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${movementColor(movement.type)}`}>
+            {movementLabel(movement.type)}
+          </span>
+          <span className="font-mono text-[10px] text-gray-400">{movement._id.slice(-8).toUpperCase()}</span>
+        </div>
+      ),
+    },
+    {
+      key: "product",
+      header: "Product",
+      cell: (movement) => (
+        <>
+          <p className="font-medium">{getName(movement.productId)}</p>
+          {movement.variantId && <p className="text-sm text-gray-600 dark:text-gray-400">Variant: {getName(movement.variantId)}</p>}
+          <p className="mt-1 text-xs text-gray-500">
+            {typeof movement.productId === "object" ? movement.productId.sku || getId(movement.productId) : movement.productId}
+          </p>
+        </>
+      ),
+    },
+    {
+      key: "warehouse",
+      header: "Warehouse",
+      cell: (movement) => (
+        <>
+          <p>{getName(movement.warehouseId)}</p>
+          {movement.type === "TRANSFER" && <p className="mt-1 text-xs text-blue-600">→ {getName(movement.destinationWarehouseId)}</p>}
+        </>
+      ),
+    },
+    { key: "quantity", header: "Quantity", cell: (movement) => movement.quantity.toLocaleString(), className: "font-semibold tabular-nums" },
+    {
+      key: "stock-change",
+      header: "Stock change",
+      cell: (movement) => (
+        <>
+          <div className="font-semibold tabular-nums">
+            <span className={movement.type === "OUT" ? "text-rose-600" : movement.type === "IN" ? "text-emerald-600" : movement.type === "TRANSFER" ? "text-blue-600" : "text-amber-600"}>
+              {signedQuantity(movement)}
+            </span>
+          </div>
+          <p className="mt-1 text-xs text-gray-500">{movement.quantityBefore} → {movement.quantityAfter}</p>
+        </>
+      ),
+    },
+    {
+      key: "reason",
+      header: "Reason",
+      cell: (movement) => (
+        <>
+          <p className="truncate" title={movement.reason}>{movement.reason}</p>
+          {movement.reference && <p className="mt-1 truncate text-xs text-gray-500">Ref: {movement.reference}</p>}
+        </>
+      ),
+      className: "max-w-[180px]",
+    },
+    { key: "date", header: "Date", cell: (movement) => formatDate(movement.createdAt), className: "whitespace-nowrap text-gray-500" },
+    {
+      key: "action",
+      header: "Action",
+      headerClassName: "text-right",
+      className: "text-right",
+      cell: (movement) => (
+        <button type="button" onClick={() => void openDetails(movement)} className="rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800">
+          Details
+        </button>
+      ),
+    },
+  ];
+
   return (
     <div className="min-h-screen space-y-6 bg-gray-50 p-4 text-gray-900 dark:bg-gray-950 dark:text-white sm:p-6 lg:p-8">
       {/* HEADER */}
@@ -773,23 +850,17 @@ export default function StockMovementsPage() {
           </span>
         </div>
 
-        {loading ? (
-          <div className="space-y-4 p-6">
-            {[1, 2, 3, 4, 5].map((item) => (
-              <div
-                key={item}
-                className="h-12 animate-pulse rounded-lg bg-gray-100 dark:bg-gray-800"
-              />
-            ))}
-          </div>
-        ) : items.length === 0 ? (
-          <div className="px-6 py-16 text-center">
+        <DataTable
+          columns={movementColumns}
+          data={items}
+          loading={loading}
+          emptyMessage="Try changing your filters or record a new stock movement."
+          getRowKey={(movement, index) => movement._id || String(index)}
+          className="rounded-none border-0 shadow-none"
+        />
+        {!loading && items.length === 0 && (
+          <div className="px-6 pb-6 text-center">
             <div className="mb-3 text-4xl text-gray-300">▤</div>
-            <h3 className="font-semibold">No stock movements found</h3>
-            <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-              Try changing your filters or record a new stock movement.
-            </p>
-
             <button
               type="button"
               onClick={openCreateModal}
@@ -798,125 +869,8 @@ export default function StockMovementsPage() {
               Record Movement
             </button>
           </div>
-        ) : (
-          <>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[1050px] text-left text-sm">
-                <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500 dark:bg-gray-800/70 dark:text-gray-400">
-                  <tr>
-                    <th className="px-5 py-4">Movement</th>
-                    <th className="px-5 py-4">Product</th>
-                    <th className="px-5 py-4">Warehouse</th>
-                    <th className="px-5 py-4">Quantity</th>
-                    <th className="px-5 py-4">Stock change</th>
-                    <th className="px-5 py-4">Reason</th>
-                    <th className="px-5 py-4">Date</th>
-                    <th className="px-5 py-4 text-right">Action</th>
-                  </tr>
-                </thead>
-
-                <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                  {items.map((movement) => (
-                    <tr
-                      key={movement._id}
-                      className="transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/50"
-                    >
-                      <td className="px-5 py-4">
-                        <div className="flex flex-col items-start gap-1.5">
-                          <span
-                            className={`rounded-full px-2.5 py-1 text-xs font-semibold ${movementColor(movement.type)}`}
-                          >
-                            {movementLabel(movement.type)}
-                          </span>
-                          <span className="font-mono text-[10px] text-gray-400">
-                            {movement._id.slice(-8).toUpperCase()}
-                          </span>
-                        </div>
-                      </td>
-
-                      <td className="px-5 py-4">
-                        <p className="font-medium">
-                          {getName(movement.productId)}
-                        </p>
-                        {movement.variantId && (
-                          <p className="text-sm text-gray-600 dark:text-gray-400">
-                            Variant: {getName(movement.variantId)}
-                          </p>
-                        )}
-                        <p className="mt-1 text-xs text-gray-500">
-                          {typeof movement.productId === "object"
-                            ? movement.productId.sku ||
-                              getId(movement.productId)
-                            : movement.productId}
-                        </p>
-                      </td>
-
-                      <td className="px-5 py-4">
-                        <p>{getName(movement.warehouseId)}</p>
-
-                        {movement.type === "TRANSFER" && (
-                          <p className="mt-1 text-xs text-blue-600">
-                            → {getName(movement.destinationWarehouseId)}
-                          </p>
-                        )}
-                      </td>
-
-                      <td className="px-5 py-4 font-semibold tabular-nums">
-                        {movement.quantity.toLocaleString()}
-                      </td>
-
-                      <td className="px-5 py-4">
-                        <div className="font-semibold tabular-nums">
-                          <span
-                            className={
-                              movement.type === "OUT"
-                                ? "text-rose-600"
-                                : movement.type === "IN"
-                                  ? "text-emerald-600"
-                                  : movement.type === "TRANSFER"
-                                    ? "text-blue-600"
-                                    : "text-amber-600"
-                            }
-                          >
-                            {signedQuantity(movement)}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-xs text-gray-500">
-                          {movement.quantityBefore} → {movement.quantityAfter}
-                        </p>
-                      </td>
-
-                      <td className="max-w-[180px] px-5 py-4">
-                        <p className="truncate" title={movement.reason}>
-                          {movement.reason}
-                        </p>
-                        {movement.reference && (
-                          <p className="mt-1 truncate text-xs text-gray-500">
-                            Ref: {movement.reference}
-                          </p>
-                        )}
-                      </td>
-
-                      <td className="whitespace-nowrap px-5 py-4 text-gray-500">
-                        {formatDate(movement.createdAt)}
-                      </td>
-
-                      <td className="px-5 py-4 text-right">
-                        <button
-                          type="button"
-                          onClick={() => void openDetails(movement)}
-                          className="rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800"
-                        >
-                          Details
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* PAGINATION */}
+        )}
+        {!loading && items.length > 0 && (
             <div className="flex flex-col justify-between gap-3 border-t border-gray-200 p-4 dark:border-gray-800 sm:flex-row sm:items-center">
               <p className="text-sm text-gray-500 dark:text-gray-400">
                 Showing{" "}
@@ -951,7 +905,6 @@ export default function StockMovementsPage() {
                 </button>
               </div>
             </div>
-          </>
         )}
       </section>
 

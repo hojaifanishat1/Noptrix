@@ -3,19 +3,26 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Activity,
-  AlertCircle,
   Bike,
   CreditCard,
-  Package,
   Radio,
   RefreshCw,
-  Search,
   ShoppingCart,
   Store,
   Truck,
   Users,
 } from "lucide-react";
 
+import {
+  ErrorState,
+  FilterToolbar,
+  PageContainer,
+  PageHeader,
+  StatsCards,
+  StatusBadge,
+} from "@/components/admin/ui";
+import { Button } from "@/components/ui";
+import { DataTable, type DataTableColumn } from "@/components/tables";
 import apiClient from "@/services/api/client";
 import { ordersAdminApi } from "@/services/api/orders-admin.api";
 import { paymentsAdminApi } from "@/services/api/payments-admin.api";
@@ -251,7 +258,6 @@ export default function LiveOperationsPage({
   section: LiveSection;
 }) {
   const config = CONFIG[section];
-  const Icon = config.icon;
 
   const [rows, setRows] = useState<Row[]>([]);
   const [search, setSearch] = useState("");
@@ -320,148 +326,119 @@ export default function LiveOperationsPage({
     ),
   ).length;
 
-  return (
-    <main className="space-y-6 p-4 sm:p-6">
-      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <div className="flex items-center gap-2">
-            <Icon className="h-6 w-6 text-blue-600" />
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-              {config.title}
-            </h1>
-            <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-1 text-xs font-semibold text-green-700 dark:bg-green-950/40 dark:text-green-300">
-              <Radio className="h-3 w-3" />
-              LIVE
-            </span>
-          </div>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            {config.description}
-          </p>
-          <p className="mt-1 text-xs text-gray-400">
-            Auto refresh: 15 seconds
-            {lastUpdated ? ` · Last updated ${lastUpdated.toLocaleTimeString()}` : ""}
-          </p>
-        </div>
+  const columns: DataTableColumn<Row>[] = config.columns.map((column) => ({
+    key: column.label,
+    header: column.label,
+    width: column.label === "Message" || column.label === "Address" ? "260px" : "150px",
+    cell: (row) => {
+      const text = displayValue(getCell(row, column.keys));
+      const isStatus = [
+        "Status",
+        "Payment",
+        "Account",
+        "Availability",
+        "Level",
+      ].includes(column.label);
+      const normalizedStatus = text.toLowerCase();
+      const tone = ["failed", "blocked", "suspended", "error"].includes(
+        normalizedStatus,
+      )
+        ? "danger"
+        : ["success", "delivered", "active", "available"].includes(
+              normalizedStatus,
+            )
+          ? "success"
+          : "info";
 
-        <button
-          type="button"
-          onClick={() => void load()}
-          disabled={loading || refreshing}
-          className="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200"
-        >
-          <RefreshCw className={`h-4 w-4 ${loading || refreshing ? "animate-spin" : ""}`} />
-          Refresh
-        </button>
-      </header>
+      return isStatus ? (
+        <StatusBadge status={text} tone={tone}>
+          {text.replaceAll("_", " ")}
+        </StatusBadge>
+      ) : (
+        <span className="break-words">{text}</span>
+      );
+    },
+  }));
+
+  return (
+    <main className="min-h-full bg-background">
+      <PageContainer className="space-y-6">
+        <PageHeader
+          title={config.title}
+          description={config.description}
+          eyebrow="Live Operations"
+          icon={config.icon}
+          actions={
+            <>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                <Radio aria-hidden="true" className="h-3 w-3" />
+                LIVE
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => void load()}
+                disabled={loading || refreshing}
+              >
+                <RefreshCw
+                  className={`h-4 w-4 ${loading || refreshing ? "animate-spin" : ""}`}
+                />
+                Refresh
+              </Button>
+            </>
+          }
+        />
+        <p className="-mt-5 text-xs text-muted-foreground">
+          Auto refresh: 15 seconds
+          {lastUpdated
+            ? ` · Last updated ${lastUpdated.toLocaleTimeString()}`
+            : ""}
+        </p>
 
       {error && (
-        <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{error}</span>
-        </div>
+        <ErrorState
+          title="Unable to load live operation data"
+          description={error}
+          onRetry={() => void load()}
+          className="py-6"
+        />
       )}
 
-      <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
-          <p className="text-sm text-gray-500">Total records loaded</p>
-          <p className="mt-2 text-3xl font-bold text-gray-900 dark:text-white">
-            {rows.length}
-          </p>
-        </div>
-        <div className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
-          <p className="text-sm text-gray-500">Active / In progress</p>
-          <p className="mt-2 text-3xl font-bold text-blue-600">{activeCount}</p>
-        </div>
-        <div className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
-          <p className="text-sm text-gray-500">Failed / Attention</p>
-          <p className="mt-2 text-3xl font-bold text-red-600">{errorCount}</p>
-        </div>
-      </section>
+      <StatsCards
+        columns={3}
+        items={[
+          { id: "total", label: "Total records loaded", value: rows.length },
+          { id: "active", label: "Active / In progress", value: activeCount },
+          { id: "attention", label: "Failed / Attention", value: errorCount },
+        ]}
+      />
 
-      <section className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
-        <div className="flex flex-col gap-3 border-b border-gray-100 p-4 dark:border-gray-800 sm:flex-row">
-          <div className="relative min-w-0 flex-1">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-            <input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder={`Search ${config.title.toLowerCase()}...`}
-              className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-9 pr-3 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-950 dark:text-white"
-            />
-          </div>
-          <span className="self-center text-xs text-gray-500">
-            Showing {filteredRows.length} records
-          </span>
-        </div>
+      <FilterToolbar
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchLabel={`Search ${config.title.toLowerCase()}`}
+        searchPlaceholder={`Search ${config.title.toLowerCase()}...`}
+      >
+        <span className="self-center text-xs text-muted-foreground">
+          Showing {filteredRows.length} records
+        </span>
+      </FilterToolbar>
 
-        {loading ? (
-          <div className="flex items-center justify-center gap-2 p-12 text-sm text-gray-500">
-            <RefreshCw className="h-4 w-4 animate-spin" />
-            Loading live data...
-          </div>
-        ) : filteredRows.length === 0 ? (
-          <div className="p-12 text-center">
-            <Package className="mx-auto h-9 w-9 text-gray-300" />
-            <p className="mt-3 text-sm font-medium text-gray-700 dark:text-gray-300">
-              No records found
-            </p>
-            <p className="mt-1 text-xs text-gray-500">
-              No matching records are currently available.
-            </p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-800">
-              <thead className="bg-gray-50 dark:bg-gray-950">
-                <tr>
-                  {config.columns.map((column) => (
-                    <th
-                      key={column.label}
-                      className="whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500"
-                    >
-                      {column.label}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                {filteredRows.map((row, index) => (
-                  <tr
-                    key={String(row._id ?? row.transactionId ?? row.orderNumber ?? index)}
-                    className="hover:bg-gray-50 dark:hover:bg-gray-800/50"
-                  >
-                    {config.columns.map((column) => {
-                      const value = getCell(row, column.keys);
-                      const text = displayValue(value);
-                      const isStatus = column.label === "Status" ||
-                        column.label === "Payment" ||
-                        column.label === "Account" ||
-                        column.label === "Availability" ||
-                        column.label === "Level";
+      <DataTable
+        columns={columns}
+        data={filteredRows}
+        getRowKey={(row, index) =>
+          String(row._id ?? row.id ?? row.transactionId ?? row.orderNumber ?? index)
+        }
+        loading={loading}
+        emptyMessage="No matching records are currently available."
+        defaultDensity="compact"
+      />
 
-                      return (
-                        <td key={column.label} className="max-w-xs px-4 py-3 text-gray-700 dark:text-gray-300">
-                          {isStatus ? (
-                            <span className="inline-flex whitespace-nowrap rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700 dark:bg-gray-800 dark:text-gray-200">
-                              {text.replaceAll("_", " ")}
-                            </span>
-                          ) : (
-                            <span className="break-words">{text}</span>
-                          )}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-      <p className="text-xs text-gray-400">
+      <p className="text-xs text-muted-foreground">
         Data is loaded from NOPTRIX backend APIs. Automatic refresh is polling-based; this page does not claim a WebSocket connection.
       </p>
+      </PageContainer>
     </main>
   );
 }

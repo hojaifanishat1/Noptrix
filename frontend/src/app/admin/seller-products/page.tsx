@@ -8,6 +8,7 @@ import {
   Package,
   Search,
 } from "lucide-react";
+import { DataTable, type DataTableColumn } from "@/components/tables";
 
 import {
   sellerProductsAdminApi,
@@ -121,6 +122,41 @@ export default function AdminSellerProductsPage() {
     return text.includes(search.toLowerCase());
   });
 
+  const columns: DataTableColumn<SellerProductSubmission>[] = [
+    { key: "product", header: "Product", cell: (item) => nameOf(item.productId), className: "font-medium" },
+    { key: "seller", header: "Seller", cell: (item) => nameOf(item.sellerId) },
+    { key: "submission", header: "Submission ID", cell: (item) => item._id, className: "font-mono text-xs" },
+    {
+      key: "date",
+      header: "Date",
+      cell: (item) => item.createdAt ? new Date(item.createdAt).toLocaleDateString() : "—",
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      cell: (item) => (
+        <div className="flex gap-2">
+          <button
+            disabled={busyId === item._id}
+            onClick={() => void review(item, "APPROVED")}
+            className="inline-flex items-center gap-1 rounded-md bg-green-600 px-3 py-2 text-white disabled:opacity-50"
+          >
+            <CheckCircle2 className="h-4 w-4" />
+            Approve
+          </button>
+          <button
+            disabled={busyId === item._id}
+            onClick={() => void review(item, "REJECTED")}
+            className="inline-flex items-center gap-1 rounded-md bg-red-600 px-3 py-2 text-white disabled:opacity-50"
+          >
+            <XCircle className="h-4 w-4" />
+            Reject
+          </button>
+        </div>
+      ),
+    },
+  ];
+
   return (
     <main className="space-y-6 p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -186,63 +222,14 @@ export default function AdminSellerProductsPage() {
           Pending product submissions
         </div>
 
-        {loading ? (
-          <p className="p-8 text-center text-muted-foreground">Loading...</p>
-        ) : filtered.length === 0 ? (
-          <p className="p-8 text-center text-muted-foreground">
-            No pending seller products found.
-          </p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-muted/50">
-                <tr>
-                  <th className="p-3">Product</th>
-                  <th className="p-3">Seller</th>
-                  <th className="p-3">Submission ID</th>
-                  <th className="p-3">Date</th>
-                  <th className="p-3">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((item) => (
-                  <tr key={item._id} className="border-t">
-                    <td className="p-3 font-medium">
-                      {nameOf(item.productId)}
-                    </td>
-                    <td className="p-3">{nameOf(item.sellerId)}</td>
-                    <td className="p-3 font-mono text-xs">{item._id}</td>
-                    <td className="p-3">
-                      {item.createdAt
-                        ? new Date(item.createdAt).toLocaleDateString()
-                        : "—"}
-                    </td>
-                    <td className="p-3">
-                      <div className="flex gap-2">
-                        <button
-                          disabled={busyId === item._id}
-                          onClick={() => void review(item, "APPROVED")}
-                          className="inline-flex items-center gap-1 rounded-md bg-green-600 px-3 py-2 text-white disabled:opacity-50"
-                        >
-                          <CheckCircle2 className="h-4 w-4" />
-                          Approve
-                        </button>
-                        <button
-                          disabled={busyId === item._id}
-                          onClick={() => void review(item, "REJECTED")}
-                          className="inline-flex items-center gap-1 rounded-md bg-red-600 px-3 py-2 text-white disabled:opacity-50"
-                        >
-                          <XCircle className="h-4 w-4" />
-                          Reject
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <DataTable
+          columns={columns}
+          data={filtered}
+          loading={loading}
+          emptyMessage="No pending seller products found."
+          getRowKey={(item, index) => item._id || String(index)}
+          className="rounded-none border-0 shadow-none"
+        />
       </section>
     </main>
   );

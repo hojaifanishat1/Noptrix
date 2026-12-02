@@ -1,5 +1,6 @@
 "use client";
 
+import { DataTable } from "@/components/tables";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Plus,
@@ -15,7 +16,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Loader2,
-  Filter,
 } from "lucide-react";
 
 import { collectionsAdminApi } from "@/services/api/collections-admin.api";
@@ -399,112 +399,179 @@ export default function CollectionsPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[850px] text-left text-sm">
-              <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800">
-                <tr>
-                  <th className="px-5 py-4">Collection</th>
-                  <th className="px-5 py-4">Products</th>
-                  <th className="px-5 py-4">Status</th>
-                  <th className="px-5 py-4">Featured</th>
-                  <th className="px-5 py-4">Sort Order</th>
-                  <th className="px-5 py-4 text-right">Actions</th>
-                </tr>
-              </thead>
+            <DataTable
+              columns={[
+                {
+                  key: "collection",
+                  header: "Collection",
+                  className: "px-5 py-4",
+                  headerClassName: "px-5 py-4",
+                  cell: (collection) => {
+                    return (
+                      <>
+                        <div className="flex items-center gap-3">
+                          {collection.image ? (
+                            <img
+                              src={collection.image}
+                              alt={collection.name}
+                              className="h-12 w-12 rounded-lg border object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-gray-100 dark:bg-gray-800">
+                              <ImageIcon size={20} className="text-gray-400" />
+                            </div>
+                          )}
 
-              <tbody className="divide-y dark:divide-gray-800">
-                {collections.map((collection) => (
-                  <tr key={collection._id} className="hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                    <td className="px-5 py-4">
-                      <div className="flex items-center gap-3">
-                        {collection.image ? (
-                          <img
-                            src={collection.image}
-                            alt={collection.name}
-                            className="h-12 w-12 rounded-lg border object-cover"
-                          />
-                        ) : (
-                          <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-gray-100 dark:bg-gray-800">
-                            <ImageIcon size={20} className="text-gray-400" />
+                          <div>
+                            <p className="font-semibold text-gray-900 dark:text-white">
+                              {collection.name}
+                            </p>
+                            <p className="text-xs text-gray-500">
+                              /{collection.slug}
+                            </p>
                           </div>
-                        )}
-
-                        <div>
-                          <p className="font-semibold text-gray-900 dark:text-white">
-                            {collection.name}
-                          </p>
-                          <p className="text-xs text-gray-500">
-                            /{collection.slug}
-                          </p>
                         </div>
-                      </div>
-                    </td>
-
-                    <td className="px-5 py-4">
-                      <button
-                        onClick={() => openProductManager(collection)}
-                        className="inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800"
-                      >
-                        <Package size={15} />
-                        {collection.products?.length ?? 0} Products
-                      </button>
-                    </td>
-
-                    <td className="px-5 py-4">
-                      <span
-                        className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                          collection.status === "ACTIVE"
-                            ? "bg-green-100 text-green-700"
-                            : "bg-gray-100 text-gray-600"
-                        }`}
-                      >
-                        {collection.status}
-                      </span>
-                    </td>
-
-                    <td className="px-5 py-4">
-                      {collection.isFeatured ? (
-                        <span className="inline-flex items-center gap-1 text-amber-600">
-                          <Star size={15} fill="currentColor" />
-                          Featured
-                        </span>
-                      ) : (
-                        <span className="text-gray-400">No</span>
-                      )}
-                    </td>
-
-                    <td className="px-5 py-4">{collection.sortOrder}</td>
-
-                    <td className="px-5 py-4">
-                      <div className="flex justify-end gap-2">
+                      </>
+                    );
+                  },
+                },
+                {
+                  key: "products",
+                  header: "Products",
+                  className: "px-5 py-4",
+                  headerClassName: "px-5 py-4",
+                  cell: (collection) => {
+                    return (
+                      <>
                         <button
-                          title="Manage products"
                           onClick={() => openProductManager(collection)}
-                          className="rounded-lg border p-2 hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800"
+                          className="inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800"
                         >
-                          <Package size={16} />
+                          <Package size={15} />
+                          {collection.products?.length ?? 0} Products
                         </button>
+                      </>
+                    );
+                  },
+                },
+                {
+                  key: "status",
+                  header: "Status",
+                  className: "px-5 py-4",
+                  headerClassName: "px-5 py-4",
+                  cell: (collection) => {
+                    return (
+                      <>
+                        <span
+                          className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                            collection.status === "ACTIVE"
+                              ? "bg-green-100 text-green-700"
+                              : "bg-gray-100 text-gray-600"
+                          }`}
+                        >
+                          {collection.status}
+                        </span>
+                      </>
+                    );
+                  },
+                },
+                {
+                  key: "featured",
+                  header: "Featured",
+                  className: "px-5 py-4",
+                  headerClassName: "px-5 py-4",
+                  cell: (collection) => {
+                    return (
+                      <>
+                        {collection.isFeatured ? (
+                          <span className="inline-flex items-center gap-1 text-amber-600">
+                            <Star size={15} fill="currentColor" />
+                            Featured
+                          </span>
+                        ) : (
+                          <span className="text-gray-400">No</span>
+                        )}
+                      </>
+                    );
+                  },
+                },
+                {
+                  key: "sort-order",
+                  header: "Sort Order",
+                  className: "px-5 py-4",
+                  headerClassName: "px-5 py-4",
+                  cell: (collection) => {
+                    return <>{collection.sortOrder}</>;
+                  },
+                },
+                {
+                  key: "actions",
+                  header: "Actions",
+                  className: "px-5 py-4",
+                  headerClassName: "px-5 py-4 text-right",
+                  cell: (collection) => {
+                    return (
+                      <>
+                        <div className="flex justify-end gap-2">
+                          <button
+                            title="Manage products"
+                            onClick={() => openProductManager(collection)}
+                            className="rounded-lg border p-2 hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800"
+                          >
+                            <Package size={16} />
+                          </button>
 
-                        <button
-                          title="Edit collection"
-                          onClick={() => openEditForm(collection)}
-                          className="rounded-lg border p-2 hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800"
-                        >
-                          <Pencil size={16} />
-                        </button>
+                          <button
+                            title="Edit collection"
+                            onClick={() => openEditForm(collection)}
+                            className="rounded-lg border p-2 hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800"
+                          >
+                            <Pencil size={16} />
+                          </button>
 
-                        <button
-                          title="Delete collection"
-                          onClick={() => void handleDelete(collection)}
-                          className="rounded-lg border p-2 text-red-600 hover:bg-red-50 dark:border-gray-700 dark:hover:bg-red-950"
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                          <button
+                            title="Delete collection"
+                            onClick={() => void handleDelete(collection)}
+                            className="rounded-lg border p-2 text-red-600 hover:bg-red-50 dark:border-gray-700 dark:hover:bg-red-950"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                      </>
+                    );
+                  },
+                },
+              ]}
+              data={collections}
+              getRowKey={(row, index) =>
+                String(
+                  (
+                    row as {
+                      _id?: unknown;
+                      id?: unknown;
+                      orderItemId?: unknown;
+                    }
+                  )._id ??
+                    (
+                      row as {
+                        _id?: unknown;
+                        id?: unknown;
+                        orderItemId?: unknown;
+                      }
+                    ).id ??
+                    (
+                      row as {
+                        _id?: unknown;
+                        id?: unknown;
+                        orderItemId?: unknown;
+                      }
+                    ).orderItemId ??
+                    index,
+                )
+              }
+
+              emptyMessage="No records found."
+            />
           </div>
         )}
 

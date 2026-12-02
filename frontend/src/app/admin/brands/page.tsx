@@ -1,5 +1,6 @@
 "use client";
 
+import { DataTable } from "@/components/tables";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -369,124 +370,192 @@ export default function AdminBrandsPage() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[900px] text-left text-sm">
-                <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-                  <tr>
-                    <th className="px-5 py-3">Brand</th>
-                    <th className="px-5 py-3">Website</th>
-                    <th className="px-5 py-3">Status</th>
-                    <th className="px-5 py-3">Sort order</th>
-                    <th className="px-5 py-3">Updated</th>
-                    <th className="px-5 py-3">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {brands.map((brand) => (
-                    <tr
-                      key={brand._id}
-                      className="align-middle transition hover:bg-slate-50/70"
-                    >
-                      <td className="px-5 py-4">
-                        <div className="flex items-center gap-3">
-                          {brand.logo ? (
-                            <img
-                              src={brand.logo}
-                              alt={`${brand.name} logo`}
-                              className="h-11 w-11 rounded-lg border border-slate-200 bg-white object-contain p-1"
-                            />
-                          ) : (
-                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-400">
-                              <Tags className="h-5 w-5" />
+              <DataTable
+                columns={[
+                  {
+                    key: "brand",
+                    header: "Brand",
+                    className: "px-5 py-4",
+                    headerClassName: "px-5 py-3",
+                    cell: (brand) => {
+                      return (
+                        <>
+                          <div className="flex items-center gap-3">
+                            {brand.logo ? (
+                              <img
+                                src={brand.logo}
+                                alt={`${brand.name} logo`}
+                                className="h-11 w-11 rounded-lg border border-slate-200 bg-white object-contain p-1"
+                              />
+                            ) : (
+                              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-400">
+                                <Tags className="h-5 w-5" />
+                              </div>
+                            )}
+                            <div className="min-w-0">
+                              <p className="truncate font-semibold text-slate-900">
+                                {brand.name}
+                              </p>
+                              <p className="truncate text-xs text-slate-500">
+                                {brand.slug}
+                              </p>
                             </div>
-                          )}
-                          <div className="min-w-0">
-                            <p className="truncate font-semibold text-slate-900">
-                              {brand.name}
-                            </p>
-                            <p className="truncate text-xs text-slate-500">
-                              {brand.slug}
-                            </p>
                           </div>
-                        </div>
-                      </td>
-                      <td className="px-5 py-4">
-                        {brand.website ? (
-                          <a
-                            href={brand.website}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 text-blue-700 hover:underline"
+                        </>
+                      );
+                    },
+                  },
+                  {
+                    key: "website",
+                    header: "Website",
+                    className: "px-5 py-4",
+                    headerClassName: "px-5 py-3",
+                    cell: (brand) => {
+                      return (
+                        <>
+                          {brand.website ? (
+                            <a
+                              href={brand.website}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 text-blue-700 hover:underline"
+                            >
+                              <span className="max-w-40 truncate">
+                                {brand.website.replace(/^https?:\/\//, "")}
+                              </span>
+                              <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                            </a>
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
+                        </>
+                      );
+                    },
+                  },
+                  {
+                    key: "status",
+                    header: "Status",
+                    className: "px-5 py-4",
+                    headerClassName: "px-5 py-3",
+                    cell: (brand) => {
+                      return (
+                        <>
+                          <select
+                            aria-label={`Status for ${brand.name}`}
+                            value={brand.status}
+                            disabled={actionId === brand._id}
+                            onChange={(event) =>
+                              void changeStatus(
+                                brand,
+                                event.target.value as BrandStatus,
+                              )
+                            }
+                            className={`rounded-full border-0 px-3 py-1.5 text-xs font-semibold outline-none ring-1 ring-inset disabled:opacity-50 ${
+                              brand.status === "ACTIVE"
+                                ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
+                                : "bg-slate-100 text-slate-600 ring-slate-200"
+                            }`}
                           >
-                            <span className="max-w-40 truncate">
-                              {brand.website.replace(/^https?:\/\//, "")}
-                            </span>
-                            <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-                          </a>
-                        ) : (
-                          <span className="text-slate-400">—</span>
-                        )}
-                      </td>
-                      <td className="px-5 py-4">
-                        <select
-                          aria-label={`Status for ${brand.name}`}
-                          value={brand.status}
-                          disabled={actionId === brand._id}
-                          onChange={(event) =>
-                            void changeStatus(
-                              brand,
-                              event.target.value as BrandStatus,
-                            )
-                          }
-                          className={`rounded-full border-0 px-3 py-1.5 text-xs font-semibold outline-none ring-1 ring-inset disabled:opacity-50 ${
-                            brand.status === "ACTIVE"
-                              ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
-                              : "bg-slate-100 text-slate-600 ring-slate-200"
-                          }`}
-                        >
-                          {STATUSES.map((value) => (
-                            <option key={value} value={value}>
-                              {value === "ACTIVE" ? "Active" : "Inactive"}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td className="px-5 py-4">
-                        <button
-                          type="button"
-                          disabled={actionId === brand._id}
-                          onClick={() => void changeSortOrder(brand)}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm tabular-nums text-slate-700 transition hover:bg-white disabled:opacity-50"
-                        >
-                          <ArrowUpDown className="h-3.5 w-3.5 text-slate-400" />
-                          {brand.sortOrder}
-                        </button>
-                      </td>
-                      <td className="whitespace-nowrap px-5 py-4 text-slate-500">
-                        {formatDate(brand.updatedAt)}
-                      </td>
-                      <td className="px-5 py-4">
-                        <div className="flex items-center gap-3">
-                          <Link
-                            href={`/admin/brands/${brand._id}`}
-                            className="font-semibold text-blue-700 hover:underline"
-                          >
-                            Edit
-                          </Link>
+                            {STATUSES.map((value) => (
+                              <option key={value} value={value}>
+                                {value === "ACTIVE" ? "Active" : "Inactive"}
+                              </option>
+                            ))}
+                          </select>
+                        </>
+                      );
+                    },
+                  },
+                  {
+                    key: "sort-order",
+                    header: "Sort order",
+                    className: "px-5 py-4",
+                    headerClassName: "px-5 py-3",
+                    cell: (brand) => {
+                      return (
+                        <>
                           <button
                             type="button"
                             disabled={actionId === brand._id}
-                            onClick={() => void deleteBrand(brand)}
-                            className="inline-flex items-center gap-1 font-medium text-red-600 hover:underline disabled:opacity-50"
+                            onClick={() => void changeSortOrder(brand)}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm tabular-nums text-slate-700 transition hover:bg-white disabled:opacity-50"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
-                            Delete
+                            <ArrowUpDown className="h-3.5 w-3.5 text-slate-400" />
+                            {brand.sortOrder}
                           </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                        </>
+                      );
+                    },
+                  },
+                  {
+                    key: "updated",
+                    header: "Updated",
+                    className: "whitespace-nowrap px-5 py-4 text-slate-500",
+                    headerClassName: "px-5 py-3",
+                    cell: (brand) => {
+                      return <>{formatDate(brand.updatedAt)}</>;
+                    },
+                  },
+                  {
+                    key: "actions",
+                    header: "Actions",
+                    className: "px-5 py-4",
+                    headerClassName: "px-5 py-3",
+                    cell: (brand) => {
+                      return (
+                        <>
+                          <div className="flex items-center gap-3">
+                            <Link
+                              href={`/admin/brands/${brand._id}`}
+                              className="font-semibold text-blue-700 hover:underline"
+                            >
+                              Edit
+                            </Link>
+                            <button
+                              type="button"
+                              disabled={actionId === brand._id}
+                              onClick={() => void deleteBrand(brand)}
+                              className="inline-flex items-center gap-1 font-medium text-red-600 hover:underline disabled:opacity-50"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              Delete
+                            </button>
+                          </div>
+                        </>
+                      );
+                    },
+                  },
+                ]}
+                data={brands}
+                getRowKey={(row, index) =>
+                  String(
+                    (
+                      row as {
+                        _id?: unknown;
+                        id?: unknown;
+                        orderItemId?: unknown;
+                      }
+                    )._id ??
+                      (
+                        row as {
+                          _id?: unknown;
+                          id?: unknown;
+                          orderItemId?: unknown;
+                        }
+                      ).id ??
+                      (
+                        row as {
+                          _id?: unknown;
+                          id?: unknown;
+                          orderItemId?: unknown;
+                        }
+                      ).orderItemId ??
+                      index,
+                  )
+                }
+
+                emptyMessage="No records found."
+              />
             </div>
           )}
 

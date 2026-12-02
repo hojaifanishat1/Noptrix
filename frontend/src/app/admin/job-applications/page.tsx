@@ -39,6 +39,7 @@ import { ridersApi } from "@/services/api/riders.api";
 import { useAuthStore } from "@/stores/auth.store";
 import JobApplicationReviewForm from "@/features/job-applications/job-application-review-form";
 import { jobVacanciesApi } from "@/services/api/job-vacancies.api";
+import { DataTable } from "@/components/tables";
 
 import type {
     JobVacancy,
@@ -1318,118 +1319,52 @@ export default function JobApplicationsPage() {
                     Desktop Table
                 ====================================================== */}
 
-                <div className="hidden overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm lg:block">
-                    <div className="overflow-x-auto">
-                        <table className="w-full min-w-[1100px] text-left">
-                            <thead className="border-b border-gray-200 bg-gray-50">
-                                <tr>
-                                    <th className="px-5 py-4 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                        Candidate
-                                    </th>
-
-                                    <th className="px-5 py-4 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                        Position
-                                    </th>
-
-                                    <th className="px-5 py-4 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                        Applied
-                                    </th>
-
-                                    <th className="px-5 py-4 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                        Status
-                                    </th>
-
-                                    <th className="px-5 py-4 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                        Next action
-                                    </th>
-
-                                    <th className="w-12 px-3 py-4" />
-                                </tr>
-                            </thead>
-
-                            <tbody className="divide-y divide-gray-100">
-                                {loading ? (
-                                    <ApplicationSkeletonRows />
-                                ) : applications.length ===
-                                  0 ? (
-                                    <EmptyState
-                                        hasFilters={
-                                            hasFilters
-                                        }
-                                        onClear={
-                                            clearFilters
-                                        }
-                                    />
-                                ) : (
-                                    applications.map(
-                                        (
-                                            application,
-                                        ) => {
-                                            const nextStatuses =
-                                                STATUS_TRANSITIONS[
-                                                    application.status
-                                                ];
-
-                                            const StatusIcon =
-                                                STATUS_ICONS[
-                                                    application.status
-                                                ];
-
-                                            return (
-                                                <ApplicationRow
-                                                    key={
-                                                        application._id
-                                                    }
-                                                    application={
-                                                        application
-                                                    }
-                                                    nextStatuses={
-                                                        nextStatuses
-                                                    }
-                                                    StatusIcon={
-                                                        StatusIcon
-                                                    }
-                                                    isExpanded={
-                                                        expandedId ===
-                                                        application._id
-                                                    }
-                                                    isUpdating={
-                                                        updatingId ===
-                                                        application._id
-                                                    }
-                                                    onToggle={() =>
-                                                        setExpandedId(
-                                                            (
-                                                                current,
-                                                            ) =>
-                                                                current ===
-                                                                application._id
-                                                                    ? null
-                                                                    : application._id,
-                                                        )
-                                                    }
-                                                    onUpdateStatus={
-                                                        updateStatus
-                                                    }
-                                                    onCreateEmployeeInvitation={() =>
-                                                        goToEmployeeInvitation(
-                                                            router,
-                                                            application._id,
-                                                        )
-                                                    }
-                                                    onConvertToRider={
-                                                        convertApplicationToRider
-                                                    }
-                                                    isOwner={isOwner}
-                                                />
-                                            );
-                                        },
-                                    )
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
+        <div className="hidden lg:block">
+          {loading || applications.length > 0 ? (
+            <DataTable
+              data={applications}
+              loading={loading}
+              getRowKey={(application, index) =>
+                String(
+                  ("_id" in application ? application._id : undefined) ??
+                    ("id" in application ? application.id : undefined) ??
+                    index,
+                )
+              }
+              columns={[
+                {
+                  key: "application",
+                  header: "Applications",
+                  className: "p-0",
+                  cell: (application) => (
+                    <ApplicationRow
+                      application={application}
+                      nextStatuses={STATUS_TRANSITIONS[application.status]}
+                      StatusIcon={STATUS_ICONS[application.status]}
+                      isExpanded={expandedId === application._id}
+                      isUpdating={updatingId === application._id}
+                      onToggle={() =>
+                        setExpandedId((current) =>
+                          current === application._id ? null : application._id,
+                        )
+                      }
+                      onUpdateStatus={updateStatus}
+                      onCreateEmployeeInvitation={() =>
+                        goToEmployeeInvitation(router, application._id)
+                      }
+                      onConvertToRider={convertApplicationToRider}
+                      isOwner={isOwner}
+                    />
+                  ),
+                },
+              ]}
+            />
+          ) : (
+            <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+              <EmptyState hasFilters={hasFilters} onClear={clearFilters} />
+            </div>
+          )}
+        </div>
 
 
                 {/* ======================================================
@@ -1728,12 +1663,8 @@ function ApplicationRow({
         application.vacancyId.vacancyType === "RIDER";
 
     return (
-        <tr className="group">
-            <td
-                colSpan={6}
-                className="p-0"
-            >
-                <div className="grid min-w-[1100px] grid-cols-[1.25fr_1.25fr_0.85fr_1fr_1fr_48px] items-center transition hover:bg-gray-50">
+        <div className="group">
+            <div className="grid min-w-[1100px] grid-cols-[1.25fr_1.25fr_0.85fr_1fr_1fr_48px] items-center transition hover:bg-gray-50">
 
                     {/* Candidate */}
 
@@ -1922,8 +1853,7 @@ function ApplicationRow({
                         }
                     />
                 )}
-            </td>
-        </tr>
+        </div>
     );
 }
 
@@ -2621,58 +2551,6 @@ function EmptyState({
                 </div>
             </td>
         </tr>
-    );
-}
-
-
-/*
-|--------------------------------------------------------------------------
-| Desktop Loading Skeleton
-|--------------------------------------------------------------------------
-*/
-
-function ApplicationSkeletonRows() {
-    return (
-        <>
-            {Array.from(
-                {
-                    length: 6,
-                },
-                (_, index) => (
-                    <tr
-                        key={
-                            index
-                        }
-                    >
-                        <td
-                            colSpan={6}
-                            className="p-0"
-                        >
-                            <div className="grid min-w-[1100px] grid-cols-[1.25fr_1.25fr_0.85fr_1fr_1fr_48px] items-center">
-                                {Array.from(
-                                    {
-                                        length: 6,
-                                    },
-                                    (
-                                        __,
-                                        cellIndex,
-                                    ) => (
-                                        <div
-                                            key={
-                                                cellIndex
-                                            }
-                                            className="px-5 py-6"
-                                        >
-                                            <div className="h-4 animate-pulse rounded bg-gray-100" />
-                                        </div>
-                                    ),
-                                )}
-                            </div>
-                        </td>
-                    </tr>
-                ),
-            )}
-        </>
     );
 }
 

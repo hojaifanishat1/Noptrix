@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Plus, RefreshCw, Search } from "lucide-react";
+import { DataTable, type DataTableColumn } from "@/components/tables";
 import { sellerOpportunitiesApi } from "@/services/api/seller-opportunities.api";
 import {
   SELLER_OPPORTUNITY_STATUSES,
@@ -52,6 +53,39 @@ export default function SellerOpportunitiesPage() {
   }, [searchInput]);
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const columns: DataTableColumn<SellerOpportunity>[] = [
+    {
+      key: "opportunity",
+      header: "Opportunity",
+      cell: (item) => (
+        <>
+          <Link href={`/admin/seller-opportunities/${item._id}`} className="font-semibold text-gray-900 hover:underline">{item.title}</Link>
+          <p className="mt-1 text-xs text-gray-500">/{item.slug}</p>
+        </>
+      ),
+    },
+    { key: "category", header: "Category", cell: (item) => item.category, className: "text-gray-600" },
+    { key: "target", header: "Target", cell: (item) => item.targetSellerCount.toLocaleString(), className: "text-gray-600" },
+    { key: "visibility", header: "Visibility", cell: (item) => item.visibility, className: "text-gray-600" },
+    {
+      key: "status",
+      header: "Status",
+      cell: (item) => <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700">{item.status}</span>,
+    },
+    {
+      key: "deadline",
+      header: "Deadline",
+      cell: (item) => item.applicationDeadline ? new Date(item.applicationDeadline).toLocaleDateString() : "—",
+      className: "text-gray-600",
+    },
+    {
+      key: "action",
+      header: "Action",
+      headerClassName: "text-right",
+      className: "text-right",
+      cell: (item) => <Link href={`/admin/seller-opportunities/${item._id}`} className="font-semibold text-slate-700 hover:underline">Manage →</Link>,
+    },
+  ];
 
   return (
     <main className="min-h-full bg-gray-50 p-4 md:p-8">
@@ -90,46 +124,14 @@ export default function SellerOpportunitiesPage() {
             <h2 className="font-bold text-gray-900">All opportunities</h2>
             <span className="text-xs text-gray-500">{total.toLocaleString()} total</span>
           </div>
-          {loading ? (
-            <div className="p-8 text-sm text-gray-500">Loading opportunities...</div>
-          ) : items.length === 0 ? (
-            <div className="p-12 text-center">
-              <h3 className="font-semibold text-gray-900">No opportunities found</h3>
-              <p className="mt-2 text-sm text-gray-500">Create an opportunity or change your search filters.</p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[850px] text-left text-sm">
-                <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
-                  <tr>
-                    <th className="px-5 py-3">Opportunity</th>
-                    <th className="px-5 py-3">Category</th>
-                    <th className="px-5 py-3">Target</th>
-                    <th className="px-5 py-3">Visibility</th>
-                    <th className="px-5 py-3">Status</th>
-                    <th className="px-5 py-3">Deadline</th>
-                    <th className="px-5 py-3 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {items.map((item) => (
-                    <tr key={item._id} className="hover:bg-gray-50">
-                      <td className="px-5 py-4">
-                        <Link href={`/admin/seller-opportunities/${item._id}`} className="font-semibold text-gray-900 hover:underline">{item.title}</Link>
-                        <p className="mt-1 text-xs text-gray-500">/{item.slug}</p>
-                      </td>
-                      <td className="px-5 py-4 text-gray-600">{item.category}</td>
-                      <td className="px-5 py-4 text-gray-600">{item.targetSellerCount.toLocaleString()}</td>
-                      <td className="px-5 py-4 text-gray-600">{item.visibility}</td>
-                      <td className="px-5 py-4"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700">{item.status}</span></td>
-                      <td className="px-5 py-4 text-gray-600">{item.applicationDeadline ? new Date(item.applicationDeadline).toLocaleDateString() : "—"}</td>
-                      <td className="px-5 py-4 text-right"><Link href={`/admin/seller-opportunities/${item._id}`} className="font-semibold text-slate-700 hover:underline">Manage →</Link></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+          <DataTable
+            columns={columns}
+            data={items}
+            loading={loading}
+            emptyMessage="Create an opportunity or change your search filters."
+            getRowKey={(item, index) => item._id || String(index)}
+            className="rounded-none border-0 shadow-none"
+          />
           <div className="flex items-center justify-between border-t border-gray-100 px-5 py-4">
             <p className="text-xs text-gray-500">Page {page} of {totalPages}</p>
             <div className="flex gap-2">

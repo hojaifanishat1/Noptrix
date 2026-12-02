@@ -1,5 +1,7 @@
 "use client";
 
+import { DataTable } from "@/components/tables";
+
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
   AlertCircle,
@@ -337,52 +339,88 @@ export default function RecruitmentReportsPage() {
                 </div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[900px] text-left text-sm">
-                    <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-                      <tr>
-                        <th className="px-5 py-3">Vacancy</th>
-                        <th className="px-5 py-3">Department</th>
-                        <th className="px-5 py-3">Status</th>
-                        <th className="px-5 py-3">Total</th>
-                        <th className="px-5 py-3">In review</th>
-                        <th className="px-5 py-3">Interview</th>
-                        <th className="px-5 py-3">Selected</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {report.vacancies.map((vacancy) => (
-                        <tr
-                          key={vacancy.vacancyId}
-                          className="hover:bg-slate-50/70"
-                        >
-                          <td className="px-5 py-4 font-semibold text-slate-900">
-                            {vacancy.title}
-                          </td>
-                          <td className="px-5 py-4 text-slate-600">
-                            {vacancy.department}
-                          </td>
-                          <td className="px-5 py-4 text-slate-600">
-                            {formatVacancyStatus(vacancy.status)}
-                          </td>
-                          <td className="px-5 py-4 font-semibold tabular-nums text-slate-900">
+                  <DataTable
+                    data={report.vacancies}
+                    getRowKey={(vacancy, rowIndex) =>
+                      String(vacancy.vacancyId ?? rowIndex)
+                    }
+                    className="min-w-[900px]"
+                    columns={[
+                      {
+                        key: "column-1",
+                        header: "Vacancy",
+                        className: "px-5 py-4 font-semibold text-slate-900",
+                        headerClassName: "px-5 py-3",
+                        cell: (vacancy) => <div>{vacancy.title}</div>,
+                      },
+                      {
+                        key: "column-2",
+                        header: "Department",
+                        className: "px-5 py-4 text-slate-600",
+                        headerClassName: "px-5 py-3",
+                        cell: (vacancy) => (
+                          <div>{vacancy.department}</div>
+                        ),
+                      },
+                      {
+                        key: "column-3",
+                        header: "Status",
+                        className: "px-5 py-4 text-slate-600",
+                        headerClassName: "px-5 py-3",
+                        cell: (vacancy) => (
+                          <div>{formatVacancyStatus(vacancy.status)}</div>
+                        ),
+                      },
+                      {
+                        key: "column-4",
+                        header: "Total",
+                        className:
+                          "px-5 py-4 font-semibold tabular-nums text-slate-900",
+                        headerClassName: "px-5 py-3",
+                        cell: (vacancy) => (
+                          <div>
                             {vacancy.totalApplications.toLocaleString()}
-                          </td>
-                          <td className="px-5 py-4 tabular-nums text-slate-600">
+                          </div>
+                        ),
+                      },
+                      {
+                        key: "column-5",
+                        header: "In review",
+                        className: "px-5 py-4 tabular-nums text-slate-600",
+                        headerClassName: "px-5 py-3",
+                        cell: (vacancy) => (
+                          <div>
                             {(
                               vacancy.statusCounts.UNDER_REVIEW +
                               vacancy.statusCounts.SHORTLISTED
                             ).toLocaleString()}
-                          </td>
-                          <td className="px-5 py-4 tabular-nums text-slate-600">
+                          </div>
+                        ),
+                      },
+                      {
+                        key: "column-6",
+                        header: "Interview",
+                        className: "px-5 py-4 tabular-nums text-slate-600",
+                        headerClassName: "px-5 py-3",
+                        cell: (vacancy) => (
+                          <div>
                             {vacancy.statusCounts.INTERVIEW.toLocaleString()}
-                          </td>
-                          <td className="px-5 py-4 tabular-nums text-emerald-700">
+                          </div>
+                        ),
+                      },
+                      {
+                        key: "column-7",
+                        header: "Selected",
+                        className: "px-5 py-4 tabular-nums text-emerald-700",
+                        headerClassName: "px-5 py-3",
+                        cell: (vacancy) => (
+                          <div>
                             {vacancy.statusCounts.SELECTED.toLocaleString()}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                          </div>
+                        ),
+                      },
+                    ]}
+                  />
                 </div>
               )}
             </section>

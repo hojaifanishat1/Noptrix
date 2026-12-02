@@ -1,5 +1,6 @@
 "use client";
 
+import { DataTable } from "@/components/tables";
 import type { CancellationListResult } from "@/features/cancellations/cancellation.types";
 
 
@@ -11,9 +12,6 @@ import {
 
 import {
   AlertCircle,
-  ArrowDown,
-  ArrowUp,
-  CalendarDays,
   Check,
   CheckCircle2,
   ChevronLeft,
@@ -717,177 +715,196 @@ export default function AdminCancellationsPage() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1000px] text-left text-sm">
-            <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800/70 dark:text-gray-400">
-              <tr>
-                <th className="px-5 py-3">Request</th>
-                <th className="px-5 py-3">Customer</th>
-                <th className="px-5 py-3">Order</th>
-                <th className="px-5 py-3">Reason</th>
-                <th className="px-5 py-3">Refund</th>
-                <th className="px-5 py-3">Status</th>
-                <th className="px-5 py-3">Created</th>
-                <th className="px-5 py-3 text-right">Action</th>
-              </tr>
-            </thead>
-
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-              {loading ? (
-                <tr>
-                  <td
-                    colSpan={8}
-                    className="px-5 py-16 text-center"
-                  >
-                    <Loader2
-                      className="mx-auto animate-spin text-blue-600"
-                      size={28}
-                    />
-
-                    <p className="mt-3 text-sm text-gray-500">
-                      Loading cancellation requests...
-                    </p>
-                  </td>
-                </tr>
-              ) : items.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={8}
-                    className="px-5 py-16 text-center"
-                  >
-                    <FileText
-                      size={30}
-                      className="mx-auto text-gray-400"
-                    />
-
-                    <p className="mt-3 font-medium text-gray-700 dark:text-gray-300">
-                      No cancellation requests found
-                    </p>
-
-                    <p className="mt-1 text-xs text-gray-500">
-                      Try changing your filters.
-                    </p>
-                  </td>
-                </tr>
-              ) : (
-                items.map((item) => {
-                  const user = getUser(item.userId);
-                  const order = getOrder(item.orderId);
-
+          <DataTable
+            columns={[
+              {
+                key: "request",
+                header: "Request",
+                className: "px-5 py-4",
+                headerClassName: "px-5 py-3",
+                cell: (item) => {
                   return (
-                    <tr
-                      key={item._id}
-                      className="hover:bg-gray-50 dark:hover:bg-gray-800/40"
-                    >
-                      <td className="px-5 py-4">
-                        <p className="font-semibold text-gray-900 dark:text-white">
-                          {item.cancellationNumber}
-                        </p>
-
+                    <>
+                      <p className="font-semibold text-gray-900 dark:text-white">
+                        {item.cancellationNumber}
+                      </p>
+                      <p className="mt-1 text-xs text-gray-500">{item._id}</p>
+                    </>
+                  );
+                },
+              },
+              {
+                key: "customer",
+                header: "Customer",
+                className: "px-5 py-4",
+                headerClassName: "px-5 py-3",
+                cell: (item) => {
+                  const user = getUser(item.userId);
+                  return (
+                    <>
+                      <p className="font-medium text-gray-800 dark:text-gray-200">
+                        {user?.name ?? "Customer"}
+                      </p>
+                      <p className="mt-1 text-xs text-gray-500">
+                        {user?.email ?? "—"}
+                      </p>
+                    </>
+                  );
+                },
+              },
+              {
+                key: "order",
+                header: "Order",
+                className: "px-5 py-4",
+                headerClassName: "px-5 py-3",
+                cell: (item) => {
+                  const order = getOrder(item.orderId);
+                  return (
+                    <>
+                      <p className="font-medium text-gray-800 dark:text-gray-200">
+                        {order?.orderNumber ??
+                          (typeof item.orderId === "string"
+                            ? item.orderId
+                            : (order?._id ?? "—"))}
+                      </p>
+                      <p className="mt-1 text-xs text-gray-500">
+                        {order?.status ?? "—"}
+                      </p>
+                    </>
+                  );
+                },
+              },
+              {
+                key: "reason",
+                header: "Reason",
+                className: "px-5 py-4",
+                headerClassName: "px-5 py-3",
+                cell: (item) => {
+                  return (
+                    <>
+                      <span className="text-gray-700 dark:text-gray-300">
+                        {item.reason.replaceAll("_", " ")}
+                      </span>
+                    </>
+                  );
+                },
+              },
+              {
+                key: "refund",
+                header: "Refund",
+                className: "px-5 py-4",
+                headerClassName: "px-5 py-3",
+                cell: (item) => {
+                  return (
+                    <>
+                      <p className="font-semibold text-gray-900 dark:text-white">
+                        {formatMoney(item.requestedRefundAmount, item.currency)}
+                      </p>
+                      {item.approvedRefundAmount !== undefined && (
                         <p className="mt-1 text-xs text-gray-500">
-                          {item._id}
-                        </p>
-                      </td>
-
-                      <td className="px-5 py-4">
-                        <p className="font-medium text-gray-800 dark:text-gray-200">
-                          {user?.name ?? "Customer"}
-                        </p>
-
-                        <p className="mt-1 text-xs text-gray-500">
-                          {user?.email ?? "—"}
-                        </p>
-                      </td>
-
-                      <td className="px-5 py-4">
-                        <p className="font-medium text-gray-800 dark:text-gray-200">
-                          {order?.orderNumber ??
-                            (typeof item.orderId === "string"
-                              ? item.orderId
-                              : order?._id ?? "—")}
-                        </p>
-
-                        <p className="mt-1 text-xs text-gray-500">
-                          {order?.status ?? "—"}
-                        </p>
-                      </td>
-
-                      <td className="px-5 py-4">
-                        <span className="text-gray-700 dark:text-gray-300">
-                          {item.reason.replaceAll("_", " ")}
-                        </span>
-                      </td>
-
-                      <td className="px-5 py-4">
-                        <p className="font-semibold text-gray-900 dark:text-white">
+                          Approved:{" "}
                           {formatMoney(
-                            item.requestedRefundAmount,
+                            item.approvedRefundAmount,
                             item.currency,
                           )}
                         </p>
-
-                        {item.approvedRefundAmount !== undefined && (
-                          <p className="mt-1 text-xs text-gray-500">
-                            Approved:{" "}
-                            {formatMoney(
-                              item.approvedRefundAmount,
-                              item.currency,
-                            )}
-                          </p>
-                        )}
-                      </td>
-
-                      <td className="px-5 py-4">
-                        <StatusBadge status={item.status} />
-                      </td>
-
-                      <td className="px-5 py-4 text-gray-600 dark:text-gray-400">
-                        {formatDate(item.createdAt)}
-                      </td>
-
-                      <td className="px-5 py-4">
-                        <div className="flex justify-end gap-2">
-                          <button
-                            type="button"
-                            onClick={() => void openDetails(item)}
-                            title="View details"
-                            className="rounded-lg border border-gray-300 p-2 text-gray-600 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
-                          >
-                            <Eye size={16} />
-                          </button>
-
-                          {item.status === "PENDING" && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  openReview(item, "APPROVED")
-                                }
-                                title="Approve"
-                                className="rounded-lg bg-green-600 p-2 text-white hover:bg-green-700"
-                              >
-                                <Check size={16} />
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  openReview(item, "REJECTED")
-                                }
-                                title="Reject"
-                                className="rounded-lg bg-red-600 p-2 text-white hover:bg-red-700"
-                              >
-                                <X size={16} />
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
+                      )}
+                    </>
                   );
-                })
-              )}
-            </tbody>
-          </table>
+                },
+              },
+              {
+                key: "status",
+                header: "Status",
+                className: "px-5 py-4",
+                headerClassName: "px-5 py-3",
+                cell: (item) => {
+                  return (
+                    <>
+                      <StatusBadge status={item.status} />
+                    </>
+                  );
+                },
+              },
+              {
+                key: "created",
+                header: "Created",
+                className: "px-5 py-4 text-gray-600 dark:text-gray-400",
+                headerClassName: "px-5 py-3",
+                cell: (item) => {
+                  return <>{formatDate(item.createdAt)}</>;
+                },
+              },
+              {
+                key: "action",
+                header: "Action",
+                className: "px-5 py-4",
+                headerClassName: "px-5 py-3 text-right",
+                cell: (item) => {
+                  return (
+                    <>
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => void openDetails(item)}
+                          title="View details"
+                          className="rounded-lg border border-gray-300 p-2 text-gray-600 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                        >
+                          <Eye size={16} />
+                        </button>
+
+                        {item.status === "PENDING" && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => openReview(item, "APPROVED")}
+                              title="Approve"
+                              className="rounded-lg bg-green-600 p-2 text-white hover:bg-green-700"
+                            >
+                              <Check size={16} />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => openReview(item, "REJECTED")}
+                              title="Reject"
+                              className="rounded-lg bg-red-600 p-2 text-white hover:bg-red-700"
+                            >
+                              <X size={16} />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </>
+                  );
+                },
+              },
+            ]}
+            data={items}
+            getRowKey={(row, index) =>
+              String(
+                (row as { _id?: unknown; id?: unknown; orderItemId?: unknown })
+                  ._id ??
+                  (
+                    row as {
+                      _id?: unknown;
+                      id?: unknown;
+                      orderItemId?: unknown;
+                    }
+                  ).id ??
+                  (
+                    row as {
+                      _id?: unknown;
+                      id?: unknown;
+                      orderItemId?: unknown;
+                    }
+                  ).orderItemId ??
+                  index,
+              )
+            }
+            loading={loading}
+            emptyMessage="No cancellation requests found."
+          />
         </div>
 
         {/* PAGINATION */}
@@ -1150,54 +1167,91 @@ export default function AdminCancellationsPage() {
                           </h3>
 
                           <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800">
-                            <table className="w-full min-w-[450px] text-sm">
-                              <thead className="bg-gray-50 text-xs text-gray-500 dark:bg-gray-800">
-                                <tr>
-                                  <th className="px-4 py-3 text-left">
-                                    Product
-                                  </th>
-                                  <th className="px-4 py-3 text-right">
-                                    Qty
-                                  </th>
-                                  <th className="px-4 py-3 text-right">
-                                    Unit Price
-                                  </th>
-                                  <th className="px-4 py-3 text-right">
-                                    Total
-                                  </th>
-                                </tr>
-                              </thead>
+                            <DataTable
+                              columns={[
+                                {
+                                  key: "product",
+                                  header: "Product",
+                                  className:
+                                    "px-4 py-3 font-medium text-gray-900 dark:text-white",
+                                  headerClassName: "px-4 py-3 text-left",
+                                  cell: (item) => {
+                                    return <>{item.productName}</>;
+                                  },
+                                },
+                                {
+                                  key: "qty",
+                                  header: "Qty",
+                                  className: "px-4 py-3 text-right",
+                                  headerClassName: "px-4 py-3 text-right",
+                                  cell: (item) => {
+                                    return <>{item.quantity}</>;
+                                  },
+                                },
+                                {
+                                  key: "unit-price",
+                                  header: "Unit Price",
+                                  className: "px-4 py-3 text-right",
+                                  headerClassName: "px-4 py-3 text-right",
+                                  cell: (item) => {
+                                    return (
+                                      <>
+                                        {formatMoney(
+                                          item.unitPrice,
+                                          selected.currency,
+                                        )}
+                                      </>
+                                    );
+                                  },
+                                },
+                                {
+                                  key: "total",
+                                  header: "Total",
+                                  className:
+                                    "px-4 py-3 text-right font-semibold",
+                                  headerClassName: "px-4 py-3 text-right",
+                                  cell: (item) => {
+                                    return (
+                                      <>
+                                        {formatMoney(
+                                          item.lineTotal,
+                                          selected.currency,
+                                        )}
+                                      </>
+                                    );
+                                  },
+                                },
+                              ]}
+                              data={selected.items}
+                              getRowKey={(row, index) =>
+                                String(
+                                  (
+                                    row as {
+                                      _id?: unknown;
+                                      id?: unknown;
+                                      orderItemId?: unknown;
+                                    }
+                                  )._id ??
+                                    (
+                                      row as {
+                                        _id?: unknown;
+                                        id?: unknown;
+                                        orderItemId?: unknown;
+                                      }
+                                    ).id ??
+                                    (
+                                      row as {
+                                        _id?: unknown;
+                                        id?: unknown;
+                                        orderItemId?: unknown;
+                                      }
+                                    ).orderItemId ??
+                                    index,
+                                )
+                              }
 
-                              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                                {selected.items.map((item, index) => (
-                                  <tr
-                                    key={item._id ?? item.orderItemId ?? index}
-                                  >
-                                    <td className="px-4 py-3 font-medium text-gray-900 dark:text-white">
-                                      {item.productName}
-                                    </td>
-
-                                    <td className="px-4 py-3 text-right">
-                                      {item.quantity}
-                                    </td>
-
-                                    <td className="px-4 py-3 text-right">
-                                      {formatMoney(
-                                        item.unitPrice,
-                                        selected.currency,
-                                      )}
-                                    </td>
-
-                                    <td className="px-4 py-3 text-right font-semibold">
-                                      {formatMoney(
-                                        item.lineTotal,
-                                        selected.currency,
-                                      )}
-                                    </td>
-                                  </tr>
-                                ))}
-                              </tbody>
-                            </table>
+                              emptyMessage="No cancellation requests found."
+                            />
                           </div>
                         </div>
 

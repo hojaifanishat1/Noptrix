@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { DataTable, type DataTableColumn } from "@/components/tables";
 
 import { sellerPayoutsAdminApi } from "@/services/api/seller-payouts-admin.api";
 import type {
@@ -125,6 +126,69 @@ export default function SellerPayoutsAdminPage() {
     }
   };
 
+  const columns: DataTableColumn<SellerPayout>[] = [
+    {
+      key: "seller-order",
+      header: "Seller / Order",
+      cell: (payout) => (
+        <>
+          <p className="font-medium">{getSellerName(payout)}</p>
+          <p className="text-xs text-gray-500">{payout.orderNumber}</p>
+          {payout.paymentReference && (
+            <p className="text-xs text-gray-500">Ref: {payout.paymentReference}</p>
+          )}
+        </>
+      ),
+    },
+    { key: "gross", header: "Gross", cell: (payout) => money(payout.grossAmount, payout.currency), className: "whitespace-nowrap" },
+    {
+      key: "commission",
+      header: "Commission",
+      cell: (payout) => (
+        <>
+          {money(payout.commissionAmount, payout.currency)}
+          <p className="text-xs text-gray-500">{payout.commissionRate}%</p>
+        </>
+      ),
+      className: "whitespace-nowrap",
+    },
+    { key: "net", header: "Net payout", cell: (payout) => money(payout.netAmount, payout.currency), className: "whitespace-nowrap font-medium" },
+    {
+      key: "status",
+      header: "Status",
+      cell: (payout) => <span className="rounded-full border px-2 py-1 text-xs">{payout.status}</span>,
+    },
+    {
+      key: "created",
+      header: "Created",
+      cell: (payout) => new Date(payout.createdAt).toLocaleDateString(),
+      className: "whitespace-nowrap text-gray-500",
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      cell: (payout) => (
+        <div className="flex flex-wrap gap-2">
+          {payout.status === "PENDING" && (
+            <button type="button" onClick={() => void updateStatus(payout, "APPROVED")} className="rounded border px-2 py-1 text-xs">
+              Approve
+            </button>
+          )}
+          {payout.status === "APPROVED" && (
+            <button type="button" onClick={() => void updateStatus(payout, "PAID")} className="rounded bg-green-700 px-2 py-1 text-xs text-white">
+              Mark Paid
+            </button>
+          )}
+          {(payout.status === "PENDING" || payout.status === "APPROVED") && (
+            <button type="button" onClick={() => void updateStatus(payout, "CANCELLED")} className="rounded border border-red-300 px-2 py-1 text-xs text-red-700">
+              Cancel
+            </button>
+          )}
+        </div>
+      ),
+    },
+  ];
+
   return (
     <main className="space-y-6 p-4 md:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -240,91 +304,14 @@ export default function SellerPayoutsAdminPage() {
           </span>
         </div>
 
-        {loading ? (
-          <p className="p-8 text-center text-sm text-gray-500">Loading payouts...</p>
-        ) : result.items.length === 0 ? (
-          <p className="p-8 text-center text-sm text-gray-500">No seller payouts found.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[1050px] text-left text-sm">
-              <thead className="bg-gray-50 text-xs uppercase text-gray-500">
-                <tr>
-                  <th className="p-3">Seller / Order</th>
-                  <th className="p-3">Gross</th>
-                  <th className="p-3">Commission</th>
-                  <th className="p-3">Net payout</th>
-                  <th className="p-3">Status</th>
-                  <th className="p-3">Created</th>
-                  <th className="p-3">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {result.items.map((payout) => (
-                  <tr key={payout._id}>
-                    <td className="p-3">
-                      <p className="font-medium">{getSellerName(payout)}</p>
-                      <p className="text-xs text-gray-500">{payout.orderNumber}</p>
-                      {payout.paymentReference && (
-                        <p className="text-xs text-gray-500">
-                          Ref: {payout.paymentReference}
-                        </p>
-                      )}
-                    </td>
-                    <td className="p-3 whitespace-nowrap">
-                      {money(payout.grossAmount, payout.currency)}
-                    </td>
-                    <td className="p-3 whitespace-nowrap">
-                      {money(payout.commissionAmount, payout.currency)}
-                      <p className="text-xs text-gray-500">{payout.commissionRate}%</p>
-                    </td>
-                    <td className="p-3 whitespace-nowrap font-medium">
-                      {money(payout.netAmount, payout.currency)}
-                    </td>
-                    <td className="p-3">
-                      <span className="rounded-full border px-2 py-1 text-xs">
-                        {payout.status}
-                      </span>
-                    </td>
-                    <td className="p-3 whitespace-nowrap text-gray-500">
-                      {new Date(payout.createdAt).toLocaleDateString()}
-                    </td>
-                    <td className="p-3">
-                      <div className="flex flex-wrap gap-2">
-                        {payout.status === "PENDING" && (
-                          <button
-                            type="button"
-                            onClick={() => void updateStatus(payout, "APPROVED")}
-                            className="rounded border px-2 py-1 text-xs"
-                          >
-                            Approve
-                          </button>
-                        )}
-                        {payout.status === "APPROVED" && (
-                          <button
-                            type="button"
-                            onClick={() => void updateStatus(payout, "PAID")}
-                            className="rounded bg-green-700 px-2 py-1 text-xs text-white"
-                          >
-                            Mark Paid
-                          </button>
-                        )}
-                        {(payout.status === "PENDING" || payout.status === "APPROVED") && (
-                          <button
-                            type="button"
-                            onClick={() => void updateStatus(payout, "CANCELLED")}
-                            className="rounded border border-red-300 px-2 py-1 text-xs text-red-700"
-                          >
-                            Cancel
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <DataTable
+          columns={columns}
+          data={result.items}
+          loading={loading}
+          emptyMessage="No seller payouts found."
+          getRowKey={(payout, index) => payout._id || String(index)}
+          className="rounded-none border-0 shadow-none"
+        />
       </section>
 
       <footer className="flex items-center justify-between gap-3">

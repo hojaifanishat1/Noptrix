@@ -4,6 +4,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { deliveryAdminApi, type DeliveryMethodRecord } from "@/services/api/delivery-admin.api";
+import { ActionMenu, StatusBadge } from "@/components/admin/ui";
+import { DataTable, type DataTableColumn } from "@/components/tables";
 
 import type {
   DeliveryFeeRule,
@@ -368,6 +370,84 @@ export default function DeliveryFeesWorkspace() {
     return "Unlinked method";
   }
 
+  const tableColumns: DataTableColumn<DeliveryFeeRule>[] = [
+    {
+      key: "fee-rule",
+      header: "Fee Rule",
+      width: "190px",
+      cell: (fee) => (
+        <>
+          <div className="font-medium">{fee.name}</div>
+          <div className="text-xs text-gray-500">{fee.slug}</div>
+        </>
+      ),
+    },
+    {
+      key: "zone",
+      header: "Zone",
+      width: "160px",
+      cell: (fee) =>
+        zones.find((zone) => zone._id === fee.deliveryZoneId)?.name ??
+        fee.deliveryZoneId ??
+        "Unlinked zone",
+    },
+    {
+      key: "method",
+      header: "Delivery Method",
+      width: "180px",
+      cell: (fee) => getMethodLabel(fee),
+    },
+    { key: "fee-type", header: "Fee Type", width: "150px", cell: (fee) => fee.method },
+    { key: "base-fee", header: "Base Fee", width: "120px", cell: (fee) => fee.baseFee },
+    { key: "per-kg", header: "Per KG", width: "120px", cell: (fee) => fee.perKgFee },
+    { key: "country", header: "Country", width: "100px", cell: (fee) => fee.country },
+    {
+      key: "status",
+      header: "Status",
+      width: "120px",
+      cell: (fee) => (
+        <StatusBadge
+          status={fee.status}
+          tone={fee.status === "active" ? "success" : "outline"}
+        />
+      ),
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      width: "100px",
+      headerClassName: "text-right",
+      className: "text-right",
+      cell: (fee) => (
+        <div className="flex justify-end">
+          <ActionMenu label={`Actions for fee rule ${fee.name}`}>
+            <button
+              type="button"
+              onClick={() => openEdit(fee)}
+              className="w-full rounded-md px-3 py-2 text-left text-sm hover:bg-muted"
+            >
+              Edit
+            </button>
+            <button
+              type="button"
+              onClick={() => void changeStatus(fee)}
+              className="w-full rounded-md px-3 py-2 text-left text-sm hover:bg-muted"
+            >
+              {fee.status === "active" ? "Disable" : "Enable"}
+            </button>
+            <button
+              type="button"
+              onClick={() => void remove(fee)}
+              className="w-full rounded-md px-3 py-2 text-left text-sm text-destructive hover:bg-destructive/10"
+            >
+              Delete
+            </button>
+          </ActionMenu>
+        </div>
+      ),
+    },
+  ];
+
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -717,109 +797,14 @@ export default function DeliveryFeesWorkspace() {
         </form>
       )}
 
-      <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-800">
-        <table className="w-full min-w-[1100px] text-left text-sm">
-          <thead className="bg-gray-50 dark:bg-gray-900">
-            <tr>
-              {[
-                "Fee Rule",
-                "Zone",
-                "Delivery Method",
-                "Fee Type",
-                "Base Fee",
-                "Per KG",
-                "Country",
-                "Status",
-                "Actions",
-              ].map((heading) => (
-                <th key={heading} className="px-4 py-3 font-medium">
-                  {heading}
-                </th>
-              ))}
-            </tr>
-          </thead>
-
-          <tbody>
-            {loading ? (
-              <tr>
-                <td colSpan={9} className="px-4 py-8 text-center">
-                  Loading fee rules...
-                </td>
-              </tr>
-            ) : items.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={9}
-                  className="px-4 py-8 text-center text-gray-500"
-                >
-                  No fee rules found.
-                </td>
-              </tr>
-            ) : (
-              items.map((fee) => {
-                const zone = zones.find(
-                  (item) => item._id === fee.deliveryZoneId,
-                );
-
-                return (
-                  <tr
-                    key={fee._id}
-                    className="border-t border-gray-200 dark:border-gray-800"
-                  >
-                    <td className="px-4 py-3">
-                      <div className="font-medium">{fee.name}</div>
-                      <div className="text-xs text-gray-500">
-                        {fee.slug}
-                      </div>
-                    </td>
-
-                    <td className="px-4 py-3">
-                      {zone?.name ?? fee.deliveryZoneId ?? "Unlinked zone"}
-                    </td>
-
-                    <td className="px-4 py-3">
-                      <div className="font-medium">
-                        {getMethodLabel(fee)}
-                      </div>
-                    </td>
-
-                    <td className="px-4 py-3">{fee.method}</td>
-                    <td className="px-4 py-3">{fee.baseFee}</td>
-                    <td className="px-4 py-3">{fee.perKgFee}</td>
-                    <td className="px-4 py-3">{fee.country}</td>
-                    <td className="px-4 py-3">{fee.status}</td>
-
-                    <td className="px-4 py-3">
-                      <div className="flex gap-2">
-                        <button
-                          onClick={() => openEdit(fee)}
-                          className="text-blue-600"
-                        >
-                          Edit
-                        </button>
-
-                        <button
-                          onClick={() => void changeStatus(fee)}
-                          className="text-amber-600"
-                        >
-                          {fee.status === "active" ? "Disable" : "Enable"}
-                        </button>
-
-                        <button
-                          onClick={() => void remove(fee)}
-                          className="text-red-600"
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        columns={tableColumns}
+        data={items}
+        getRowKey={(fee, index) => fee._id || String(index)}
+        loading={loading}
+        emptyMessage="No fee rules found."
+        defaultDensity="compact"
+      />
     </div>
   );
 }

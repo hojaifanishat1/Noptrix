@@ -18,6 +18,7 @@ import {
   XCircle,
 } from "lucide-react";
 
+import { DataTable, type DataTableColumn } from "@/components/tables";
 import {
   securityCenterApi,
   type SecurityOverview,
@@ -147,72 +148,93 @@ function EmptyState({ message }: { message: string }) {
 }
 
 function RecordTable({ records }: { records: SecurityRecord[] }) {
+  const columns: DataTableColumn<SecurityRecord>[] = [
+    {
+      key: "created",
+      header: "Date / Time",
+      width: "170px",
+      cell: (record) => formatDate(record.createdAt),
+    },
+    {
+      key: "action",
+      header: "Action",
+      width: "220px",
+      cell: (record) => (
+        <>
+          <span className="font-semibold text-slate-900">
+            {record.action}
+          </span>
+          {record.description && (
+            <p className="mt-1 max-w-xs truncate text-xs text-slate-500">
+              {record.description}
+            </p>
+          )}
+        </>
+      ),
+    },
+    {
+      key: "actor",
+      header: "Actor",
+      width: "170px",
+      cell: (record) => (
+        <>
+          <span className="font-medium text-slate-800">
+            {record.actorType}
+          </span>
+          <p className="mt-1 max-w-[150px] truncate text-xs text-slate-500">
+            {record.actorId ?? "Unknown actor"}
+          </p>
+        </>
+      ),
+    },
+    {
+      key: "resource",
+      header: "Resource",
+      width: "170px",
+      cell: (record) => (
+        <>
+          {record.resource}
+          {record.resourceId && (
+            <p className="mt-1 max-w-[150px] truncate text-xs text-slate-400">
+              {record.resourceId}
+            </p>
+          )}
+        </>
+      ),
+    },
+    {
+      key: "ip",
+      header: "IP Address",
+      width: "140px",
+      cell: (record) => record.ipAddress ?? "—",
+    },
+    {
+      key: "result",
+      header: "Result",
+      width: "120px",
+      cell: (record) =>
+        record.success ? (
+          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+            <CheckCircle2 className="h-3.5 w-3.5" />
+            Success
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700">
+            <XCircle className="h-3.5 w-3.5" />
+            Failed
+          </span>
+        ),
+    },
+  ];
+
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-      <table className="w-full min-w-[850px] text-left text-sm">
-        <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-          <tr>
-            <th className="px-4 py-3">Date / Time</th>
-            <th className="px-4 py-3">Action</th>
-            <th className="px-4 py-3">Actor</th>
-            <th className="px-4 py-3">Resource</th>
-            <th className="px-4 py-3">IP Address</th>
-            <th className="px-4 py-3">Result</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100">
-          {records.map((record) => (
-            <tr key={record._id} className="hover:bg-slate-50">
-              <td className="whitespace-nowrap px-4 py-3 text-slate-600">
-                {formatDate(record.createdAt)}
-              </td>
-              <td className="px-4 py-3">
-                <span className="font-semibold text-slate-900">
-                  {record.action}
-                </span>
-                {record.description && (
-                  <p className="mt-1 max-w-xs truncate text-xs text-slate-500">
-                    {record.description}
-                  </p>
-                )}
-              </td>
-              <td className="px-4 py-3">
-                <span className="font-medium text-slate-800">
-                  {record.actorType}
-                </span>
-                <p className="mt-1 max-w-[150px] truncate text-xs text-slate-500">
-                  {record.actorId ?? "Unknown actor"}
-                </p>
-              </td>
-              <td className="px-4 py-3 text-slate-600">
-                {record.resource}
-                {record.resourceId && (
-                  <p className="mt-1 max-w-[150px] truncate text-xs text-slate-400">
-                    {record.resourceId}
-                  </p>
-                )}
-              </td>
-              <td className="px-4 py-3 text-slate-600">
-                {record.ipAddress ?? "—"}
-              </td>
-              <td className="px-4 py-3">
-                {record.success ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    Success
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700">
-                    <XCircle className="h-3.5 w-3.5" />
-                    Failed
-                  </span>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      columns={columns}
+      data={records}
+      getRowKey={(record, index) => record._id || String(index)}
+      emptyMessage="No security records found."
+      defaultDensity="compact"
+    />
   );
 }
 
@@ -225,71 +247,91 @@ function SessionTable({
   revokingId: string;
   onRevoke: (id: string) => void;
 }) {
+  const columns: DataTableColumn<SecuritySession>[] = [
+    {
+      key: "account",
+      header: "Account",
+      width: "200px",
+      cell: (session) => (
+        <>
+          <p className="font-semibold text-slate-900">{session.name}</p>
+          <p className="text-xs text-slate-500">
+            {session.email ?? session.phone ?? session.userId}
+          </p>
+        </>
+      ),
+    },
+    {
+      key: "type",
+      header: "Type",
+      width: "120px",
+      cell: (session) => session.accountType,
+    },
+    {
+      key: "ip",
+      header: "IP Address",
+      width: "140px",
+      cell: (session) => session.ipAddress ?? "—",
+    },
+    {
+      key: "device",
+      header: "Device / Browser",
+      width: "240px",
+      cell: (session) => (
+        <>
+          <p className="line-clamp-2 break-words text-xs text-slate-600">
+            {session.userAgent ?? "Unknown device"}
+          </p>
+          {session.deviceId && (
+            <p className="mt-1 truncate text-xs text-slate-400">
+              Device: {session.deviceId}
+            </p>
+          )}
+        </>
+      ),
+    },
+    {
+      key: "last-activity",
+      header: "Last Activity",
+      width: "170px",
+      cell: (session) => formatDate(session.lastUsedAt),
+    },
+    {
+      key: "expires",
+      header: "Expires",
+      width: "170px",
+      cell: (session) => formatDate(session.expiresAt),
+    },
+    {
+      key: "action",
+      header: "Action",
+      width: "130px",
+      cell: (session) => (
+        <button
+          type="button"
+          disabled={revokingId === session.sessionId}
+          onClick={() => onRevoke(session.sessionId)}
+          className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+        >
+          {revokingId === session.sessionId && (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          )}
+          Revoke
+        </button>
+      ),
+    },
+  ];
+
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-      <table className="w-full min-w-[900px] text-left text-sm">
-        <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-          <tr>
-            <th className="px-4 py-3">Account</th>
-            <th className="px-4 py-3">Type</th>
-            <th className="px-4 py-3">IP Address</th>
-            <th className="px-4 py-3">Device / Browser</th>
-            <th className="px-4 py-3">Last Activity</th>
-            <th className="px-4 py-3">Expires</th>
-            <th className="px-4 py-3">Action</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100">
-          {sessions.map((session) => (
-            <tr key={session.sessionId} className="hover:bg-slate-50">
-              <td className="px-4 py-3">
-                <p className="font-semibold text-slate-900">
-                  {session.name}
-                </p>
-                <p className="text-xs text-slate-500">
-                  {session.email ?? session.phone ?? session.userId}
-                </p>
-              </td>
-              <td className="px-4 py-3 text-slate-600">
-                {session.accountType}
-              </td>
-              <td className="px-4 py-3 text-slate-600">
-                {session.ipAddress ?? "—"}
-              </td>
-              <td className="max-w-[220px] px-4 py-3 text-xs text-slate-600">
-                <p className="line-clamp-2 break-words">
-                  {session.userAgent ?? "Unknown device"}
-                </p>
-                {session.deviceId && (
-                  <p className="mt-1 truncate text-slate-400">
-                    Device: {session.deviceId}
-                  </p>
-                )}
-              </td>
-              <td className="whitespace-nowrap px-4 py-3 text-slate-600">
-                {formatDate(session.lastUsedAt)}
-              </td>
-              <td className="whitespace-nowrap px-4 py-3 text-slate-600">
-                {formatDate(session.expiresAt)}
-              </td>
-              <td className="px-4 py-3">
-                <button
-                  type="button"
-                  disabled={revokingId === session.sessionId}
-                  onClick={() => onRevoke(session.sessionId)}
-                  className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
-                >
-                  {revokingId === session.sessionId && (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  )}
-                  Revoke
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      columns={columns}
+      data={sessions}
+      getRowKey={(session, index) =>
+        session.sessionId || String(index)
+      }
+      emptyMessage="No active sessions found."
+      defaultDensity="compact"
+    />
   );
 }
 

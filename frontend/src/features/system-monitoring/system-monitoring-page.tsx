@@ -14,6 +14,7 @@ import {
   XCircle,
   Zap,
 } from "lucide-react";
+import { DataTable, type DataTableColumn } from "@/components/tables";
 
 import {
   systemMonitoringApi,
@@ -207,6 +208,18 @@ function ArraySection({
     const columns = Array.from(
       new Set(value.flatMap((item) => Object.keys(item))),
     );
+    const tableColumns: DataTableColumn<DataRecord>[] = columns.map(
+      (column) => ({
+        key: column,
+        header: labelize(column),
+        cell: (item) =>
+          isStatusKey(column) ? (
+            <StatusBadge value={item[column]} />
+          ) : (
+            formatValue(item[column])
+          ),
+      }),
+    );
 
     return (
       <section className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950">
@@ -217,34 +230,16 @@ function ArraySection({
           <p className="mt-1 text-xs text-gray-500">{value.length} records</p>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[600px] text-left text-sm">
-            <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-900 dark:text-gray-400">
-              <tr>
-                {columns.map((column) => (
-                  <th key={column} className="px-4 py-3 font-semibold">
-                    {labelize(column)}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-              {value.map((item, index) => (
-                <tr key={index}>
-                  {columns.map((column) => (
-                    <td key={column} className="max-w-xs break-words px-4 py-3 text-gray-700 dark:text-gray-300">
-                      {isStatusKey(column) ? (
-                        <StatusBadge value={item[column]} />
-                      ) : (
-                        formatValue(item[column])
-                      )}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          columns={tableColumns}
+          data={value}
+          getRowKey={(item, index) =>
+            String(item._id ?? item.id ?? item.key ?? index)
+          }
+          emptyMessage="No records found."
+          defaultDensity="compact"
+          className="rounded-none border-0 shadow-none"
+        />
       </section>
     );
   }

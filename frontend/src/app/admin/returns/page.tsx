@@ -1,5 +1,7 @@
 "use client";
 
+import { DataTable } from "@/components/tables";
+
 import { useCallback, useEffect, useState } from "react";
 
 import {
@@ -12,7 +14,6 @@ import {
   ChevronLeft,
   ChevronRight,
   ClipboardList,
-  Wallet,
   Clock,
   X,
   Image as ImageIcon,
@@ -646,35 +647,34 @@ export default function ReturnsPage() {
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[850px] text-left text-sm">
-                <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-950 dark:text-gray-400">
-                  <tr>
-                    <th className="px-5 py-3">Return</th>
-                    <th className="px-5 py-3">Customer</th>
-                    <th className="px-5 py-3">Items</th>
-                    <th className="px-5 py-3">Resolution</th>
-                    <th className="px-5 py-3">Requested amount</th>
-                    <th className="px-5 py-3">Status</th>
-                    <th className="px-5 py-3">Date</th>
-                    <th className="px-5 py-3 text-right">Action</th>
-                  </tr>
-                </thead>
-
-                <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                  {items.map((item) => (
-                    <tr
-                      key={item._id}
-                      className="hover:bg-gray-50 dark:hover:bg-gray-800/40"
-                    >
-                      <td className="px-5 py-4">
+              <DataTable
+                data={items}
+                getRowKey={(item, rowIndex) => String(item._id ?? rowIndex)}
+                className="min-w-[850px]"
+                columns={[
+                  {
+                    key: "column-1",
+                    header: "Return",
+                    className: "px-5 py-4",
+                    headerClassName: "px-5 py-3",
+                    cell: (item) => (
+                      <div>
                         <p className="font-semibold text-gray-900 dark:text-white">
                           {item.returnNumber}
                         </p>
                         <p className="mt-1 text-xs text-gray-500">
                           Order: {getRelation(item.orderId)}
                         </p>
-                      </td>
-                      <td className="px-5 py-4">
+                      </div>
+                    ),
+                  },
+                  {
+                    key: "column-2",
+                    header: "Customer",
+                    className: "px-5 py-4",
+                    headerClassName: "px-5 py-3",
+                    cell: (item) => (
+                      <div>
                         <p className="font-medium text-gray-800 dark:text-gray-200">
                           {getRelation(item.userId)}
                         </p>
@@ -683,23 +683,66 @@ export default function ReturnsPage() {
                             {item.userId?.email || ""}
                           </p>
                         )}
-                      </td>
-                      <td className="px-5 py-4">
-                        {item.items?.length ?? 0} item(s)
-                      </td>
-                      <td className="px-5 py-4">
-                        {item.resolution.replaceAll("_", " ")}
-                      </td>
-                      <td className="px-5 py-4 font-medium text-gray-900 dark:text-white">
+                      </div>
+                    ),
+                  },
+                  {
+                    key: "column-3",
+                    header: "Items",
+                    className: "px-5 py-4",
+                    headerClassName: "px-5 py-3",
+                    cell: (item) => (
+                      <div>{item.items?.length ?? 0} item(s)</div>
+                    ),
+                  },
+                  {
+                    key: "column-4",
+                    header: "Resolution",
+                    className: "px-5 py-4",
+                    headerClassName: "px-5 py-3",
+                    cell: (item) => (
+                      <div>{item.resolution.replaceAll("_", " ")}</div>
+                    ),
+                  },
+                  {
+                    key: "column-5",
+                    header: "Requested amount",
+                    className:
+                      "px-5 py-4 font-medium text-gray-900 dark:text-white",
+                    headerClassName: "px-5 py-3",
+                    cell: (item) => (
+                      <div>
                         {formatMoney(item.requestedRefundAmount, item.currency)}
-                      </td>
-                      <td className="px-5 py-4">
+                      </div>
+                    ),
+                  },
+                  {
+                    key: "column-6",
+                    header: "Status",
+                    className: "px-5 py-4",
+                    headerClassName: "px-5 py-3",
+                    cell: (item) => (
+                      <div>
                         <StatusBadge status={item.status} />
-                      </td>
-                      <td className="px-5 py-4 text-gray-500">
-                        {formatDate(item.createdAt)}
-                      </td>
-                      <td className="px-5 py-4 text-right">
+                      </div>
+                    ),
+                  },
+                  {
+                    key: "column-7",
+                    header: "Date",
+                    className: "px-5 py-4 text-gray-500",
+                    headerClassName: "px-5 py-3",
+                    cell: (item) => (
+                      <div>{formatDate(item.createdAt)}</div>
+                    ),
+                  },
+                  {
+                    key: "column-8",
+                    header: "Action",
+                    className: "px-5 py-4 text-right",
+                    headerClassName: "px-5 py-3 text-right",
+                    cell: (item) => (
+                      <div>
                         <button
                           type="button"
                           onClick={() => void openDetails(item)}
@@ -709,11 +752,11 @@ export default function ReturnsPage() {
                           <Eye size={15} />
                           View
                         </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                      </div>
+                    ),
+                  },
+                ]}
+              />
             </div>
 
             <div className="flex flex-col justify-between gap-3 border-t border-gray-200 px-5 py-4 sm:flex-row sm:items-center dark:border-gray-800">

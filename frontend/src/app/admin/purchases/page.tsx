@@ -1,5 +1,7 @@
 "use client";
 
+import { DataTable } from "@/components/tables";
+
 import { useCallback, useEffect, useState } from "react";
 import {
   Search,
@@ -13,7 +15,6 @@ import {
   PackageCheck,
   ChevronLeft,
   ChevronRight,
-  Loader2,
   ShoppingCart,
   Wallet,
   X,
@@ -1204,111 +1205,142 @@ export default function AdminPurchasesPage() {
 
       <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1050px] text-left text-sm">
-            <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800 dark:text-gray-400">
-              <tr>
-                <th className="px-5 py-4">Purchase</th>
-                <th className="px-5 py-4">Supplier</th>
-                <th className="px-5 py-4">Warehouse</th>
-                <th className="px-5 py-4">Date</th>
-                <th className="px-5 py-4">Total</th>
-                <th className="px-5 py-4">Paid / Due</th>
-                <th className="px-5 py-4">Status</th>
-                <th className="px-5 py-4">Payment</th>
-                <th className="px-5 py-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-              {loading ? (
-                <tr>
-                  <td colSpan={9} className="px-5 py-12 text-center">
-                    <Loader2 className="mx-auto animate-spin text-blue-600" />
-                    <p className="mt-2 text-gray-500">Loading purchases...</p>
-                  </td>
-                </tr>
-              ) : items.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={9}
-                    className="px-5 py-12 text-center text-gray-500"
-                  >
-                    No purchases found.
-                  </td>
-                </tr>
-              ) : (
-                items.map((purchase) => (
-                  <tr
-                    key={purchase._id}
-                    className="hover:bg-gray-50 dark:hover:bg-gray-800/50"
-                  >
-                    <td className="px-5 py-4">
-                      <p className="font-semibold text-gray-900 dark:text-white">
-                        {purchase.purchaseNumber}
-                      </p>
-                      <p className="mt-1 text-xs text-gray-500">
-                        {purchase.items.length} item(s)
-                      </p>
-                    </td>
-                    <td className="px-5 py-4 text-gray-700 dark:text-gray-300">
-                      {referenceName(purchase.supplierId)}
-                    </td>
-                    <td className="px-5 py-4 text-gray-700 dark:text-gray-300">
-                      {referenceName(purchase.warehouseId)}
-                    </td>
-                    <td className="px-5 py-4 text-gray-500">
-                      {new Date(purchase.createdAt).toLocaleDateString()}
-                    </td>
-                    <td className="px-5 py-4 font-semibold text-gray-900 dark:text-white">
-                      {money(purchase.grandTotal, purchase.currency)}
-                    </td>
-                    <td className="px-5 py-4">
-                      <p className="text-green-700">
-                        {money(purchase.amountPaid, purchase.currency)}
-                      </p>
-                      <p className="text-xs text-red-600">
-                        {money(purchase.amountDue, purchase.currency)} due
-                      </p>
-                    </td>
-                    <td className="px-5 py-4">
-                      <StatusBadge status={purchase.status} />
-                    </td>
-                    <td className="px-5 py-4">
-                      <StatusBadge status={purchase.paymentStatus} />
-                    </td>
-                    <td className="px-5 py-4">
-                      <div className="flex justify-end gap-1">
+          <DataTable
+            data={items}
+            getRowKey={(purchase, rowIndex) => String(purchase._id ?? rowIndex)}
+            loading={loading}
+            className="min-w-[1050px]"
+            columns={[
+              {
+                key: "column-1",
+                header: "Purchase",
+                className: "px-5 py-4",
+                headerClassName: "px-5 py-4",
+                cell: (purchase) => (
+                  <div>
+                    <p className="font-semibold text-gray-900 dark:text-white">
+                      {purchase.purchaseNumber}
+                    </p>
+                    <p className="mt-1 text-xs text-gray-500">
+                      {purchase.items.length} item(s)
+                    </p>
+                  </div>
+                ),
+              },
+              {
+                key: "column-2",
+                header: "Supplier",
+                className: "px-5 py-4 text-gray-700 dark:text-gray-300",
+                headerClassName: "px-5 py-4",
+                cell: (purchase) => (
+                  <div>{referenceName(purchase.supplierId)}</div>
+                ),
+              },
+              {
+                key: "column-3",
+                header: "Warehouse",
+                className: "px-5 py-4 text-gray-700 dark:text-gray-300",
+                headerClassName: "px-5 py-4",
+                cell: (purchase) => (
+                  <div>{referenceName(purchase.warehouseId)}</div>
+                ),
+              },
+              {
+                key: "column-4",
+                header: "Date",
+                className: "px-5 py-4 text-gray-500",
+                headerClassName: "px-5 py-4",
+                cell: (purchase) => (
+                  <div>{new Date(purchase.createdAt).toLocaleDateString()}</div>
+                ),
+              },
+              {
+                key: "column-5",
+                header: "Total",
+                className:
+                  "px-5 py-4 font-semibold text-gray-900 dark:text-white",
+                headerClassName: "px-5 py-4",
+                cell: (purchase) => (
+                  <div>{money(purchase.grandTotal, purchase.currency)}</div>
+                ),
+              },
+              {
+                key: "column-6",
+                header: "Paid / Due",
+                className: "px-5 py-4",
+                headerClassName: "px-5 py-4",
+                cell: (purchase) => (
+                  <div>
+                    <p className="text-green-700">
+                      {money(purchase.amountPaid, purchase.currency)}
+                    </p>
+                    <p className="text-xs text-red-600">
+                      {money(purchase.amountDue, purchase.currency)} due
+                    </p>
+                  </div>
+                ),
+              },
+              {
+                key: "column-7",
+                header: "Status",
+                className: "px-5 py-4",
+                headerClassName: "px-5 py-4",
+                cell: (purchase) => (
+                  <div>
+                    <StatusBadge status={purchase.status} />
+                  </div>
+                ),
+              },
+              {
+                key: "column-8",
+                header: "Payment",
+                className: "px-5 py-4",
+                headerClassName: "px-5 py-4",
+                cell: (purchase) => (
+                  <div>
+                    <StatusBadge status={purchase.paymentStatus} />
+                  </div>
+                ),
+              },
+              {
+                key: "column-9",
+                header: "Actions",
+                className: "px-5 py-4",
+                headerClassName: "px-5 py-4 text-right",
+                cell: (purchase) => (
+                  <div>
+                    <div className="flex justify-end gap-1">
+                      <button
+                        title="View"
+                        onClick={() => void openDetails(purchase)}
+                        className="rounded-lg p-2 text-blue-600 hover:bg-blue-50"
+                      >
+                        <Eye size={17} />
+                      </button>
+                      {["DRAFT", "PENDING"].includes(purchase.status) && (
                         <button
-                          title="View"
-                          onClick={() => void openDetails(purchase)}
-                          className="rounded-lg p-2 text-blue-600 hover:bg-blue-50"
+                          title="Edit"
+                          onClick={() => openEdit(purchase)}
+                          className="rounded-lg p-2 text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
                         >
-                          <Eye size={17} />
+                          <Pencil size={17} />
                         </button>
-                        {["DRAFT", "PENDING"].includes(purchase.status) && (
-                          <button
-                            title="Edit"
-                            onClick={() => openEdit(purchase)}
-                            className="rounded-lg p-2 text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
-                          >
-                            <Pencil size={17} />
-                          </button>
-                        )}
-                        {["DRAFT", "PENDING"].includes(purchase.status) && (
-                          <button
-                            title="Approve"
-                            onClick={() => openAction(purchase, "details")}
-                            className="rounded-lg p-2 text-green-600 hover:bg-green-50"
-                          >
-                            <CheckCircle size={17} />
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                      )}
+                      {["DRAFT", "PENDING"].includes(purchase.status) && (
+                        <button
+                          title="Approve"
+                          onClick={() => openAction(purchase, "details")}
+                          className="rounded-lg p-2 text-green-600 hover:bg-green-50"
+                        >
+                          <CheckCircle size={17} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ),
+              },
+            ]}
+          />
         </div>
 
         <div className="flex flex-col justify-between gap-3 border-t border-gray-200 px-5 py-4 sm:flex-row sm:items-center dark:border-gray-800">
@@ -1831,34 +1863,48 @@ export default function AdminPurchasesPage() {
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b text-left text-gray-500">
-                    <th className="py-2">Product</th>
-                    <th>Qty</th>
-                    <th>Received</th>
-                    <th>Cost</th>
-                    <th>Total</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {selected.items.map((item, index) => (
-                    <tr
-                      key={item._id || index}
-                      className="border-b dark:border-gray-800"
-                    >
-                      <td className="py-3">
+              <DataTable
+                data={selected.items}
+                getRowKey={(item, rowIndex) => String(item._id ?? rowIndex)}
+                columns={[
+                  {
+                    key: "column-1",
+                    header: "Product",
+                    className: "py-3",
+                    headerClassName: "py-2",
+                    cell: (item) => (
+                      <div>
                         {item.productName}
                         <p className="text-xs text-gray-500">{item.sku}</p>
-                      </td>
-                      <td>{item.quantity}</td>
-                      <td>{item.receivedQuantity}</td>
-                      <td>{money(item.unitCost, selected.currency)}</td>
-                      <td>{money(item.lineTotal, selected.currency)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                      </div>
+                    ),
+                  },
+                  {
+                    key: "column-2",
+                    header: "Qty",
+                    cell: (item) => <div>{item.quantity}</div>,
+                  },
+                  {
+                    key: "column-3",
+                    header: "Received",
+                    cell: (item) => <div>{item.receivedQuantity}</div>,
+                  },
+                  {
+                    key: "column-4",
+                    header: "Cost",
+                    cell: (item) => (
+                      <div>{money(item.unitCost, selected.currency)}</div>
+                    ),
+                  },
+                  {
+                    key: "column-5",
+                    header: "Total",
+                    cell: (item) => (
+                      <div>{money(item.lineTotal, selected.currency)}</div>
+                    ),
+                  },
+                ]}
+              />
             </div>
 
             {selected.payments.length > 0 && (

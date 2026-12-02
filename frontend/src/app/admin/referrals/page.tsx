@@ -1,5 +1,7 @@
 "use client";
 
+import { DataTable } from "@/components/tables";
+
 import { useCallback, useEffect, useState } from "react";
 import {
   RefreshCw,
@@ -7,9 +9,7 @@ import {
   Users,
   CheckCircle2,
   Clock3,
-  XCircle,
   Copy,
-  Loader2,
 } from "lucide-react";
 import apiClient from "@/services/api/client";
 
@@ -147,12 +147,14 @@ export default function ReferralsAdminPage() {
         });
 
         setReferrals(response.data.data || []);
-        setPagination(response.data.pagination || {
-          page,
-          limit: 20,
-          total: 0,
-          totalPages: 0,
-        });
+        setPagination(
+          response.data.pagination || {
+            page,
+            limit: 20,
+            total: 0,
+            totalPages: 0,
+          },
+        );
       } else {
         const response = await apiClient.get("/referrals/admin/codes", {
           params: {
@@ -163,12 +165,14 @@ export default function ReferralsAdminPage() {
         });
 
         setCodes(response.data.data || []);
-        setPagination(response.data.pagination || {
-          page,
-          limit: 20,
-          total: 0,
-          totalPages: 0,
-        });
+        setPagination(
+          response.data.pagination || {
+            page,
+            limit: 20,
+            total: 0,
+            totalPages: 0,
+          },
+        );
       }
     } catch (err) {
       setError(getError(err));
@@ -181,7 +185,10 @@ export default function ReferralsAdminPage() {
     void loadData();
   }, [loadData]);
 
-  async function updateReferral(referral: Referral, nextStatus: "QUALIFIED" | "REJECTED") {
+  async function updateReferral(
+    referral: Referral,
+    nextStatus: "QUALIFIED" | "REJECTED",
+  ) {
     const action = nextStatus === "QUALIFIED" ? "qualify" : "reject";
 
     if (!window.confirm(`Are you sure you want to ${action} this referral?`)) {
@@ -209,9 +216,12 @@ export default function ReferralsAdminPage() {
   async function toggleCode(code: ReferralCode) {
     const nextActive = !code.isActive;
 
-    if (!window.confirm(
-      `${nextActive ? "Activate" : "Deactivate"} referral code ${code.code}?`,
-    )) return;
+    if (
+      !window.confirm(
+        `${nextActive ? "Activate" : "Deactivate"} referral code ${code.code}?`,
+      )
+    )
+      return;
 
     setUpdatingId(code._id);
     setError("");
@@ -243,9 +253,12 @@ export default function ReferralsAdminPage() {
     <main className="space-y-6 p-4 md:p-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Referral Management</h1>
+          <h1 className="text-2xl font-bold text-gray-900">
+            Referral Management
+          </h1>
           <p className="mt-1 text-sm text-gray-500">
-            Monitor customer referrals, review qualification and manage referral codes.
+            Monitor customer referrals, review qualification and manage referral
+            codes.
           </p>
         </div>
         <button
@@ -283,28 +296,36 @@ export default function ReferralsAdminPage() {
             <span className="text-sm">Pending</span>
             <Clock3 size={19} />
           </div>
-          <p className="mt-3 text-2xl font-bold text-amber-600">{summary.pending}</p>
+          <p className="mt-3 text-2xl font-bold text-amber-600">
+            {summary.pending}
+          </p>
         </div>
         <div className="rounded-xl border bg-white p-5">
           <div className="flex items-center justify-between text-gray-500">
             <span className="text-sm">Qualified</span>
             <CheckCircle2 size={19} />
           </div>
-          <p className="mt-3 text-2xl font-bold text-blue-600">{summary.qualified}</p>
+          <p className="mt-3 text-2xl font-bold text-blue-600">
+            {summary.qualified}
+          </p>
         </div>
         <div className="rounded-xl border bg-white p-5">
           <div className="flex items-center justify-between text-gray-500">
             <span className="text-sm">Rewarded</span>
             <CheckCircle2 size={19} />
           </div>
-          <p className="mt-3 text-2xl font-bold text-green-600">{summary.rewarded}</p>
+          <p className="mt-3 text-2xl font-bold text-green-600">
+            {summary.rewarded}
+          </p>
         </div>
       </section>
 
       <section className="grid gap-4 sm:grid-cols-2">
         <div className="rounded-xl border bg-white p-5">
           <p className="text-sm text-gray-500">Active Referral Codes</p>
-          <p className="mt-2 text-2xl font-bold text-green-600">{summary.activeCodes}</p>
+          <p className="mt-2 text-2xl font-bold text-green-600">
+            {summary.activeCodes}
+          </p>
         </div>
         <div className="rounded-xl border bg-white p-5">
           <p className="text-sm text-gray-500">Inactive Referral Codes</p>
@@ -323,7 +344,9 @@ export default function ReferralsAdminPage() {
                 setStatus("");
               }}
               className={`rounded-lg px-4 py-2 text-sm font-semibold ${
-                tab === "referrals" ? "bg-black text-white" : "border hover:bg-gray-50"
+                tab === "referrals"
+                  ? "bg-black text-white"
+                  : "border hover:bg-gray-50"
               }`}
             >
               Referrals
@@ -336,7 +359,9 @@ export default function ReferralsAdminPage() {
                 setStatus("");
               }}
               className={`rounded-lg px-4 py-2 text-sm font-semibold ${
-                tab === "codes" ? "bg-black text-white" : "border hover:bg-gray-50"
+                tab === "codes"
+                  ? "bg-black text-white"
+                  : "border hover:bg-gray-50"
               }`}
             >
               Referral Codes
@@ -345,7 +370,10 @@ export default function ReferralsAdminPage() {
 
           <div className="flex flex-col gap-2 sm:flex-row">
             <div className="relative">
-              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <Search
+                size={16}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+              />
               <input
                 value={search}
                 onChange={(event) => {
@@ -378,50 +406,94 @@ export default function ReferralsAdminPage() {
 
         <div className="overflow-x-auto">
           {tab === "referrals" ? (
-            <table className="w-full min-w-[950px] text-left text-sm">
-              <thead className="bg-gray-50 text-xs uppercase text-gray-500">
-                <tr>
-                  <th className="px-4 py-3">Referrer</th>
-                  <th className="px-4 py-3">Referred Customer</th>
-                  <th className="px-4 py-3">Referral Code</th>
-                  <th className="px-4 py-3">Applied</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {loading ? (
-                  <tr><td colSpan={6} className="py-12 text-center text-gray-500">
-                    <Loader2 className="mx-auto mb-2 animate-spin" />Loading referrals...
-                  </td></tr>
-                ) : referrals.length === 0 ? (
-                  <tr><td colSpan={6} className="py-12 text-center text-gray-500">
-                    No referrals found.
-                  </td></tr>
-                ) : referrals.map((referral) => (
-                  <tr key={referral._id} className="hover:bg-gray-50">
-                    <td className="px-4 py-4">
-                      <p className="font-semibold">{customerName(referral.referrerId)}</p>
-                      <p className="mt-1 text-xs text-gray-500">{customerContact(referral.referrerId)}</p>
-                    </td>
-                    <td className="px-4 py-4">
-                      <p className="font-semibold">{customerName(referral.referredUserId)}</p>
-                      <p className="mt-1 text-xs text-gray-500">{customerContact(referral.referredUserId)}</p>
-                    </td>
-                    <td className="px-4 py-4 font-mono font-semibold">{referral.referralCode}</td>
-                    <td className="px-4 py-4">{dateLabel(referral.createdAt)}</td>
-                    <td className="px-4 py-4">
-                      <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass[referral.status]}`}>
+            <DataTable
+              data={referrals}
+              getRowKey={(referral, rowIndex) =>
+                String(referral._id ?? rowIndex)
+              }
+              loading={loading}
+              className="min-w-[950px]"
+              columns={[
+                {
+                  key: "column-1",
+                  header: "Referrer",
+                  className: "px-4 py-4",
+                  headerClassName: "px-4 py-3",
+                  cell: (referral, rowIndex) => (
+                    <div>
+                      <p className="font-semibold">
+                        {customerName(referral.referrerId)}
+                      </p>
+                      <p className="mt-1 text-xs text-gray-500">
+                        {customerContact(referral.referrerId)}
+                      </p>
+                    </div>
+                  ),
+                },
+                {
+                  key: "column-2",
+                  header: "Referred Customer",
+                  className: "px-4 py-4",
+                  headerClassName: "px-4 py-3",
+                  cell: (referral, rowIndex) => (
+                    <div>
+                      <p className="font-semibold">
+                        {customerName(referral.referredUserId)}
+                      </p>
+                      <p className="mt-1 text-xs text-gray-500">
+                        {customerContact(referral.referredUserId)}
+                      </p>
+                    </div>
+                  ),
+                },
+                {
+                  key: "column-3",
+                  header: "Referral Code",
+                  className: "px-4 py-4 font-mono font-semibold",
+                  headerClassName: "px-4 py-3",
+                  cell: (referral, rowIndex) => (
+                    <div>{referral.referralCode}</div>
+                  ),
+                },
+                {
+                  key: "column-4",
+                  header: "Applied",
+                  className: "px-4 py-4",
+                  headerClassName: "px-4 py-3",
+                  cell: (referral, rowIndex) => (
+                    <div>{dateLabel(referral.createdAt)}</div>
+                  ),
+                },
+                {
+                  key: "column-5",
+                  header: "Status",
+                  className: "px-4 py-4",
+                  headerClassName: "px-4 py-3",
+                  cell: (referral, rowIndex) => (
+                    <div>
+                      <span
+                        className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass[referral.status]}`}
+                      >
                         {referral.status}
                       </span>
-                    </td>
-                    <td className="px-4 py-4">
+                    </div>
+                  ),
+                },
+                {
+                  key: "column-6",
+                  header: "Actions",
+                  className: "px-4 py-4",
+                  headerClassName: "px-4 py-3",
+                  cell: (referral, rowIndex) => (
+                    <div>
                       {referral.status === "PENDING" ? (
                         <div className="flex gap-2">
                           <button
                             type="button"
                             disabled={!!updatingId}
-                            onClick={() => void updateReferral(referral, "QUALIFIED")}
+                            onClick={() =>
+                              void updateReferral(referral, "QUALIFIED")
+                            }
                             className="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
                           >
                             Qualify
@@ -429,76 +501,123 @@ export default function ReferralsAdminPage() {
                           <button
                             type="button"
                             disabled={!!updatingId}
-                            onClick={() => void updateReferral(referral, "REJECTED")}
+                            onClick={() =>
+                              void updateReferral(referral, "REJECTED")
+                            }
                             className="rounded-md border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 disabled:opacity-50"
                           >
                             Reject
                           </button>
                         </div>
                       ) : (
-                        <span className="text-xs text-gray-400">No actions</span>
+                        <span className="text-xs text-gray-400">
+                          No actions
+                        </span>
                       )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    </div>
+                  ),
+                },
+              ]}
+            />
           ) : (
-            <table className="w-full min-w-[750px] text-left text-sm">
-              <thead className="bg-gray-50 text-xs uppercase text-gray-500">
-                <tr>
-                  <th className="px-4 py-3">Referral Code</th>
-                  <th className="px-4 py-3">Customer</th>
-                  <th className="px-4 py-3">Created</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {loading ? (
-                  <tr><td colSpan={5} className="py-12 text-center text-gray-500">Loading codes...</td></tr>
-                ) : codes.length === 0 ? (
-                  <tr><td colSpan={5} className="py-12 text-center text-gray-500">No referral codes found.</td></tr>
-                ) : codes.map((code) => (
-                  <tr key={code._id} className="hover:bg-gray-50">
-                    <td className="px-4 py-4">
+            <DataTable
+              data={codes}
+              getRowKey={(code, rowIndex) => String(code._id ?? rowIndex)}
+              loading={loading}
+              className="min-w-[750px]"
+              columns={[
+                {
+                  key: "column-1",
+                  header: "Referral Code",
+                  className: "px-4 py-4",
+                  headerClassName: "px-4 py-3",
+                  cell: (code, rowIndex) => (
+                    <div>
                       <div className="flex items-center gap-2 font-mono font-semibold">
                         {code.code}
-                        <button type="button" onClick={() => void copyCode(code.code)} title="Copy code" className="text-gray-400 hover:text-black">
+                        <button
+                          type="button"
+                          onClick={() => void copyCode(code.code)}
+                          title="Copy code"
+                          className="text-gray-400 hover:text-black"
+                        >
                           <Copy size={15} />
                         </button>
                       </div>
-                    </td>
-                    <td className="px-4 py-4">
-                      <p className="font-semibold">{customerName(code.referrerId)}</p>
-                      <p className="mt-1 text-xs text-gray-500">{customerContact(code.referrerId)}</p>
-                    </td>
-                    <td className="px-4 py-4">{dateLabel(code.createdAt)}</td>
-                    <td className="px-4 py-4">
-                      <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${code.isActive ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-600"}`}>
+                    </div>
+                  ),
+                },
+                {
+                  key: "column-2",
+                  header: "Customer",
+                  className: "px-4 py-4",
+                  headerClassName: "px-4 py-3",
+                  cell: (code, rowIndex) => (
+                    <div>
+                      <p className="font-semibold">
+                        {customerName(code.referrerId)}
+                      </p>
+                      <p className="mt-1 text-xs text-gray-500">
+                        {customerContact(code.referrerId)}
+                      </p>
+                    </div>
+                  ),
+                },
+                {
+                  key: "column-3",
+                  header: "Created",
+                  className: "px-4 py-4",
+                  headerClassName: "px-4 py-3",
+                  cell: (code, rowIndex) => (
+                    <div>{dateLabel(code.createdAt)}</div>
+                  ),
+                },
+                {
+                  key: "column-4",
+                  header: "Status",
+                  className: "px-4 py-4",
+                  headerClassName: "px-4 py-3",
+                  cell: (code, rowIndex) => (
+                    <div>
+                      <span
+                        className={`rounded-full px-2.5 py-1 text-xs font-semibold ${code.isActive ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-600"}`}
+                      >
                         {code.isActive ? "ACTIVE" : "INACTIVE"}
                       </span>
-                    </td>
-                    <td className="px-4 py-4">
+                    </div>
+                  ),
+                },
+                {
+                  key: "column-5",
+                  header: "Actions",
+                  className: "px-4 py-4",
+                  headerClassName: "px-4 py-3",
+                  cell: (code, rowIndex) => (
+                    <div>
                       <button
                         type="button"
                         disabled={!!updatingId}
                         onClick={() => void toggleCode(code)}
                         className="rounded-md border px-3 py-1.5 text-xs font-semibold hover:bg-gray-50 disabled:opacity-50"
                       >
-                        {updatingId === code._id ? "Updating..." : code.isActive ? "Deactivate" : "Activate"}
+                        {updatingId === code._id
+                          ? "Updating..."
+                          : code.isActive
+                            ? "Deactivate"
+                            : "Activate"}
                       </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    </div>
+                  ),
+                },
+              ]}
+            />
           )}
         </div>
 
         <div className="flex flex-col justify-between gap-3 border-t p-4 sm:flex-row sm:items-center">
           <p className="text-sm text-gray-500">
-            Page {pagination.page} of {Math.max(pagination.totalPages, 1)} · {pagination.total} records
+            Page {pagination.page} of {Math.max(pagination.totalPages, 1)} ·{" "}
+            {pagination.total} records
           </p>
           <div className="flex gap-2">
             <button

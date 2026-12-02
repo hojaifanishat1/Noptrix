@@ -2,12 +2,13 @@
 
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 
-import { AlertCircle, LoaderCircle, RefreshCw, Search } from "lucide-react";
+import { AlertCircle, RefreshCw, Search } from "lucide-react";
 
 import {
   customerAddressesApi,
   type CustomerAddress,
 } from "@/services/api/customer-addresses.api";
+import { DataTable } from "@/components/tables";
 
 const PAGE_SIZE = 20;
 
@@ -203,83 +204,71 @@ export default function CustomerAddressesPage() {
           </h2>
           <span className="text-sm text-gray-500">{total} addresses</span>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[800px] text-left text-sm">
-            <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-950/50">
-              <tr>
-                <th className="px-5 py-3">Customer</th>
-                <th className="px-5 py-3">Recipient</th>
-                <th className="px-5 py-3">Address</th>
-                <th className="px-5 py-3">Type</th>
-                <th className="px-5 py-3">Default</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-              {loading ? (
-                <tr>
-                  <td
-                    colSpan={5}
-                    className="px-5 py-12 text-center text-gray-500"
-                  >
-                    <span className="inline-flex items-center gap-2">
-                      <LoaderCircle size={16} className="animate-spin" />
-                      Loading addresses…
-                    </span>
-                  </td>
-                </tr>
-              ) : addresses.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={5}
-                    className="px-5 py-12 text-center text-gray-500"
-                  >
-                    No addresses found.
-                  </td>
-                </tr>
-              ) : (
-                addresses.map((address) => (
-                  <tr
-                    key={address._id}
-                    className="text-gray-700 dark:text-gray-300"
-                  >
-                    <td className="px-5 py-4">
-                      <p className="font-medium text-gray-900 dark:text-white">
-                        {getCustomerName(address)}
-                      </p>
-                      <p className="mt-1 text-xs text-gray-500">
-                        {getCustomerContact(address)}
-                      </p>
-                    </td>
-                    <td className="px-5 py-4">
-                      <p>{address.fullName}</p>
-                      <p className="mt-1 text-xs text-gray-500">
-                        {address.phone}
-                      </p>
-                    </td>
-                    <td className="max-w-md whitespace-normal px-5 py-4">
-                      {formatAddress(address)}
-                      {address.landmark && (
-                        <p className="mt-1 text-xs text-gray-500">
-                          Near {address.landmark}
-                        </p>
-                      )}
-                    </td>
-                    <td className="px-5 py-4">{address.type}</td>
-                    <td className="px-5 py-4">
-                      {address.isDefault ? (
-                        <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
-                          Default
-                        </span>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          data={addresses}
+          loading={loading}
+          getRowKey={(address, index) =>
+            String(
+              ("_id" in address ? address._id : undefined) ??
+                ("id" in address ? address.id : undefined) ??
+                index,
+            )
+          }
+          emptyMessage="No addresses found."
+          columns={[
+            {
+              key: "customer",
+              header: "Customer",
+              cell: (address) => (
+                <div>
+                  <p className="font-medium text-gray-900 dark:text-white">
+                    {getCustomerName(address)}
+                  </p>
+                  <p className="mt-1 text-xs text-gray-500">
+                    {getCustomerContact(address)}
+                  </p>
+                </div>
+              ),
+            },
+            {
+              key: "recipient",
+              header: "Recipient",
+              cell: (address) => (
+                <div>
+                  <p>{address.fullName}</p>
+                  <p className="mt-1 text-xs text-gray-500">{address.phone}</p>
+                </div>
+              ),
+            },
+            {
+              key: "address",
+              header: "Address",
+              cell: (address) => (
+                <div className="max-w-md whitespace-normal">
+                  {formatAddress(address)}
+                  {address.landmark && (
+                    <p className="mt-1 text-xs text-gray-500">
+                      Near {address.landmark}
+                    </p>
+                  )}
+                </div>
+              ),
+            },
+            { key: "type", header: "Type", cell: (address) => address.type },
+            {
+              key: "default",
+              header: "Default",
+              cell: (address) =>
+                address.isDefault ? (
+                  <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+                    Default
+                  </span>
+                ) : (
+                  "—"
+                ),
+            },
+          ]}
+        />
         <div className="flex items-center justify-between border-t border-gray-200 px-5 py-3 text-sm text-gray-500 dark:border-gray-800">
           <span>
             Showing {total ? (page - 1) * PAGE_SIZE + 1 : 0}–

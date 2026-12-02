@@ -24,6 +24,8 @@ import {
   X,
 } from "lucide-react";
 
+import { ActionMenu, StatusBadge } from "@/components/admin/ui";
+import { DataTable, type DataTableColumn } from "@/components/tables";
 import {
   deliveryAdminApi,
   type ActiveRiderOption,
@@ -840,6 +842,176 @@ export default function DeliveryWorkspace({
               "status",
             ];
 
+  const tableColumns: DataTableColumn<Row>[] = [
+    ...columns.map(
+      (column): DataTableColumn<Row> => ({
+        key: column,
+        header:
+          column === "riderId"
+            ? "Rider Details"
+            : column.replaceAll(/([A-Z])/g, " $1"),
+        width: column === "riderId" ? "240px" : "160px",
+        cell: (item) => {
+          const rider =
+            item.riderId && typeof item.riderId === "object"
+              ? (item.riderId as Record<string, unknown>)
+              : null;
+
+          if (column === "riderId") {
+            return rider ? (
+              <div className="min-w-48 space-y-1">
+                <p className="font-semibold text-gray-900 dark:text-white">
+                  {String(rider.name || "Unnamed rider")}
+                </p>
+                <p className="text-xs text-gray-500">
+                  Code: {String(rider.riderCode || "—")}
+                </p>
+                <p className="text-xs text-gray-500">
+                  Phone: {String(rider.phone || "—")}
+                </p>
+                <p className="text-xs text-gray-500">
+                  Vehicle:{" "}
+                  {[
+                    rider.vehicleType,
+                    rider.vehicleNumber,
+                  ].filter(Boolean).join(" · ") || "—"}
+                </p>
+              </div>
+            ) : (
+              <span className="text-gray-500">
+                {item.riderId ? "Rider details unavailable" : "Unassigned"}
+              </span>
+            );
+          }
+
+          if (
+            column === "orderId" &&
+            assignmentMode &&
+            kind === "deliveries"
+          ) {
+            return (
+              <button
+                type="button"
+                onClick={() => void openOrderDetails(item)}
+                className="max-w-56 text-left font-medium text-blue-600 underline decoration-dotted underline-offset-4 hover:text-blue-800 dark:text-blue-400"
+                title="View full order details"
+              >
+                {display(item.orderId)}
+                <span className="ml-2 text-xs">View</span>
+              </button>
+            );
+          }
+
+          if (column === "status") {
+            const value = String(item[column] ?? "");
+            const tone = ["active", "delivered"].includes(value)
+              ? "success"
+              : ["failed", "cancelled", "inactive"].includes(value)
+                ? "danger"
+                : "info";
+
+            return <StatusBadge status={value} tone={tone} />;
+          }
+
+          return display(item[column]);
+        },
+      }),
+    ),
+    {
+      key: "actions",
+      header: "Actions",
+      width: "96px",
+      headerClassName: "text-right",
+      className: "text-right",
+      cell: (item) => {
+        const id = recordId(item);
+
+        return (
+          <div className="flex justify-end">
+            <ActionMenu label={`Actions for ${display(item.deliveryNumber ?? item.shipmentNumber ?? item._id)}`}>
+              <button
+                type="button"
+                onClick={() => setSelected(item)}
+                className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-muted"
+              >
+                <Eye className="h-4 w-4" />
+                View details
+              </button>
+
+              {!assignmentMode &&
+                (kind === "zones" || kind === "fees") && (
+                  <button
+                    type="button"
+                    onClick={() => openEdit(item)}
+                    className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-muted"
+                  >
+                    <Pencil className="h-4 w-4" />
+                    Edit
+                  </button>
+                )}
+
+              {(kind === "shipping" ||
+                (kind === "deliveries" &&
+                  ["pending", "failed"].includes(String(item.status)))) && (
+                <button
+                  type="button"
+                  disabled={actionId === id}
+                  onClick={() => void assignRider(item)}
+                  className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-muted disabled:opacity-50"
+                >
+                  {actionId === id ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Truck className="h-4 w-4" />
+                  )}
+                  {item.riderId ? "Reassign rider" : "Assign rider"}
+                </button>
+              )}
+
+              {!assignmentMode && (
+                <button
+                  type="button"
+                  disabled={actionId === id}
+                  onClick={() => void setRecordStatus(item)}
+                  className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-muted disabled:opacity-50"
+                >
+                  <RefreshCw className="h-4 w-4" />
+                  Update status
+                </button>
+              )}
+
+              {!assignmentMode &&
+                (kind === "deliveries" || kind === "shipping") && (
+                  <button
+                    type="button"
+                    disabled={actionId === id}
+                    onClick={() => void cancelRecord(item)}
+                    className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-destructive hover:bg-destructive/10 disabled:opacity-50"
+                  >
+                    <X className="h-4 w-4" />
+                    Cancel
+                  </button>
+                )}
+
+              {!assignmentMode &&
+                (kind === "zones" || kind === "fees") && (
+                  <button
+                    type="button"
+                    disabled={actionId === id}
+                    onClick={() => void removeRecord(item)}
+                    className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-destructive hover:bg-destructive/10 disabled:opacity-50"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    Delete
+                  </button>
+                )}
+            </ActionMenu>
+          </div>
+        );
+      },
+    },
+  ];
+
   const renderZoneForm = () => (
     <>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -1596,237 +1768,48 @@ export default function DeliveryWorkspace({
           <span className="text-sm text-gray-500">{total} total</span>
         </div>
 
-        {loading ? (
-          <div className="flex min-h-56 items-center justify-center gap-2 text-sm text-gray-500">
-            <Loader2 className="h-5 w-5 animate-spin" />
-            Loading records...
-          </div>
-        ) : visibleItems.length === 0 ? (
-          <div className="flex min-h-56 flex-col items-center justify-center px-4 text-center">
-            <Truck className="h-10 w-10 text-gray-300" />
-            <p className="mt-3 font-medium text-gray-700 dark:text-gray-200">
-              No records found
+        <DataTable
+          columns={tableColumns}
+          data={visibleItems}
+          getRowKey={(item, index) =>
+            recordId(item) || String(item.transactionId ?? index)
+          }
+          loading={loading}
+          emptyMessage={
+            assignmentMode
+              ? "Try another assignment filter."
+              : "Try changing the filters or create a record."
+          }
+          defaultDensity="compact"
+          className="rounded-none border-0 shadow-none"
+        />
+
+        {!loading && visibleItems.length > 0 && (
+          <div className="flex flex-col gap-3 border-t border-gray-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between dark:border-gray-800">
+            <p className="text-sm text-gray-500">
+              Page {page} of {Math.max(totalPages, 1)} · {total} records
             </p>
-            <p className="mt-1 text-sm text-gray-500">
-              {assignmentMode ? "Try another assignment filter." : "Try changing the filters or create a record."}
-            </p>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={page <= 1 || loading}
+                onClick={() => setPage((value) => Math.max(1, value - 1))}
+                className="rounded-lg border border-gray-300 p-2 text-gray-600 disabled:opacity-40 dark:border-gray-700 dark:text-gray-300"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+
+              <button
+                type="button"
+                disabled={page >= totalPages || loading}
+                onClick={() => setPage((value) => value + 1)}
+                className="rounded-lg border border-gray-300 p-2 text-gray-600 disabled:opacity-40 dark:border-gray-700 dark:text-gray-300"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
           </div>
-        ) : (
-          <>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[900px] text-left text-sm">
-                <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800/70 dark:text-gray-400">
-                  <tr>
-                    {columns.map((column) => (
-                      <th key={column} className="px-4 py-3">
-                        {column === "riderId"
-                          ? "Rider Details"
-                          : column.replaceAll(/([A-Z])/g, " $1")}
-                      </th>
-                    ))}
-                    <th className="px-4 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-
-                <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                  {visibleItems.map((item) => {
-                    const id = recordId(item);
-                    const rider =
-                      item.riderId && typeof item.riderId === "object"
-                        ? (item.riderId as Record<string, unknown>)
-                        : null;
-
-                    return (
-                      <tr
-                        key={id}
-                        className="hover:bg-gray-50/70 dark:hover:bg-gray-800/40"
-                      >
-                        {columns.map((column) => (
-                          <td
-                            key={column}
-                            className="max-w-56 truncate px-4 py-4 text-gray-700 dark:text-gray-300"
-                          >
-                            {column === "riderId" ? (
-                              item.riderId &&
-                              typeof item.riderId === "object" ? (
-                                <div className="min-w-48 space-y-1">
-                                  <p className="font-semibold text-gray-900 dark:text-white">
-                                    {String(rider?.name || "Unnamed rider")}
-                                  </p>
-                                  <p className="text-xs text-gray-500">
-                                    Code: {String(rider?.riderCode || "—")}
-                                  </p>
-                                  <p className="text-xs text-gray-500">
-                                    Phone: {String(rider?.phone || "—")}
-                                  </p>
-                                  <p className="text-xs text-gray-500">
-                                    Vehicle: {[
-                                      rider?.vehicleType,
-                                      rider?.vehicleNumber,
-                                    ].filter(Boolean).join(" · ") || "—"}
-                                  </p>
-                                </div>
-                              ) : (
-                                <span className="text-gray-500">
-                                  {item.riderId ? "Rider details unavailable" : "Unassigned"}
-                                </span>
-                              )
-                            ) : column === "orderId" &&
-                              assignmentMode &&
-                              kind === "deliveries" ? (
-                              <button
-                                type="button"
-                                onClick={() => void openOrderDetails(item)}
-                                className="max-w-56 text-left font-medium text-blue-600 underline decoration-dotted underline-offset-4 hover:text-blue-800 dark:text-blue-400"
-                                title="View full order details"
-                              >
-                                {display(item.orderId)}
-                                <span className="ml-2 text-xs">View</span>
-                              </button>
-                            ) : column === "status" ? (
-                              <span
-                                className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                                  ["active", "delivered"].includes(
-                                    String(item[column]),
-                                  )
-                                    ? "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300"
-                                    : [
-                                          "failed",
-                                          "cancelled",
-                                          "inactive",
-                                        ].includes(String(item[column]))
-                                      ? "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300"
-                                      : "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300"
-                                }`}
-                              >
-                                {display(item[column])}
-                              </span>
-                            ) : (
-                              display(item[column])
-                            )}
-                          </td>
-                        ))}
-
-                        <td className="px-4 py-4">
-                          <div className="flex justify-end gap-2">
-                            <button
-                              type="button"
-                              title="View details"
-                              onClick={() => setSelected(item)}
-                              className="rounded-lg border border-gray-200 p-2 text-gray-600 dark:border-gray-700 dark:text-gray-300"
-                            >
-                              <Eye className="h-4 w-4" />
-                            </button>
-
-                            {!assignmentMode &&
-                              (kind === "zones" || kind === "fees") && (
-                              <button
-                                type="button"
-                                title="Edit"
-                                onClick={() => openEdit(item)}
-                                className="rounded-lg border border-gray-200 p-2 text-gray-600 dark:border-gray-700 dark:text-gray-300"
-                              >
-                                <Pencil className="h-4 w-4" />
-                              </button>
-                            )}
-
-                            {(kind === "shipping" ||
-                              (kind === "deliveries" &&
-                                ["pending", "failed"].includes(
-                                  String(item.status),
-                                ))) && (
-                              <button
-                                type="button"
-                                title={
-                                  item.riderId ? "Reassign rider" : "Assign rider"
-                                }
-                                disabled={actionId === id}
-                                onClick={() => void assignRider(item)}
-                                className="rounded-lg border border-blue-200 p-2 text-blue-600 disabled:opacity-50 dark:border-blue-900"
-                              >
-                                {actionId === id ? (
-                                  <Loader2 className="h-4 w-4 animate-spin" />
-                                ) : (
-                                  <Truck className="h-4 w-4" />
-                                )}
-                              </button>
-                            )}
-
-                            {!assignmentMode && (
-                              <button
-                                type="button"
-                                title="Update status"
-                                disabled={actionId === id}
-                                onClick={() => void setRecordStatus(item)}
-                                className="rounded-lg border border-gray-200 p-2 text-gray-600 disabled:opacity-50 dark:border-gray-700 dark:text-gray-300"
-                              >
-                                <RefreshCw className="h-4 w-4" />
-                              </button>
-                            )}
-
-                            {!assignmentMode &&
-                              (kind === "deliveries" ||
-                                kind === "shipping") && (
-                                <button
-                                  type="button"
-                                  title="Cancel"
-                                  disabled={actionId === id}
-                                  onClick={() => void cancelRecord(item)}
-                                  className="rounded-lg border border-red-200 p-2 text-red-600 disabled:opacity-50 dark:border-red-900"
-                                >
-                                  <X className="h-4 w-4" />
-                                </button>
-                              )}
-
-                            {!assignmentMode &&
-                              (kind === "zones" || kind === "fees") && (
-                              <button
-                                type="button"
-                                title="Delete"
-                                disabled={actionId === id}
-                                onClick={() => void removeRecord(item)}
-                                className="rounded-lg border border-red-200 p-2 text-red-600 disabled:opacity-50 dark:border-red-900"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="flex flex-col gap-3 border-t border-gray-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between dark:border-gray-800">
-              <p className="text-sm text-gray-500">
-                Page {page} of {Math.max(totalPages, 1)} · {total} records
-              </p>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={page <= 1 || loading}
-                  onClick={() =>
-                    setPage((value) => Math.max(1, value - 1))
-                  }
-                  className="rounded-lg border border-gray-300 p-2 text-gray-600 disabled:opacity-40 dark:border-gray-700 dark:text-gray-300"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </button>
-
-                <button
-                  type="button"
-                  disabled={page >= totalPages || loading}
-                  onClick={() => setPage((value) => value + 1)}
-                  className="rounded-lg border border-gray-300 p-2 text-gray-600 disabled:opacity-40 dark:border-gray-700 dark:text-gray-300"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-          </>
         )}
       </section>
 

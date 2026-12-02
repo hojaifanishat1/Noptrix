@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Users,
   RefreshCw,
@@ -13,12 +13,8 @@ import {
 
 import { AdminAuthGuard } from "@/components/common/AdminAuthGuard";
 import { Button } from "@/components/ui/Button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/Card";
+import { DataTable } from "@/components/tables";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { customersApi } from "@/services/api/customers.api";
 import { ordersAdminApi } from "@/services/api/orders-admin.api";
 import { useAuthStore } from "@/stores/auth.store";
@@ -58,26 +54,29 @@ interface CohortData {
 function monthKey(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  return `${date.getUTCFullYear()}-${String(
-    date.getUTCMonth() + 1,
-  ).padStart(2, "0")}`;
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(
+    2,
+    "0",
+  )}`;
 }
 
 function addMonths(key: string, amount: number) {
   const [year, month] = key.split("-").map(Number);
   const date = new Date(Date.UTC(year, month - 1 + amount, 1));
 
-  return `${date.getUTCFullYear()}-${String(
-    date.getUTCMonth() + 1,
-  ).padStart(2, "0")}`;
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(
+    2,
+    "0",
+  )}`;
 }
 
 function formatMonth(key: string) {
   const [year, month] = key.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString(
-    undefined,
-    { month: "short", year: "numeric", timeZone: "UTC" },
-  );
+  return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString(undefined, {
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 }
 
 function formatNumber(value: number) {
@@ -89,11 +88,7 @@ function percent(value: number | null) {
 }
 
 function getErrorMessage(error: unknown) {
-  if (
-    error &&
-    typeof error === "object" &&
-    "response" in error
-  ) {
+  if (error && typeof error === "object" && "response" in error) {
     const response = (
       error as {
         response?: { data?: { message?: string } };
@@ -121,9 +116,7 @@ async function loadAllCustomers() {
       limit: PAGE_SIZE,
     });
 
-    customers.push(
-      ...(result.items as CustomerRecord[]),
-    );
+    customers.push(...(result.items as CustomerRecord[]));
 
     hasNextPage = result.pagination.hasNextPage;
     page += 1;
@@ -250,9 +243,7 @@ function buildCohorts(
         }
 
         active.push(count);
-        rates.push(
-          members.size > 0 ? (count / members.size) * 100 : 0,
-        );
+        rates.push(members.size > 0 ? (count / members.size) * 100 : 0);
       }
 
       return {
@@ -321,9 +312,7 @@ function downloadCSV(data: CohortData) {
   const rows = data.rows.map((row) => [
     row.month,
     row.size,
-    ...row.rates.map((rate) =>
-      rate === null ? "" : `${rate.toFixed(2)}%`,
-    ),
+    ...row.rates.map((rate) => (rate === null ? "" : `${rate.toFixed(2)}%`)),
   ]);
 
   const escape = (value: unknown) =>
@@ -472,8 +461,8 @@ export default function CohortAnalyticsPage() {
             <div>
               <h1 className="text-2xl font-bold">Cohort Analytics</h1>
               <p className="mt-1 text-sm text-muted-foreground">
-                Understand customer retention by registration month and
-                repeat purchasing activity.
+                Understand customer retention by registration month and repeat
+                purchasing activity.
               </p>
             </div>
           </div>
@@ -507,8 +496,8 @@ export default function CohortAnalyticsPage() {
           <Card>
             <CardContent>
               <p className="pt-5 text-sm text-muted-foreground">
-                You do not have permission to view cohort analytics.
-                Ask the OWNER to grant reports.analytics.read.
+                You do not have permission to view cohort analytics. Ask the
+                OWNER to grant reports.analytics.read.
               </p>
             </CardContent>
           </Card>
@@ -563,8 +552,8 @@ export default function CohortAnalyticsPage() {
 
             {loading && (
               <p className="text-sm text-muted-foreground">
-                Loading customers and order history. This may take a little
-                time for large datasets...
+                Loading customers and order history. This may take a little time
+                for large datasets...
               </p>
             )}
 
@@ -576,16 +565,16 @@ export default function CohortAnalyticsPage() {
                     Data retrieval reached the 100,000-record limit for
                     {data.customerCapped ? " customers" : ""}
                     {data.customerCapped && data.orderCapped ? " and" : ""}
-                    {data.orderCapped ? " orders" : ""}. Older records may
-                    be missing from this report.
+                    {data.orderCapped ? " orders" : ""}. Older records may be
+                    missing from this report.
                   </div>
                 )}
 
                 {data.missingUserLinks > 0 && (
                   <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-amber-800 dark:text-amber-300">
-                    {formatNumber(data.missingUserLinks)} customer records
-                    did not include a linked account user ID and were
-                    excluded from retention matching.
+                    {formatNumber(data.missingUserLinks)} customer records did
+                    not include a linked account user ID and were excluded from
+                    retention matching.
                   </div>
                 )}
 
@@ -620,9 +609,9 @@ export default function CohortAnalyticsPage() {
                   <CardHeader>
                     <CardTitle>Cohort Retention Matrix</CardTitle>
                     <p className="text-sm text-muted-foreground">
-                      Each row is a customer registration cohort. Each
-                      column shows the percentage who placed an order in
-                      that month after registration.
+                      Each row is a customer registration cohort. Each column
+                      shows the percentage who placed an order in that month
+                      after registration.
                     </p>
                   </CardHeader>
 
@@ -632,57 +621,54 @@ export default function CohortAnalyticsPage() {
                         No customer cohorts found in this date range.
                       </p>
                     ) : (
-                      <div className="overflow-x-auto">
-                        <table className="w-full min-w-[850px] border-separate border-spacing-1 text-center text-xs">
-                          <thead>
-                            <tr>
-                              <th className="sticky left-0 z-10 bg-background px-3 py-3 text-left">
-                                Cohort
-                              </th>
-                              <th className="bg-background px-2 py-3">
-                                Size
-                              </th>
-                              {Array.from(
-                                { length: PERIODS },
-                                (_, index) => (
-                                  <th
-                                    key={index}
-                                    className="bg-background px-2 py-3"
-                                  >
-                                    M{index}
-                                  </th>
-                                ),
-                              )}
-                            </tr>
-                          </thead>
-
-                          <tbody>
-                            {data.rows.map((row) => (
-                              <tr key={row.month}>
-                                <th className="sticky left-0 z-10 whitespace-nowrap bg-background px-3 py-2 text-left font-medium">
-                                  {formatMonth(row.month)}
-                                </th>
-                                <td className="rounded-md bg-muted px-2 py-3 font-semibold">
-                                  {formatNumber(row.size)}
-                                </td>
-                                {row.rates.map((rate, index) => (
-                                  <td
-                                    key={index}
-                                    title={
-                                      rate === null
-                                        ? "Not available yet"
-                                        : `${row.active[index]} customers · ${rate.toFixed(1)}%`
-                                    }
-                                    className={`rounded-md px-2 py-3 font-semibold ${retentionStyle(rate)}`}
-                                  >
-                                    {percent(rate)}
-                                  </td>
-                                ))}
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
+                      <DataTable
+                        className="min-w-[850px] text-center text-xs"
+                        data={data.rows}
+                        getRowKey={(row, index) => String(row.month ?? index)}
+                        columns={[
+                          {
+                            key: "cohort",
+                            header: "Cohort",
+                            className:
+                              "sticky left-0 z-10 whitespace-nowrap bg-background px-3 py-2 text-left font-medium",
+                            headerClassName:
+                              "sticky left-0 z-10 bg-background px-3 py-3 text-left",
+                            cell: (row) => formatMonth(row.month),
+                          },
+                          {
+                            key: "size",
+                            header: "Size",
+                            className:
+                              "rounded-md bg-muted px-2 py-3 text-center font-semibold",
+                            headerClassName:
+                              "bg-background px-2 py-3 text-center",
+                            cell: (row) => formatNumber(row.size),
+                          },
+                          ...Array.from({ length: PERIODS }, (_, index) => ({
+                            key: `month-${index}`,
+                            header: `M${index}`,
+                            className:
+                              "rounded-md px-2 py-3 text-center font-semibold",
+                            headerClassName:
+                              "bg-background px-2 py-3 text-center",
+                            cell: (row: (typeof data.rows)[number]) => {
+                              const rate = row.rates[index];
+                              return (
+                                <span
+                                  title={
+                                    rate === null
+                                      ? "Not available yet"
+                                      : `${row.active[index]} customers · ${rate.toFixed(1)}%`
+                                  }
+                                  className={`rounded-md px-2 py-3 font-semibold ${retentionStyle(rate)}`}
+                                >
+                                  {percent(rate)}
+                                </span>
+                              );
+                            },
+                          })),
+                        ]}
+                      />
                     )}
 
                     <div className="mt-4 flex flex-wrap gap-3 text-xs text-muted-foreground">
@@ -779,12 +765,11 @@ export default function CohortAnalyticsPage() {
                     </div>
 
                     <p className="mt-4 text-xs text-muted-foreground">
-                      M0 is the registration month. M1 is the following
-                      calendar month. Retention uses unique customer
-                      accounts with at least one non-cancelled order.
-                      Cohorts whose future month has not started show
-                      “—”. This is order-based retention, not app visits
-                      or session-based activity.
+                      M0 is the registration month. M1 is the following calendar
+                      month. Retention uses unique customer accounts with at
+                      least one non-cancelled order. Cohorts whose future month
+                      has not started show “—”. This is order-based retention,
+                      not app visits or session-based activity.
                     </p>
                   </CardContent>
                 </Card>

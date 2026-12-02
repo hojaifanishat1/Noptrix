@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { DataTable } from "@/components/tables";
 import {
   Search,
   RefreshCw,
@@ -758,91 +759,111 @@ export default function PurchaseReturnsPage() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1050px] text-left text-sm">
-            <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-950 dark:text-gray-400">
-              <tr>
-                <th className="px-5 py-3">Return Number</th>
-                <th className="px-5 py-3">Purchase</th>
-                <th className="px-5 py-3">Supplier</th>
-                <th className="px-5 py-3">Date</th>
-                <th className="px-5 py-3">Total</th>
-                <th className="px-5 py-3">Status</th>
-                <th className="px-5 py-3">Refund</th>
-                <th className="px-5 py-3 text-right">Action</th>
-              </tr>
-            </thead>
-
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-              {loading ? (
-                <tr>
-                  <td
-                    colSpan={8}
-                    className="px-5 py-12 text-center text-gray-500"
-                  >
-                    Loading purchase returns...
-                  </td>
-                </tr>
-              ) : items.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={8}
-                    className="px-5 py-12 text-center text-gray-500"
-                  >
-                    No purchase returns found.
-                  </td>
-                </tr>
-              ) : (
-                items.map((item) => (
-                  <tr
-                    key={item._id}
-                    className="hover:bg-gray-50 dark:hover:bg-gray-800/50"
-                  >
-                    <td className="px-5 py-4 font-semibold text-gray-900 dark:text-white">
-                      {item.returnNumber}
-                    </td>
-                    <td className="px-5 py-4 text-gray-600 dark:text-gray-300">
-                      {typeof item.purchaseId === "object"
-                        ? item.purchaseId.purchaseNumber
-                        : item.purchaseId}
-                    </td>
-                    <td className="px-5 py-4 text-gray-600 dark:text-gray-300">
-                      {getRelationName(item.supplierId)}
-                    </td>
-                    <td className="px-5 py-4 text-gray-600 dark:text-gray-300">
-                      {formatDate(item.createdAt)}
-                    </td>
-                    <td className="px-5 py-4 font-medium text-gray-900 dark:text-white">
-                      {formatMoney(item.totalAmount)}
-                    </td>
-                    <td className="px-5 py-4">
-                      <span
-                        className={`rounded-full px-2.5 py-1 text-xs font-medium ${getStatusClass(item.status)}`}
-                      >
-                        {item.status.replaceAll("_", " ")}
-                      </span>
-                    </td>
-                    <td className="px-5 py-4">
-                      <span
-                        className={`rounded-full px-2.5 py-1 text-xs font-medium ${getRefundClass(item.refundStatus)}`}
-                      >
-                        {item.refundStatus.replaceAll("_", " ")}
-                      </span>
-                    </td>
-                    <td className="px-5 py-4 text-right">
-                      <button
-                        type="button"
-                        onClick={() => void openDetails(item)}
-                        className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-xs font-medium hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800"
-                      >
-                        <Eye size={14} />
-                        Details
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+          <DataTable
+            data={items}
+            getRowKey={(item, rowIndex) => String(item._id ?? rowIndex)}
+            loading={loading}
+            className="min-w-[1050px]"
+            columns={[
+              {
+                key: "column-1",
+                header: "Return Number",
+                className:
+                  "px-5 py-4 font-semibold text-gray-900 dark:text-white",
+                headerClassName: "px-5 py-3",
+                cell: (item) => <div>{item.returnNumber}</div>,
+              },
+              {
+                key: "column-2",
+                header: "Purchase",
+                className: "px-5 py-4 text-gray-600 dark:text-gray-300",
+                headerClassName: "px-5 py-3",
+                cell: (item) => (
+                  <div>
+                    {typeof item.purchaseId === "object"
+                      ? item.purchaseId.purchaseNumber
+                      : item.purchaseId}
+                  </div>
+                ),
+              },
+              {
+                key: "column-3",
+                header: "Supplier",
+                className: "px-5 py-4 text-gray-600 dark:text-gray-300",
+                headerClassName: "px-5 py-3",
+                cell: (item) => (
+                  <div>{getRelationName(item.supplierId)}</div>
+                ),
+              },
+              {
+                key: "column-4",
+                header: "Date",
+                className: "px-5 py-4 text-gray-600 dark:text-gray-300",
+                headerClassName: "px-5 py-3",
+                cell: (item) => (
+                  <div>{formatDate(item.createdAt)}</div>
+                ),
+              },
+              {
+                key: "column-5",
+                header: "Total",
+                className:
+                  "px-5 py-4 font-medium text-gray-900 dark:text-white",
+                headerClassName: "px-5 py-3",
+                cell: (item) => (
+                  <div>{formatMoney(item.totalAmount)}</div>
+                ),
+              },
+              {
+                key: "column-6",
+                header: "Status",
+                className: "px-5 py-4",
+                headerClassName: "px-5 py-3",
+                cell: (item) => (
+                  <div>
+                    <span
+                      className={`rounded-full px-2.5 py-1 text-xs font-medium ${getStatusClass(item.status)}`}
+                    >
+                      {item.status.replaceAll("_", " ")}
+                    </span>
+                  </div>
+                ),
+              },
+              {
+                key: "column-7",
+                header: "Refund",
+                className: "px-5 py-4",
+                headerClassName: "px-5 py-3",
+                cell: (item) => (
+                  <div>
+                    <span
+                      className={`rounded-full px-2.5 py-1 text-xs font-medium ${getRefundClass(item.refundStatus)}`}
+                    >
+                      {item.refundStatus.replaceAll("_", " ")}
+                    </span>
+                  </div>
+                ),
+              },
+              {
+                key: "column-8",
+                header: "Action",
+                className: "px-5 py-4 text-right",
+                headerClassName: "px-5 py-3 text-right",
+                cell: (item) => (
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => void openDetails(item)}
+                      className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-xs font-medium hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800"
+                    >
+                      <Eye size={14} />
+                      Details
+                    </button>
+                  </div>
+                ),
+              },
+            ]}
+          />
         </div>
 
         <div className="flex flex-col gap-3 border-t border-gray-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between dark:border-gray-800">
@@ -935,37 +956,61 @@ export default function PurchaseReturnsPage() {
               </div>
 
               <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800">
-                <table className="w-full min-w-[650px] text-left text-sm">
-                  <thead className="bg-gray-50 text-xs text-gray-500 dark:bg-gray-950">
-                    <tr>
-                      <th className="px-4 py-3">Product</th>
-                      <th className="px-4 py-3">Quantity</th>
-                      <th className="px-4 py-3">Unit Cost</th>
-                      <th className="px-4 py-3">Line Total</th>
-                      <th className="px-4 py-3">Condition</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                    {selected.items.map((item, index) => (
-                      <tr key={item._id ?? `${item.productId}-${index}`}>
-                        <td className="px-4 py-3">
+                <DataTable
+                  data={selected.items}
+                  getRowKey={(item, rowIndex) =>
+                    String(item._id ?? `${item.productId}-${rowIndex}`)
+                  }
+                  className="min-w-[650px]"
+                  columns={[
+                    {
+                      key: "column-1",
+                      header: "Product",
+                      className: "px-4 py-3",
+                      headerClassName: "px-4 py-3",
+                      cell: (item) => (
+                        <div>
                           <p className="font-medium text-gray-900 dark:text-white">
                             {item.productName}
                           </p>
                           <p className="text-xs text-gray-500">{item.sku}</p>
-                        </td>
-                        <td className="px-4 py-3">{item.quantity}</td>
-                        <td className="px-4 py-3">
-                          {formatMoney(item.unitCost)}
-                        </td>
-                        <td className="px-4 py-3 font-medium">
-                          {formatMoney(item.lineTotal)}
-                        </td>
-                        <td className="px-4 py-3">{item.condition}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                        </div>
+                      ),
+                    },
+                    {
+                      key: "column-2",
+                      header: "Quantity",
+                      className: "px-4 py-3",
+                      headerClassName: "px-4 py-3",
+                      cell: (item) => <div>{item.quantity}</div>,
+                    },
+                    {
+                      key: "column-3",
+                      header: "Unit Cost",
+                      className: "px-4 py-3",
+                      headerClassName: "px-4 py-3",
+                      cell: (item) => (
+                        <div>{formatMoney(item.unitCost)}</div>
+                      ),
+                    },
+                    {
+                      key: "column-4",
+                      header: "Line Total",
+                      className: "px-4 py-3 font-medium",
+                      headerClassName: "px-4 py-3",
+                      cell: (item) => (
+                        <div>{formatMoney(item.lineTotal)}</div>
+                      ),
+                    },
+                    {
+                      key: "column-5",
+                      header: "Condition",
+                      className: "px-4 py-3",
+                      headerClassName: "px-4 py-3",
+                      cell: (item) => <div>{item.condition}</div>,
+                    },
+                  ]}
+                />
               </div>
 
               <div className="ml-auto max-w-sm space-y-2 rounded-lg bg-gray-50 p-4 dark:bg-gray-950">

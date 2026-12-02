@@ -1,5 +1,6 @@
 "use client";
 
+import { DataTable } from "@/components/tables";
 import {
   useCallback,
   useEffect,
@@ -693,107 +694,186 @@ export default function AuditLogsPage() {
           ) : (
             <>
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[1100px] text-left text-sm">
-                  <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-                    <tr>
-                      <th className="px-5 py-3 font-semibold">Date / time</th>
-                      <th className="px-5 py-3 font-semibold">Actor</th>
-                      <th className="px-5 py-3 font-semibold">Action</th>
-                      <th className="px-5 py-3 font-semibold">Resource</th>
-                      <th className="px-5 py-3 font-semibold">Outcome</th>
-                      <th className="px-5 py-3 font-semibold">Request</th>
-                      <th className="px-5 py-3 font-semibold">Details</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {logs.map((log) => (
-                      <tr key={log._id} className="align-top hover:bg-slate-50/70">
-                        <td className="whitespace-nowrap px-5 py-4 text-xs text-slate-600">
-                          <div className="flex items-start gap-2">
-                            <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-                            <span>{dateTime(log.createdAt)}</span>
-                          </div>
-                        </td>
-
-                        <td className="px-5 py-4">
-                          <span
-                            className={`inline-flex rounded-full px-2 py-1 text-[10px] font-bold ring-1 ${actorClass(log.actorType)}`}
-                          >
-                            {log.actorType}
-                          </span>
-                          <p className="mt-2 text-xs text-slate-600">
-                            {log.actorRole || "Role not recorded"}
-                          </p>
-                          <p
-                            title={log.actorId || ""}
-                            className="mt-1 max-w-40 break-all font-mono text-[11px] text-slate-400"
-                          >
-                            {shortId(log.actorId)}
-                          </p>
-                        </td>
-
-                        <td className="max-w-64 px-5 py-4">
-                          <span
-                            className={`inline-flex rounded-full px-2 py-1 text-[10px] font-bold ring-1 ${actionClass(log.action)}`}
-                          >
-                            {log.action}
-                          </span>
-                          <p className="mt-2 break-words font-medium text-slate-800">
-                            {log.description || "No description recorded"}
-                          </p>
-                        </td>
-
-                        <td className="px-5 py-4">
-                          <p className="break-words font-medium text-slate-700">
-                            {log.resource}
-                          </p>
-                          <p
-                            title={log.resourceId || ""}
-                            className="mt-1 max-w-40 break-all font-mono text-[11px] text-slate-400"
-                          >
-                            {shortId(log.resourceId)}
-                          </p>
-                        </td>
-
-                        <td className="px-5 py-4">
-                          {log.success ? (
-                            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-                              <CheckCircle2 className="h-3.5 w-3.5" />
-                              Success
+                <DataTable
+                  columns={[
+                    {
+                      key: "date-time",
+                      header: "Date / time",
+                      className:
+                        "whitespace-nowrap px-5 py-4 text-xs text-slate-600",
+                      headerClassName: "px-5 py-3 font-semibold",
+                      cell: (log) => {
+                        return (
+                          <>
+                            <div className="flex items-start gap-2">
+                              <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                              <span>{dateTime(log.createdAt)}</span>
+                            </div>
+                          </>
+                        );
+                      },
+                    },
+                    {
+                      key: "actor",
+                      header: "Actor",
+                      className: "px-5 py-4",
+                      headerClassName: "px-5 py-3 font-semibold",
+                      cell: (log) => {
+                        return (
+                          <>
+                            <span
+                              className={`inline-flex rounded-full px-2 py-1 text-[10px] font-bold ring-1 ${actorClass(log.actorType)}`}
+                            >
+                              {log.actorType}
                             </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700">
-                              <XCircle className="h-3.5 w-3.5" />
-                              Failed
+                            <p className="mt-2 text-xs text-slate-600">
+                              {log.actorRole || "Role not recorded"}
+                            </p>
+                            <p
+                              title={log.actorId || ""}
+                              className="mt-1 max-w-40 break-all font-mono text-[11px] text-slate-400"
+                            >
+                              {shortId(log.actorId)}
+                            </p>
+                          </>
+                        );
+                      },
+                    },
+                    {
+                      key: "action",
+                      header: "Action",
+                      className: "max-w-64 px-5 py-4",
+                      headerClassName: "px-5 py-3 font-semibold",
+                      cell: (log) => {
+                        return (
+                          <>
+                            <span
+                              className={`inline-flex rounded-full px-2 py-1 text-[10px] font-bold ring-1 ${actionClass(log.action)}`}
+                            >
+                              {log.action}
                             </span>
-                          )}
-                        </td>
+                            <p className="mt-2 break-words font-medium text-slate-800">
+                              {log.description || "No description recorded"}
+                            </p>
+                          </>
+                        );
+                      },
+                    },
+                    {
+                      key: "resource",
+                      header: "Resource",
+                      className: "px-5 py-4",
+                      headerClassName: "px-5 py-3 font-semibold",
+                      cell: (log) => {
+                        return (
+                          <>
+                            <p className="break-words font-medium text-slate-700">
+                              {log.resource}
+                            </p>
+                            <p
+                              title={log.resourceId || ""}
+                              className="mt-1 max-w-40 break-all font-mono text-[11px] text-slate-400"
+                            >
+                              {shortId(log.resourceId)}
+                            </p>
+                          </>
+                        );
+                      },
+                    },
+                    {
+                      key: "outcome",
+                      header: "Outcome",
+                      className: "px-5 py-4",
+                      headerClassName: "px-5 py-3 font-semibold",
+                      cell: (log) => {
+                        return (
+                          <>
+                            {log.success ? (
+                              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+                                <CheckCircle2 className="h-3.5 w-3.5" />
+                                Success
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700">
+                                <XCircle className="h-3.5 w-3.5" />
+                                Failed
+                              </span>
+                            )}
+                          </>
+                        );
+                      },
+                    },
+                    {
+                      key: "request",
+                      header: "Request",
+                      className: "max-w-52 px-5 py-4",
+                      headerClassName: "px-5 py-3 font-semibold",
+                      cell: (log) => {
+                        return (
+                          <>
+                            {log.method && (
+                              <span className="rounded bg-slate-100 px-2 py-1 font-mono text-[10px] font-bold text-slate-700">
+                                {log.method}
+                              </span>
+                            )}
+                            <p className="mt-2 break-all font-mono text-xs text-slate-500">
+                              {log.path || "—"}
+                            </p>
+                          </>
+                        );
+                      },
+                    },
+                    {
+                      key: "details",
+                      header: "Details",
+                      className: "px-5 py-4",
+                      headerClassName: "px-5 py-3 font-semibold",
+                      cell: (log) => {
+                        return (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => void openDetails(log)}
+                              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                            >
+                              <FileSearch className="h-3.5 w-3.5" />
+                              View details
+                            </button>
+                          </>
+                        );
+                      },
+                    },
+                  ]}
+                  data={logs}
+                  getRowKey={(row, index) =>
+                    String(
+                      (
+                        row as {
+                          _id?: unknown;
+                          id?: unknown;
+                          orderItemId?: unknown;
+                        }
+                      )._id ??
+                        (
+                          row as {
+                            _id?: unknown;
+                            id?: unknown;
+                            orderItemId?: unknown;
+                          }
+                        ).id ??
+                        (
+                          row as {
+                            _id?: unknown;
+                            id?: unknown;
+                            orderItemId?: unknown;
+                          }
+                        ).orderItemId ??
+                        index,
+                    )
+                  }
 
-                        <td className="max-w-52 px-5 py-4">
-                          {log.method && (
-                            <span className="rounded bg-slate-100 px-2 py-1 font-mono text-[10px] font-bold text-slate-700">
-                              {log.method}
-                            </span>
-                          )}
-                          <p className="mt-2 break-all font-mono text-xs text-slate-500">
-                            {log.path || "—"}
-                          </p>
-                        </td>
-
-                        <td className="px-5 py-4">
-                          <button
-                            type="button"
-                            onClick={() => void openDetails(log)}
-                            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-                          >
-                            <FileSearch className="h-3.5 w-3.5" />
-                            View details
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                  emptyMessage="No records found."
+                />
               </div>
 
               <div className="flex flex-col justify-between gap-3 border-t border-slate-200 bg-slate-50 px-5 py-4 sm:flex-row sm:items-center">

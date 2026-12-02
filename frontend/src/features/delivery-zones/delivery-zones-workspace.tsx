@@ -7,6 +7,8 @@ import {
   type FormEvent,
 } from "react";
 import { deliveryAdminApi } from "@/services/api/delivery-admin.api";
+import { ActionMenu, StatusBadge } from "@/components/admin/ui";
+import { DataTable, type DataTableColumn } from "@/components/tables";
 import type { DeliveryZone } from "@/features/delivery-zones/delivery-zone.types";
 import LeafletZoneMap from "./leaflet-zone-map";
 
@@ -301,6 +303,84 @@ export default function DeliveryZonesWorkspace() {
       setError(err instanceof Error ? err.message : "Unable to delete zone.");
     }
   }
+
+  const tableColumns: DataTableColumn<DeliveryZone>[] = [
+    {
+      key: "zone",
+      header: "Zone",
+      width: "180px",
+      cell: (zone) => (
+        <>
+          <div className="font-medium">{zone.name}</div>
+          <div className="text-xs text-gray-500">{zone.slug}</div>
+        </>
+      ),
+    },
+    {
+      key: "location",
+      header: "Location",
+      width: "200px",
+      cell: (zone) =>
+        [zone.city, zone.state, zone.country].filter(Boolean).join(", "),
+    },
+    {
+      key: "postal-codes",
+      header: "Postal Codes",
+      width: "180px",
+      cell: (zone) => zone.postalCodes?.join(", ") || "—",
+    },
+    {
+      key: "map",
+      header: "Map",
+      width: "120px",
+      cell: (zone) => (zone.boundary ? "Mapped" : "Not mapped"),
+    },
+    {
+      key: "status",
+      header: "Status",
+      width: "120px",
+      cell: (zone) => (
+        <StatusBadge
+          status={zone.status}
+          tone={zone.status === "active" ? "success" : "outline"}
+        />
+      ),
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      width: "100px",
+      headerClassName: "text-right",
+      className: "text-right",
+      cell: (zone) => (
+        <div className="flex justify-end">
+          <ActionMenu label={`Actions for delivery zone ${zone.name}`}>
+            <button
+              type="button"
+              onClick={() => openEdit(zone)}
+              className="w-full rounded-md px-3 py-2 text-left text-sm hover:bg-muted"
+            >
+              Edit
+            </button>
+            <button
+              type="button"
+              onClick={() => void changeStatus(zone)}
+              className="w-full rounded-md px-3 py-2 text-left text-sm hover:bg-muted"
+            >
+              {zone.status === "active" ? "Disable" : "Enable"}
+            </button>
+            <button
+              type="button"
+              onClick={() => void remove(zone)}
+              className="w-full rounded-md px-3 py-2 text-left text-sm text-destructive hover:bg-destructive/10"
+            >
+              Delete
+            </button>
+          </ActionMenu>
+        </div>
+      ),
+    },
+  ];
 
   return (
     <div className="space-y-6">
@@ -597,108 +677,14 @@ export default function DeliveryZonesWorkspace() {
         </form>
       )}
 
-      <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-800">
-        <table className="w-full min-w-[700px] text-left text-sm">
-          <thead className="bg-gray-50 dark:bg-gray-900">
-            <tr>
-              {[
-                "Zone",
-                "Location",
-                "Postal Codes",
-                "Map",
-                "Status",
-                "Actions",
-              ].map((heading) => (
-                <th key={heading} className="px-4 py-3 font-medium">
-                  {heading}
-                </th>
-              ))}
-            </tr>
-          </thead>
-
-          <tbody>
-            {loading ? (
-              <tr>
-                <td colSpan={6} className="px-4 py-8 text-center">
-                  Loading zones...
-                </td>
-              </tr>
-            ) : items.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={6}
-                  className="px-4 py-8 text-center text-gray-500"
-                >
-                  No delivery zones found.
-                </td>
-              </tr>
-            ) : (
-              items.map((zone) => (
-                <tr
-                  key={zone._id}
-                  className="border-t border-gray-200 dark:border-gray-800"
-                >
-                  <td className="px-4 py-3">
-                    <div className="font-medium">{zone.name}</div>
-                    <div className="text-xs text-gray-500">{zone.slug}</div>
-                  </td>
-
-                  <td className="px-4 py-3">
-                    {[zone.city, zone.state, zone.country]
-                      .filter(Boolean)
-                      .join(", ")}
-                  </td>
-
-                  <td className="px-4 py-3">
-                    {zone.postalCodes?.join(", ") || "—"}
-                  </td>
-
-                  <td className="px-4 py-3">
-                    {zone.boundary ? "Mapped" : "Not mapped"}
-                  </td>
-
-                  <td className="px-4 py-3">
-                    <span
-                      className={
-                        zone.status === "active"
-                          ? "text-green-600"
-                          : "text-gray-500"
-                      }
-                    >
-                      {zone.status}
-                    </span>
-                  </td>
-
-                  <td className="px-4 py-3">
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => openEdit(zone)}
-                        className="text-blue-600"
-                      >
-                        Edit
-                      </button>
-
-                      <button
-                        onClick={() => void changeStatus(zone)}
-                        className="text-amber-600"
-                      >
-                        {zone.status === "active" ? "Disable" : "Enable"}
-                      </button>
-
-                      <button
-                        onClick={() => void remove(zone)}
-                        className="text-red-600"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        columns={tableColumns}
+        data={items}
+        getRowKey={(zone, index) => zone._id || String(index)}
+        loading={loading}
+        emptyMessage="No delivery zones found."
+        defaultDensity="compact"
+      />
     </div>
   );
 }

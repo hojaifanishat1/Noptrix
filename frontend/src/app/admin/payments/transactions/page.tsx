@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 
 import { transactionsAdminApi } from "@/services/api/transactions-admin.api";
+import { DataTable } from "@/components/tables";
 import {
   TRANSACTION_STATUSES,
   TRANSACTION_TYPES,
@@ -38,14 +39,15 @@ const labelClass =
 
 function getErrorMessage(error: unknown): string {
   if (typeof error === "object" && error !== null && "response" in error) {
-    const response = (
-      error as { response?: { data?: { message?: string } } }
-    ).response;
+    const response = (error as { response?: { data?: { message?: string } } })
+      .response;
 
     return response?.data?.message || "Unable to load transactions.";
   }
 
-  return error instanceof Error ? error.message : "Unable to load transactions.";
+  return error instanceof Error
+    ? error.message
+    : "Unable to load transactions.";
 }
 
 function formatMoney(amount: number, currency: string): string {
@@ -68,13 +70,17 @@ function formatDate(value: string): string {
 function StatusBadge({ status }: { status: string }) {
   const styles: Record<string, string> = {
     created: "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300",
-    pending: "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
+    pending:
+      "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
     processing: "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300",
-    success: "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300",
+    success:
+      "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300",
     failed: "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300",
     cancelled: "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300",
-    refunded: "bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300",
-    partially_refunded: "bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300",
+    refunded:
+      "bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300",
+    partially_refunded:
+      "bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300",
     expired: "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300",
   };
 
@@ -188,7 +194,9 @@ export default function AdminTransactionsPage() {
             Current page
           </p>
           <p className="mt-2 text-2xl font-bold text-gray-900 dark:text-white">
-            {pagination.pages ? `${pagination.page} / ${pagination.pages}` : "0 / 0"}
+            {pagination.pages
+              ? `${pagination.page} / ${pagination.pages}`
+              : "0 / 0"}
           </p>
         </div>
         <div className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
@@ -251,7 +259,10 @@ export default function AdminTransactionsPage() {
               <input
                 value={draft.provider || ""}
                 onChange={(event) =>
-                  setDraft((current) => ({ ...current, provider: event.target.value }))
+                  setDraft((current) => ({
+                    ...current,
+                    provider: event.target.value,
+                  }))
                 }
                 placeholder="e.g. sslcommerz"
                 className={inputClass}
@@ -263,7 +274,10 @@ export default function AdminTransactionsPage() {
               <input
                 value={draft.orderId || ""}
                 onChange={(event) =>
-                  setDraft((current) => ({ ...current, orderId: event.target.value }))
+                  setDraft((current) => ({
+                    ...current,
+                    orderId: event.target.value,
+                  }))
                 }
                 placeholder="24-character MongoDB ObjectId"
                 className={inputClass}
@@ -275,7 +289,10 @@ export default function AdminTransactionsPage() {
               <input
                 value={draft.paymentId || ""}
                 onChange={(event) =>
-                  setDraft((current) => ({ ...current, paymentId: event.target.value }))
+                  setDraft((current) => ({
+                    ...current,
+                    paymentId: event.target.value,
+                  }))
                 }
                 placeholder="24-character MongoDB ObjectId"
                 className={inputClass}
@@ -288,7 +305,10 @@ export default function AdminTransactionsPage() {
                 type="datetime-local"
                 value={draft.from || ""}
                 onChange={(event) =>
-                  setDraft((current) => ({ ...current, from: event.target.value }))
+                  setDraft((current) => ({
+                    ...current,
+                    from: event.target.value,
+                  }))
                 }
                 className={inputClass}
               />
@@ -300,7 +320,10 @@ export default function AdminTransactionsPage() {
                 type="datetime-local"
                 value={draft.to || ""}
                 onChange={(event) =>
-                  setDraft((current) => ({ ...current, to: event.target.value }))
+                  setDraft((current) => ({
+                    ...current,
+                    to: event.target.value,
+                  }))
                 }
                 className={inputClass}
               />
@@ -328,7 +351,10 @@ export default function AdminTransactionsPage() {
       </section>
 
       {error && (
-        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
+        <div
+          role="alert"
+          className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300"
+        >
           {error}
         </div>
       )}
@@ -338,9 +364,7 @@ export default function AdminTransactionsPage() {
           <h2 className="font-semibold text-gray-900 dark:text-white">
             Transaction records
           </h2>
-          <span className="text-xs text-gray-500">
-            {items.length} shown
-          </span>
+          <span className="text-xs text-gray-500">{items.length} shown</span>
         </div>
 
         {loading ? (
@@ -352,58 +376,88 @@ export default function AdminTransactionsPage() {
             No transactions found for the selected filters.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-[1050px] w-full text-left text-sm">
-              <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800/70 dark:text-gray-400">
-                <tr>
-                  <th className="px-4 py-3">Transaction</th>
-                  <th className="px-4 py-3">Order ID</th>
-                  <th className="px-4 py-3">Type</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Amount</th>
-                  <th className="px-4 py-3">Provider</th>
-                  <th className="px-4 py-3">Created</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                {items.map((item) => (
-                  <tr key={item._id} className="hover:bg-gray-50 dark:hover:bg-gray-800/40">
-                    <td className="px-4 py-3">
-                      <p className="font-medium text-gray-900 dark:text-white">
-                        {item.transactionId}
-                      </p>
-                      <p className="mt-1 max-w-[220px] truncate text-xs text-gray-500">
-                        Payment: {item.paymentId}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3 font-mono text-xs text-gray-600 dark:text-gray-300">
-                      {item.orderId}
-                    </td>
-                    <td className="px-4 py-3 text-xs font-medium text-gray-700 dark:text-gray-300">
-                      {item.type.replaceAll("_", " ")}
-                    </td>
-                    <td className="px-4 py-3">
-                      <StatusBadge status={item.status} />
-                    </td>
-                    <td className="px-4 py-3 text-right font-semibold text-gray-900 dark:text-white">
-                      {formatMoney(item.amount, item.currency)}
-                    </td>
-                    <td className="px-4 py-3 text-gray-600 dark:text-gray-300">
-                      {item.provider || "—"}
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-gray-600 dark:text-gray-300">
-                      {formatDate(item.createdAt)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            data={items}
+            getRowKey={(item, index) =>
+              String(
+                ("_id" in item ? item._id : undefined) ??
+                  ("id" in item ? item.id : undefined) ??
+                  index,
+              )
+            }
+            columns={[
+              {
+                key: "transaction",
+                header: "Transaction",
+                cell: (item) => (
+                  <div>
+                    <p className="font-medium text-gray-900 dark:text-white">
+                      {item.transactionId}
+                    </p>
+                    <p className="mt-1 max-w-[220px] truncate text-xs text-gray-500">
+                      Payment: {item.paymentId}
+                    </p>
+                  </div>
+                ),
+              },
+              {
+                key: "order",
+                header: "Order ID",
+                cell: (item) => (
+                  <span className="font-mono text-xs text-gray-600 dark:text-gray-300">
+                    {item.orderId}
+                  </span>
+                ),
+              },
+              {
+                key: "type",
+                header: "Type",
+                cell: (item) => (
+                  <span className="text-xs font-medium text-gray-700 dark:text-gray-300">
+                    {item.type.replaceAll("_", " ")}
+                  </span>
+                ),
+              },
+              {
+                key: "status",
+                header: "Status",
+                cell: (item) => <StatusBadge status={item.status} />,
+              },
+              {
+                key: "amount",
+                header: "Amount",
+                cell: (item) => (
+                  <span className="font-semibold text-gray-900 dark:text-white">
+                    {formatMoney(item.amount, item.currency)}
+                  </span>
+                ),
+              },
+              {
+                key: "provider",
+                header: "Provider",
+                cell: (item) => (
+                  <span className="text-gray-600 dark:text-gray-300">
+                    {item.provider || "—"}
+                  </span>
+                ),
+              },
+              {
+                key: "created",
+                header: "Created",
+                cell: (item) => (
+                  <span className="whitespace-nowrap text-gray-600 dark:text-gray-300">
+                    {formatDate(item.createdAt)}
+                  </span>
+                ),
+              },
+            ]}
+          />
         )}
 
         <div className="flex flex-col gap-3 border-t border-gray-200 px-4 py-3 dark:border-gray-800 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-gray-500">
-            Page {pagination.page} of {pagination.pages || 1} · {pagination.total.toLocaleString()} total
+            Page {pagination.page} of {pagination.pages || 1} ·{" "}
+            {pagination.total.toLocaleString()} total
           </p>
           <div className="flex gap-2">
             <button

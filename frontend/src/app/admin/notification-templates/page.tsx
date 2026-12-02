@@ -63,6 +63,7 @@ import {
 import {
     notificationTemplatesApi,
 } from "@/services/api/notification-templates.api";
+import { DataTable } from "@/components/tables";
 
 import {
     NOTIFICATION_TEMPLATE_CHANNELS,
@@ -623,203 +624,135 @@ export default function NotificationTemplatesPage() {
                         </div>
                     ) : (
                         <>
-                            <div className="overflow-x-auto">
-                                <table className="w-full min-w-[1050px] text-left">
-                                    <thead className="border-b border-gray-200 bg-gray-50">
-                                        <tr>
-                                            <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                                Template
-                                            </th>
-
-                                            <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                                Event
-                                            </th>
-
-                                            <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                                Channel
-                                            </th>
-
-                                            <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                                Locale
-                                            </th>
-
-                                            <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                                Status
-                                            </th>
-
-                                            <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                                Updated
-                                            </th>
-
-                                            <th className="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                                Actions
-                                            </th>
-                                        </tr>
-                                    </thead>
-
-                                    <tbody className="divide-y divide-gray-100">
-                                        {items.map(
-                                            (
-                                                template,
-                                            ) => (
-                                                <tr
-                                                    key={
-                                                        template._id
-                                                    }
-                                                    className="transition hover:bg-gray-50"
-                                                >
-                                                    <td className="px-5 py-4">
-                                                        <div className="max-w-[300px]">
-                                                            <p className="truncate text-sm font-semibold text-gray-900">
-                                                                {
-                                                                    template.name
-                                                                }
-                                                            </p>
-
-                                                            <p className="mt-1 truncate font-mono text-xs text-gray-500">
-                                                                {
-                                                                    template.key
-                                                                }
-                                                            </p>
-                                                        </div>
-                                                    </td>
-
-                                                    <td className="px-5 py-4">
-                                                        <span className="font-mono text-xs text-gray-600">
-                                                            {
-                                                                template.event
-                                                            }
-                                                        </span>
-                                                    </td>
-
-                                                    <td className="px-5 py-4">
-                                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700">
-                                                            {getChannelIcon(
-                                                                template.channel,
-                                                            )}
-                                                            {
-                                                                template.channel
-                                                            }
-                                                        </span>
-                                                    </td>
-
-                                                    <td className="px-5 py-4">
-                                                        <span className="rounded-md bg-gray-100 px-2 py-1 font-mono text-xs text-gray-700">
-                                                            {
-                                                                template.locale
-                                                            }
-                                                        </span>
-                                                    </td>
-
-                                                    <td className="px-5 py-4">
-                                                        <Badge
-                                                            variant={
-                                                                template.status ===
-                                                                "ACTIVE"
-                                                                    ? "success"
-                                                                    : "outline"
-                                                            }
-                                                        >
-                                                            {
-                                                                template.status
-                                                            }
-                                                        </Badge>
-                                                    </td>
-
-                                                    <td className="px-5 py-4 text-xs text-gray-500">
-                                                        {formatDate(
-                                                            template.updatedAt,
-                                                        )}
-                                                    </td>
-
-                                                    <td className="px-5 py-4">
-                                                        <div className="flex justify-end gap-1.5">
-                                                            {canUpdate ? (
-                                                                <button
-                                                                    type="button"
-                                                                    title={
-                                                                        template.status ===
-                                                                        "ACTIVE"
-                                                                            ? "Deactivate"
-                                                                            : "Activate"
-                                                                    }
-                                                                    disabled={
-                                                                        actionId ===
-                                                                        template._id
-                                                                    }
-                                                                    onClick={() =>
-                                                                        void handleToggleStatus(
-                                                                            template,
-                                                                        )
-                                                                    }
-                                                                    className="rounded-lg p-2 text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 disabled:opacity-50"
-                                                                >
-                                                                    {template.status ===
-                                                                    "ACTIVE" ? (
-                                                                        <XCircle
-                                                                            size={
-                                                                                17
-                                                                            }
-                                                                        />
-                                                                    ) : (
-                                                                        <CheckCircle2
-                                                                            size={
-                                                                                17
-                                                                            }
-                                                                        />
-                                                                    )}
-                                                                </button>
-                                                            ) : null}
-
-                                                            {canUpdate ? (
-                                                                <button
-                                                                    type="button"
-                                                                    title="Edit"
-                                                                    onClick={() =>
-                                                                        router.push(
-                                                                            `/admin/notification-templates/${template._id}`,
-                                                                        )
-                                                                    }
-                                                                    className="rounded-lg p-2 text-gray-500 transition hover:bg-gray-100 hover:text-gray-900"
-                                                                >
-                                                                    <Edit3
-                                                                        size={
-                                                                            17
-                                                                        }
-                                                                    />
-                                                                </button>
-                                                            ) : null}
-
-                                                            {canDelete ? (
-                                                                <button
-                                                                    type="button"
-                                                                    title="Delete"
-                                                                    disabled={
-                                                                        actionId ===
-                                                                        template._id
-                                                                    }
-                                                                    onClick={() =>
-                                                                        void handleDelete(
-                                                                            template,
-                                                                        )
-                                                                    }
-                                                                    className="rounded-lg p-2 text-red-500 transition hover:bg-red-50 disabled:opacity-50"
-                                                                >
-                                                                    <Trash2
-                                                                        size={
-                                                                            17
-                                                                        }
-                                                                    />
-                                                                </button>
-                                                            ) : null}
-                                                        </div>
-                                                    </td>
-                                                </tr>
-                                            ),
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
+              <DataTable
+                data={items}
+                getRowKey={(template, index) =>
+                  String(
+                    ("_id" in template ? template._id : undefined) ??
+                      ("id" in template ? template.id : undefined) ??
+                      index,
+                  )
+                }
+                columns={[
+                  {
+                    key: "template",
+                    header: "Template",
+                    cell: (template) => (
+                      <div className="max-w-[300px]">
+                        <p className="truncate text-sm font-semibold text-gray-900">
+                          {template.name}
+                        </p>
+                        <p className="mt-1 truncate font-mono text-xs text-gray-500">
+                          {template.key}
+                        </p>
+                      </div>
+                    ),
+                  },
+                  {
+                    key: "event",
+                    header: "Event",
+                    cell: (template) => (
+                      <span className="font-mono text-xs text-gray-600">
+                        {template.event}
+                      </span>
+                    ),
+                  },
+                  {
+                    key: "channel",
+                    header: "Channel",
+                    cell: (template) => (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700">
+                        {getChannelIcon(template.channel)}
+                        {template.channel}
+                      </span>
+                    ),
+                  },
+                  {
+                    key: "locale",
+                    header: "Locale",
+                    cell: (template) => (
+                      <span className="rounded-md bg-gray-100 px-2 py-1 font-mono text-xs text-gray-700">
+                        {template.locale}
+                      </span>
+                    ),
+                  },
+                  {
+                    key: "status",
+                    header: "Status",
+                    cell: (template) => (
+                      <Badge
+                        variant={
+                          template.status === "ACTIVE" ? "success" : "outline"
+                        }
+                      >
+                        {template.status}
+                      </Badge>
+                    ),
+                  },
+                  {
+                    key: "updated",
+                    header: "Updated",
+                    cell: (template) => (
+                      <span className="text-xs text-gray-500">
+                        {formatDate(template.updatedAt)}
+                      </span>
+                    ),
+                  },
+                  {
+                    key: "actions",
+                    header: "Actions",
+                    headerClassName: "text-right",
+                    cell: (template) => (
+                      <div className="flex justify-end gap-1.5">
+                        {canUpdate ? (
+                          <button
+                            type="button"
+                            title={
+                              template.status === "ACTIVE"
+                                ? "Deactivate"
+                                : "Activate"
+                            }
+                            disabled={actionId === template._id}
+                            onClick={() => void handleToggleStatus(template)}
+                            className="rounded-lg p-2 text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 disabled:opacity-50"
+                          >
+                            {template.status === "ACTIVE" ? (
+                              <XCircle size={17} />
+                            ) : (
+                              <CheckCircle2 size={17} />
+                            )}
+                          </button>
+                        ) : null}
+                        {canUpdate ? (
+                          <button
+                            type="button"
+                            title="Edit"
+                            onClick={() =>
+                              router.push(
+                                `/admin/notification-templates/${template._id}`,
+                              )
+                            }
+                            className="rounded-lg p-2 text-gray-500 transition hover:bg-gray-100 hover:text-gray-900"
+                          >
+                            <Edit3 size={17} />
+                          </button>
+                        ) : null}
+                        {canDelete ? (
+                          <button
+                            type="button"
+                            title="Delete"
+                            disabled={actionId === template._id}
+                            onClick={() => void handleDelete(template)}
+                            className="rounded-lg p-2 text-red-500 transition hover:bg-red-50 disabled:opacity-50"
+                          >
+                            <Trash2 size={17} />
+                          </button>
+                        ) : null}
+                      </div>
+                    ),
+                  },
+                ]}
+              />
 
                             <div className="flex flex-col gap-3 border-t border-gray-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                                 <p className="text-sm text-gray-500">

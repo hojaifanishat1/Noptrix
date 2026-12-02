@@ -1,10 +1,9 @@
 "use client";
 
+import { DataTable } from "@/components/tables";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import {
-  ArrowDown,
-  ArrowUp,
   ChevronLeft,
   ChevronRight,
   Edit,
@@ -340,65 +339,70 @@ export default function AttributesPage() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1050px] text-left text-sm">
-            <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-900">
-              <tr>
-                <th className="px-4 py-3">Attribute</th>
-                <th className="px-4 py-3">Type</th>
-                <th className="px-4 py-3">Options</th>
-                <th className="px-4 py-3">Settings</th>
-                <th className="px-4 py-3">Sort</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-              {loading ? (
-                <tr>
-                  <td colSpan={7} className="px-4 py-12 text-center text-gray-500">
-                    Loading attributes...
-                  </td>
-                </tr>
-              ) : items.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="px-4 py-12 text-center text-gray-500">
-                    No attributes found.
-                  </td>
-                </tr>
-              ) : (
-                items.map((attribute) => (
-                  <tr key={attribute._id}>
-                    <td className="px-4 py-4">
+          <DataTable
+            columns={[
+              {
+                key: "attribute",
+                header: "Attribute",
+                className: "px-4 py-4",
+                headerClassName: "px-4 py-3",
+                cell: (attribute) => {
+                  return (
+                    <>
                       <p className="font-semibold text-gray-900 dark:text-white">
                         {attribute.name}
                       </p>
-                      <p className="text-xs text-gray-500">
-                        {attribute.slug}
-                      </p>
+                      <p className="text-xs text-gray-500">{attribute.slug}</p>
                       {attribute.description && (
                         <p className="mt-1 max-w-xs truncate text-xs text-gray-400">
                           {attribute.description}
                         </p>
                       )}
-                    </td>
-
-                    <td className="px-4 py-4">
+                    </>
+                  );
+                },
+              },
+              {
+                key: "type",
+                header: "Type",
+                className: "px-4 py-4",
+                headerClassName: "px-4 py-3",
+                cell: (attribute) => {
+                  return (
+                    <>
                       <span className="rounded-md bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 dark:bg-blue-950 dark:text-blue-300">
                         {attribute.type}
                       </span>
-                    </td>
-
-                    <td className="px-4 py-4">
+                    </>
+                  );
+                },
+              },
+              {
+                key: "options",
+                header: "Options",
+                className: "px-4 py-4",
+                headerClassName: "px-4 py-3",
+                cell: (attribute) => {
+                  return (
+                    <>
                       {attribute.options.length
                         ? attribute.options.slice(0, 3).join(", ") +
                           (attribute.options.length > 3
                             ? ` +${attribute.options.length - 3}`
                             : "")
                         : "—"}
-                    </td>
-
-                    <td className="px-4 py-4">
+                    </>
+                  );
+                },
+              },
+              {
+                key: "settings",
+                header: "Settings",
+                className: "px-4 py-4",
+                headerClassName: "px-4 py-3",
+                cell: (attribute) => {
+                  return (
+                    <>
                       <div className="flex max-w-xs flex-wrap gap-1">
                         {attribute.isRequired && (
                           <span className="rounded bg-amber-50 px-2 py-1 text-xs text-amber-700">
@@ -426,9 +430,18 @@ export default function AttributesPage() {
                           !attribute.isSearchable &&
                           "—"}
                       </div>
-                    </td>
-
-                    <td className="px-4 py-4">
+                    </>
+                  );
+                },
+              },
+              {
+                key: "sort",
+                header: "Sort",
+                className: "px-4 py-4",
+                headerClassName: "px-4 py-3",
+                cell: (attribute) => {
+                  return (
+                    <>
                       <button
                         type="button"
                         disabled={busyId === attribute._id}
@@ -437,9 +450,18 @@ export default function AttributesPage() {
                       >
                         {attribute.sortOrder}
                       </button>
-                    </td>
-
-                    <td className="px-4 py-4">
+                    </>
+                  );
+                },
+              },
+              {
+                key: "status",
+                header: "Status",
+                className: "px-4 py-4",
+                headerClassName: "px-4 py-3",
+                cell: (attribute) => {
+                  return (
+                    <>
                       <span
                         className={`rounded-full px-2.5 py-1 text-xs font-medium ${
                           attribute.status === "ACTIVE"
@@ -449,9 +471,18 @@ export default function AttributesPage() {
                       >
                         {attribute.status}
                       </span>
-                    </td>
-
-                    <td className="px-4 py-4">
+                    </>
+                  );
+                },
+              },
+              {
+                key: "actions",
+                header: "Actions",
+                className: "px-4 py-4",
+                headerClassName: "px-4 py-3 text-right",
+                cell: (attribute) => {
+                  return (
+                    <>
                       <div className="flex justify-end gap-2">
                         <Link
                           href={`/admin/attributes/${attribute._id}`}
@@ -483,12 +514,36 @@ export default function AttributesPage() {
                           <Trash2 size={16} />
                         </button>
                       </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                    </>
+                  );
+                },
+              },
+            ]}
+            data={[...items]}
+            getRowKey={(row, index) =>
+              String(
+                (row as { _id?: unknown; id?: unknown; orderItemId?: unknown })
+                  ._id ??
+                  (
+                    row as {
+                      _id?: unknown;
+                      id?: unknown;
+                      orderItemId?: unknown;
+                    }
+                  ).id ??
+                  (
+                    row as {
+                      _id?: unknown;
+                      id?: unknown;
+                      orderItemId?: unknown;
+                    }
+                  ).orderItemId ??
+                  index,
+              )
+            }
+            loading={loading}
+            emptyMessage="No attributes found."
+          />
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 px-4 py-3 dark:border-gray-800">

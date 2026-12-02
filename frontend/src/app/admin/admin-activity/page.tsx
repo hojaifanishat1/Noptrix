@@ -1,6 +1,7 @@
 
 "use client";
 
+import { DataTable } from "@/components/tables";
 import {
   useCallback,
   useEffect,
@@ -526,33 +527,33 @@ export default function AdminActivityPage() {
           ) : (
             <>
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[1050px] text-left text-sm">
-                  <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-                    <tr>
-                      <th className="px-5 py-3 font-semibold">Date / time</th>
-                      <th className="px-5 py-3 font-semibold">Actor</th>
-                      <th className="px-5 py-3 font-semibold">Activity</th>
-                      <th className="px-5 py-3 font-semibold">Action</th>
-                      <th className="px-5 py-3 font-semibold">Resource</th>
-                      <th className="px-5 py-3 font-semibold">Request</th>
-                      <th className="px-5 py-3 font-semibold">Details</th>
-                    </tr>
-                  </thead>
-
-                  <tbody className="divide-y divide-slate-100">
-                    {logs.map((log, index) => {
-                      const id = log._id || log.id || `${log.createdAt}-${index}`;
-
-                      return (
-                        <tr key={id} className="align-top hover:bg-slate-50/70">
-                          <td className="whitespace-nowrap px-5 py-4 text-xs text-slate-600">
+                <DataTable
+                  columns={[
+                    {
+                      key: "date-time",
+                      header: "Date / time",
+                      className:
+                        "whitespace-nowrap px-5 py-4 text-xs text-slate-600",
+                      headerClassName: "px-5 py-3 font-semibold",
+                      cell: (log) => {
+                        return (
+                          <>
                             <div className="flex items-start gap-2">
                               <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
                               {formatDate(log.createdAt)}
                             </div>
-                          </td>
-
-                          <td className="px-5 py-4">
+                          </>
+                        );
+                      },
+                    },
+                    {
+                      key: "actor",
+                      header: "Actor",
+                      className: "px-5 py-4",
+                      headerClassName: "px-5 py-3 font-semibold",
+                      cell: (log) => {
+                        return (
+                          <>
                             <span
                               className={`inline-flex rounded-full px-2 py-1 text-[10px] font-bold ring-1 ${badgeClass(log.actorType)}`}
                             >
@@ -564,35 +565,71 @@ export default function AdminActivityPage() {
                             <p className="mt-1 max-w-36 break-all font-mono text-[11px] text-slate-400">
                               {shortId(log.actorId)}
                             </p>
-                          </td>
-
-                          <td className="px-5 py-4">
+                          </>
+                        );
+                      },
+                    },
+                    {
+                      key: "activity",
+                      header: "Activity",
+                      className: "px-5 py-4",
+                      headerClassName: "px-5 py-3 font-semibold",
+                      cell: (log) => {
+                        return (
+                          <>
                             <span
                               className={`inline-flex rounded-full px-2 py-1 text-[10px] font-bold ring-1 ${badgeClass(log.activityType)}`}
                             >
                               {log.activityType}
                             </span>
-                          </td>
-
-                          <td className="max-w-52 px-5 py-4">
+                          </>
+                        );
+                      },
+                    },
+                    {
+                      key: "action",
+                      header: "Action",
+                      className: "max-w-52 px-5 py-4",
+                      headerClassName: "px-5 py-3 font-semibold",
+                      cell: (log) => {
+                        return (
+                          <>
                             <p className="break-words font-semibold text-slate-800">
                               {log.action}
                             </p>
                             <p className="mt-1 max-w-64 break-words text-xs leading-5 text-slate-500">
                               {log.description}
                             </p>
-                          </td>
-
-                          <td className="px-5 py-4">
+                          </>
+                        );
+                      },
+                    },
+                    {
+                      key: "resource",
+                      header: "Resource",
+                      className: "px-5 py-4",
+                      headerClassName: "px-5 py-3 font-semibold",
+                      cell: (log) => {
+                        return (
+                          <>
                             <p className="break-words font-medium text-slate-700">
                               {log.resource || "—"}
                             </p>
                             <p className="mt-1 break-all font-mono text-[11px] text-slate-400">
                               {shortId(log.resourceId)}
                             </p>
-                          </td>
-
-                          <td className="max-w-48 px-5 py-4">
+                          </>
+                        );
+                      },
+                    },
+                    {
+                      key: "request",
+                      header: "Request",
+                      className: "max-w-48 px-5 py-4",
+                      headerClassName: "px-5 py-3 font-semibold",
+                      cell: (log) => {
+                        return (
+                          <>
                             {log.method && (
                               <span className="rounded bg-slate-100 px-2 py-1 font-mono text-[10px] font-bold text-slate-700">
                                 {log.method}
@@ -601,9 +638,18 @@ export default function AdminActivityPage() {
                             <p className="mt-2 break-all font-mono text-xs text-slate-500">
                               {log.path || "—"}
                             </p>
-                          </td>
-
-                          <td className="px-5 py-4">
+                          </>
+                        );
+                      },
+                    },
+                    {
+                      key: "details",
+                      header: "Details",
+                      className: "px-5 py-4",
+                      headerClassName: "px-5 py-3 font-semibold",
+                      cell: (log) => {
+                        return (
+                          <>
                             <button
                               type="button"
                               onClick={() => setSelectedLog(log)}
@@ -611,12 +657,41 @@ export default function AdminActivityPage() {
                             >
                               View details
                             </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                          </>
+                        );
+                      },
+                    },
+                  ]}
+                  data={logs}
+                  getRowKey={(row, index) =>
+                    String(
+                      (
+                        row as {
+                          _id?: unknown;
+                          id?: unknown;
+                          orderItemId?: unknown;
+                        }
+                      )._id ??
+                        (
+                          row as {
+                            _id?: unknown;
+                            id?: unknown;
+                            orderItemId?: unknown;
+                          }
+                        ).id ??
+                        (
+                          row as {
+                            _id?: unknown;
+                            id?: unknown;
+                            orderItemId?: unknown;
+                          }
+                        ).orderItemId ??
+                        index,
+                    )
+                  }
+
+                  emptyMessage="No records found."
+                />
               </div>
 
               <div className="flex flex-col justify-between gap-3 border-t border-slate-200 bg-slate-50 px-5 py-4 sm:flex-row sm:items-center">

@@ -19,6 +19,7 @@ import {
   Mail,
   MapPin,
 } from "lucide-react";
+import { DataTable, type DataTableColumn } from "@/components/tables";
 
 import { suppliersAdminApi } from "@/services/api/suppliers-admin.api";
 import type {
@@ -435,6 +436,73 @@ export default function SuppliersPage() {
 
   const hasFilters = Boolean(search || status || city || country || tags);
 
+  const columns: DataTableColumn<Supplier>[] = [
+    {
+      key: "supplier",
+      header: "Supplier",
+      cell: (supplier) => (
+        <>
+          <p className="font-semibold text-gray-900 dark:text-white">{supplier.name}</p>
+          <p className="mt-1 text-xs text-gray-500">{supplier.code}</p>
+        </>
+      ),
+    },
+    {
+      key: "contact",
+      header: "Contact",
+      cell: (supplier) => (
+        <>
+          <p className="flex items-center gap-2 text-gray-700 dark:text-gray-300"><Phone className="h-3.5 w-3.5 text-gray-400" />{supplier.phone}</p>
+          {supplier.email && <p className="mt-1 flex items-center gap-2 text-xs text-gray-500"><Mail className="h-3.5 w-3.5" />{supplier.email}</p>}
+        </>
+      ),
+    },
+    {
+      key: "location",
+      header: "Location",
+      cell: (supplier) => (
+        <span className="flex items-center gap-1.5">
+          <MapPin className="h-3.5 w-3.5 text-gray-400" />
+          {supplier.address?.city}, {supplier.address?.country}
+        </span>
+      ),
+      className: "text-gray-600 dark:text-gray-300",
+    },
+    { key: "credit-limit", header: "Credit Limit", cell: (supplier) => money(supplier.creditLimit), className: "font-medium text-gray-700 dark:text-gray-200" },
+    { key: "status", header: "Status", cell: (supplier) => <StatusBadge status={supplier.status} /> },
+    {
+      key: "actions",
+      header: "Actions",
+      headerClassName: "text-right",
+      cell: (supplier) => (
+        <div className="flex items-center justify-end gap-1">
+          <button title="View details" onClick={() => void openDetails(supplier)} className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-blue-600 dark:hover:bg-gray-800"><Eye className="h-4 w-4" /></button>
+          <button title="Edit supplier" onClick={() => openEdit(supplier)} disabled={supplier.status === "SUSPENDED"} aria-label={`Edit ${supplier.name}`} className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-blue-600 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-gray-800"><Pencil className="h-4 w-4" /></button>
+          <select
+            title="Change status"
+            value={supplier.status}
+            disabled={actionLoading}
+            onChange={(event) => void changeStatus(supplier, event.target.value as SupplierStatus)}
+            className="max-w-28 rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-xs dark:border-gray-700 dark:bg-gray-950 dark:text-white"
+          >
+            <option value="ACTIVE">Active</option>
+            <option value="INACTIVE">Inactive</option>
+            <option value="SUSPENDED">Suspended</option>
+          </select>
+          <button
+            title={supplier.status === "INACTIVE" ? "Supplier is already inactive" : "Deactivate supplier"}
+            aria-label={`Deactivate ${supplier.name}`}
+            disabled={actionLoading || supplier.status === "INACTIVE"}
+            onClick={() => setDeactivateTarget(supplier)}
+            className="rounded-lg p-2 text-gray-500 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-red-950"
+          >
+            <Ban className="h-4 w-4" />
+          </button>
+        </div>
+      ),
+    },
+  ];
+
   return (
     <div className="space-y-6 p-4 md:p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -620,135 +688,20 @@ export default function SuppliersPage() {
       </div>
 
       <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[900px] text-left text-sm">
-            <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800 dark:text-gray-400">
-              <tr>
-                <th className="px-5 py-4">Supplier</th>
-                <th className="px-5 py-4">Contact</th>
-                <th className="px-5 py-4">Location</th>
-                <th className="px-5 py-4">Credit Limit</th>
-                <th className="px-5 py-4">Status</th>
-                <th className="px-5 py-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-              {loading ? (
-                <tr>
-                  <td
-                    colSpan={6}
-                    className="px-5 py-14 text-center text-gray-500"
-                  >
-                    Loading suppliers...
-                  </td>
-                </tr>
-              ) : suppliers.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-5 py-14 text-center">
-                    <Building2 className="mx-auto mb-3 h-9 w-9 text-gray-300" />
-                    <p className="font-medium text-gray-700 dark:text-gray-200">
-                      No suppliers found
-                    </p>
-                    <p className="mt-1 text-gray-500">
-                      Add a supplier or change your filters.
-                    </p>
-                  </td>
-                </tr>
-              ) : (
-                suppliers.map((supplier) => (
-                  <tr
-                    key={supplier._id}
-                    className="hover:bg-gray-50/70 dark:hover:bg-gray-800/50"
-                  >
-                    <td className="px-5 py-4">
-                      <p className="font-semibold text-gray-900 dark:text-white">
-                        {supplier.name}
-                      </p>
-                      <p className="mt-1 text-xs text-gray-500">
-                        {supplier.code}
-                      </p>
-                    </td>
-                    <td className="px-5 py-4">
-                      <p className="flex items-center gap-2 text-gray-700 dark:text-gray-300">
-                        <Phone className="h-3.5 w-3.5 text-gray-400" />
-                        {supplier.phone}
-                      </p>
-                      {supplier.email && (
-                        <p className="mt-1 flex items-center gap-2 text-xs text-gray-500">
-                          <Mail className="h-3.5 w-3.5" />
-                          {supplier.email}
-                        </p>
-                      )}
-                    </td>
-                    <td className="px-5 py-4 text-gray-600 dark:text-gray-300">
-                      <span className="flex items-center gap-1.5">
-                        <MapPin className="h-3.5 w-3.5 text-gray-400" />
-                        {supplier.address?.city}, {supplier.address?.country}
-                      </span>
-                    </td>
-                    <td className="px-5 py-4 font-medium text-gray-700 dark:text-gray-200">
-                      {money(supplier.creditLimit)}
-                    </td>
-                    <td className="px-5 py-4">
-                      <StatusBadge status={supplier.status} />
-                    </td>
-                    <td className="px-5 py-4">
-                      <div className="flex items-center justify-end gap-1">
-                        <button
-                          title="View details"
-                          onClick={() => void openDetails(supplier)}
-                          className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-blue-600 dark:hover:bg-gray-800"
-                        >
-                          <Eye className="h-4 w-4" />
-                        </button>
-                        <button
-                          title="Edit supplier"
-                          onClick={() => openEdit(supplier)}
-                          disabled={supplier.status === "SUSPENDED"}
-                          aria-label={`Edit ${supplier.name}`}
-                          className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-blue-600 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-gray-800"
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </button>
-                        <select
-                          title="Change status"
-                          value={supplier.status}
-                          disabled={actionLoading}
-                          onChange={(event) =>
-                            void changeStatus(
-                              supplier,
-                              event.target.value as SupplierStatus,
-                            )
-                          }
-                          className="max-w-28 rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-xs dark:border-gray-700 dark:bg-gray-950 dark:text-white"
-                        >
-                          <option value="ACTIVE">Active</option>
-                          <option value="INACTIVE">Inactive</option>
-                          <option value="SUSPENDED">Suspended</option>
-                        </select>
-                        <button
-                          title={
-                            supplier.status === "INACTIVE"
-                              ? "Supplier is already inactive"
-                              : "Deactivate supplier"
-                          }
-                          aria-label={`Deactivate ${supplier.name}`}
-                          disabled={
-                            actionLoading || supplier.status === "INACTIVE"
-                          }
-                          onClick={() => setDeactivateTarget(supplier)}
-                          className="rounded-lg p-2 text-gray-500 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-red-950"
-                        >
-                          <Ban className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          columns={columns}
+          data={suppliers}
+          loading={loading}
+          emptyMessage="Add a supplier or change your filters."
+          getRowKey={(supplier, index) => supplier._id || String(index)}
+          className="rounded-none border-0 shadow-none"
+        />
+        {!loading && suppliers.length === 0 && (
+          <div className="pb-6 text-center">
+            <Building2 className="mx-auto mb-3 h-9 w-9 text-gray-300" />
+            <p className="font-medium text-gray-700 dark:text-gray-200">No suppliers found</p>
+          </div>
+        )}
 
         <div className="flex flex-col gap-3 border-t border-gray-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between dark:border-gray-800">
           <p className="text-sm text-gray-500">
