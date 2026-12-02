@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 
 import { productsAdminApi } from "@/services/api/products-admin.api";
+import { DataTable } from "@/components/tables";
 import { warehouseAdminApi } from "@/services/api/warehouse-admin.api";
 import { productTagsAdminApi } from "@/services/api/product-tags-admin.api";
 import { productImagesAdminApi } from "@/services/api/product-images-admin.api";
@@ -1639,7 +1640,7 @@ export default function AdminProductsPage() {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-xl border bg-white dark:border-gray-700 dark:bg-gray-900">
+      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
         {loading ? (
           <div className="flex items-center justify-center gap-2 p-12 text-gray-500">
             <Loader2 className="animate-spin" size={20} />
@@ -1654,146 +1655,185 @@ export default function AdminProductsPage() {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[1000px] text-left text-sm">
-              <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800">
-                <tr>
-                  <th className="px-5 py-4">Product</th>
-                  <th className="px-5 py-4">SKU</th>
-                  <th className="px-5 py-4">Category</th>
-                  <th className="px-5 py-4">Type</th>
-                  <th className="px-5 py-4">Price</th>
-                  <th className="px-5 py-4">Stock (All Warehouses)</th>
-                  <th className="px-5 py-4">Status</th>
-                  <th className="px-5 py-4 text-right">Actions</th>
-                </tr>
-              </thead>
-
-              <tbody className="divide-y dark:divide-gray-800">
-                {products.map((product) => {
+          <DataTable
+            columns={[
+              {
+                key: "product",
+                header: "Product",
+                sortable: true,
+                sortValue: (product) => product.name,
+                cell: (product) => (
+                  <div className="flex min-w-[220px] items-center gap-3">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gray-100 dark:bg-gray-800">
+                      {product.primaryImage?.url ? (
+                        <img
+                          src={product.primaryImage.url}
+                          alt={product.primaryImage.alt?.trim() || product.name}
+                          className="h-full w-full object-cover"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <Package size={18} className="text-gray-400" />
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-gray-900 dark:text-white">
+                        {product.name}
+                      </p>
+                      <p className="truncate text-xs text-gray-500">
+                        {product.slug}
+                      </p>
+                      {product.featured && (
+                        <span className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-amber-600">
+                          <Star size={12} fill="currentColor" />
+                          Featured
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ),
+              },
+              {
+                key: "sku",
+                header: "SKU",
+                sortable: true,
+                sortValue: (product) => product.sku ?? "",
+                cell: (product) => (
+                  <span className="whitespace-nowrap text-gray-600 dark:text-gray-300">
+                    {product.sku || "—"}
+                  </span>
+                ),
+              },
+              {
+                key: "category",
+                header: "Category",
+                sortable: true,
+                sortValue: (product) => selectedCategoryName(product),
+                cell: (product) => (
+                  <span className="whitespace-nowrap">
+                    {selectedCategoryName(product)}
+                  </span>
+                ),
+              },
+              {
+                key: "type",
+                header: "Type",
+                sortable: true,
+                sortValue: (product) => product.type,
+                cell: (product) => (
+                  <span className="rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-300">
+                    {product.type}
+                  </span>
+                ),
+              },
+              {
+                key: "price",
+                header: "Price",
+                sortable: true,
+                sortValue: (product) =>
+                  getActiveSalePrice(product) ?? product.price,
+                cell: (product) => {
                   const activeSalePrice = getActiveSalePrice(product);
 
-                  return (
-                    <tr
-                      key={product._id}
-                      className="hover:bg-gray-50 dark:hover:bg-gray-800/50"
-                    >
-                      <td className="px-5 py-4">
-                        <div className="flex items-center gap-2">
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gray-100 dark:bg-gray-800">
-                            {product.primaryImage?.url ? (
-                              <img
-                                src={product.primaryImage.url}
-                                alt={
-                                  product.primaryImage.alt?.trim() ||
-                                  product.name
-                                }
-                                className="h-full w-full object-cover"
-                                loading="lazy"
-                              />
-                            ) : (
-                              <Package
-                                size={18}
-                                className="text-gray-400"
-                              />
-                            )}
-                          </div>
-                          <div>
-                            <p className="font-semibold text-gray-900 dark:text-white">
-                              {product.name}
-                            </p>
-                            <p className="text-xs text-gray-500">
-                              {product.slug}
-                            </p>
-                            {product.featured && (
-                              <span className="mt-1 inline-flex items-center gap-1 text-xs text-amber-600">
-                                <Star size={12} fill="currentColor" />
-                                Featured
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </td>
-
-                      <td className="px-5 py-4">{product.sku || "—"}</td>
-                      <td className="px-5 py-4">
-                        {selectedCategoryName(product)}
-                      </td>
-                      <td className="px-5 py-4">{product.type}</td>
-                      <td className="px-5 py-4">
-                        {activeSalePrice !== undefined ? (
-                          <div>
-                            <span className="font-semibold text-red-600">
-                              {activeSalePrice} {product.currency ?? "BDT"}
-                            </span>
-                            <span className="ml-2 text-xs text-gray-500 line-through">
-                              {product.price}
-                            </span>
-                          </div>
-                        ) : (
-                          <>
-                            {product.price} {product.currency ?? "BDT"}
-                          </>
-                        )}
-                      </td>
-                      <td className="px-5 py-4">
-                        {product.type !== "VARIABLE" &&
-                        product.trackInventory === false
-                          ? "Not tracked"
-                          : (product.stockQuantity ?? 0)}
-                      </td>
-
-                      <td className="px-5 py-4">
-                        <select
-                          value={product.status}
-                          disabled={product.status === "ARCHIVED"}
-                          onChange={(event) =>
-                            void handleStatusChange(
-                              product,
-                              event.target.value as ProductStatus,
-                            )
-                          }
-                          className="rounded-lg border px-2 py-1.5 text-xs dark:border-gray-700 dark:bg-gray-800 disabled:opacity-50"
-                        >
-                          <option value="DRAFT">Draft</option>
-                          <option value="ACTIVE">Active</option>
-                          <option value="INACTIVE">Inactive</option>
-                          {product.status === "ARCHIVED" && (
-                            <option value="ARCHIVED">Archived</option>
-                          )}
-                        </select>
-                      </td>
-
-                      <td className="px-5 py-4">
-                        <div className="flex justify-end gap-2">
-                          <button
-                            title="Edit product"
-                            disabled={product.status === "ARCHIVED"}
-                            onClick={() => openEdit(product)}
-                            className="rounded-lg border p-2 hover:bg-gray-100 disabled:opacity-40 dark:border-gray-700 dark:hover:bg-gray-800"
-                          >
-                            <Pencil size={16} />
-                          </button>
-
-                          <button
-                            title="Archive product"
-                            disabled={product.status === "ARCHIVED"}
-                            onClick={() => void handleArchive(product)}
-                            className="rounded-lg border p-2 text-red-600 hover:bg-red-50 disabled:opacity-40 dark:border-gray-700 dark:hover:bg-red-950"
-                          >
-                            <Archive size={16} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
+                  return activeSalePrice !== undefined ? (
+                    <div className="whitespace-nowrap">
+                      <span className="font-semibold text-red-600">
+                        {activeSalePrice} {product.currency ?? "BDT"}
+                      </span>
+                      <span className="ml-2 text-xs text-gray-500 line-through">
+                        {product.price}
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="whitespace-nowrap font-medium">
+                      {product.price} {product.currency ?? "BDT"}
+                    </span>
                   );
-                })}
-              </tbody>
-            </table>
-          </div>
+                },
+              },
+              {
+                key: "stock",
+                header: "Stock",
+                sortable: true,
+                sortValue: (product) =>
+                  product.type !== "VARIABLE" &&
+                  product.trackInventory === false
+                    ? -1
+                    : product.stockQuantity ?? 0,
+                cell: (product) => (
+                  <span className="whitespace-nowrap">
+                    {product.type !== "VARIABLE" &&
+                    product.trackInventory === false
+                      ? "Not tracked"
+                      : (product.stockQuantity ?? 0)}
+                  </span>
+                ),
+              },
+              {
+                key: "status",
+                header: "Status",
+                sortable: true,
+                sortValue: (product) => product.status,
+                cell: (product) => (
+                  <select
+                    value={product.status}
+                    disabled={product.status === "ARCHIVED"}
+                    onChange={(event) =>
+                      void handleStatusChange(
+                        product,
+                        event.target.value as ProductStatus,
+                      )
+                    }
+                    className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700 outline-none transition-colors hover:border-gray-400 focus:border-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 disabled:cursor-not-allowed disabled:opacity-50"
+                    aria-label={`Change status for ${product.name}`}
+                  >
+                    <option value="DRAFT">Draft</option>
+                    <option value="ACTIVE">Active</option>
+                    <option value="INACTIVE">Inactive</option>
+                    {product.status === "ARCHIVED" && (
+                      <option value="ARCHIVED">Archived</option>
+                    )}
+                  </select>
+                ),
+              },
+              {
+                key: "actions",
+                header: "Actions",
+                className: "text-right",
+                headerClassName: "text-right",
+                cell: (product) => (
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      title="Edit product"
+                      aria-label={`Edit ${product.name}`}
+                      disabled={product.status === "ARCHIVED"}
+                      onClick={() => openEdit(product)}
+                      className="rounded-lg border border-gray-200 p-2 text-gray-600 transition-colors hover:border-gray-300 hover:bg-gray-100 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white"
+                    >
+                      <Pencil size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      title="Archive product"
+                      aria-label={`Archive ${product.name}`}
+                      disabled={product.status === "ARCHIVED"}
+                      onClick={() => void handleArchive(product)}
+                      className="rounded-lg border border-gray-200 p-2 text-red-600 transition-colors hover:border-red-200 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:hover:bg-red-950"
+                    >
+                      <Archive size={16} />
+                    </button>
+                  </div>
+                ),
+              },
+            ]}
+            data={products}
+            getRowKey={(product) => product._id}
+            emptyMessage="No products found."
+          />
         )}
 
-        <div className="flex flex-col items-center justify-between gap-3 border-t p-4 dark:border-gray-800 sm:flex-row">
+        <div className="flex flex-col items-center justify-between gap-3 border-t border-gray-200 p-4 dark:border-gray-800 sm:flex-row">
           <p className="text-sm text-gray-500">
             {total} products · Page {page} of {totalPages}
           </p>
@@ -1802,7 +1842,8 @@ export default function AdminProductsPage() {
             <button
               disabled={page <= 1 || loading}
               onClick={() => setPage((value) => Math.max(1, value - 1))}
-              className="rounded-lg border p-2 disabled:opacity-40 dark:border-gray-700"
+              className="rounded-lg border border-gray-200 p-2 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:hover:bg-gray-800"
+              aria-label="Previous page"
             >
               <ChevronLeft size={18} />
             </button>
@@ -1812,7 +1853,8 @@ export default function AdminProductsPage() {
               onClick={() =>
                 setPage((value) => Math.min(totalPages, value + 1))
               }
-              className="rounded-lg border p-2 disabled:opacity-40 dark:border-gray-700"
+              className="rounded-lg border border-gray-200 p-2 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:hover:bg-gray-800"
+              aria-label="Next page"
             >
               <ChevronRight size={18} />
             </button>

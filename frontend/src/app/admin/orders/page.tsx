@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 
 import { ordersAdminApi } from "@/services/api/orders-admin.api";
+import { DataTable } from "@/components/tables";
 
 import type {
   AdminOrder,
@@ -361,6 +362,104 @@ export default function AdminOrdersPage() {
 
   const currency = (selected?.totals.currency || "BDT").toUpperCase();
 
+  const orderColumns = [
+    {
+      key: "order",
+      header: "Order",
+      cell: (order: AdminOrder) => (
+        <div className="min-w-[150px]">
+          <p className="font-semibold text-gray-900 dark:text-white">
+            {order.orderNumber}
+          </p>
+          <p className="mt-1 text-xs text-gray-500">{order._id}</p>
+        </div>
+      ),
+    },
+    {
+      key: "customer",
+      header: "Customer",
+      cell: (order: AdminOrder) => (
+        <div className="min-w-[130px]">
+          <p className="font-medium text-gray-900 dark:text-white">
+            {order.shippingAddress?.fullName || "Customer"}
+          </p>
+          <p className="mt-1 text-xs text-gray-500">
+            {order.shippingAddress?.phone || "—"}
+          </p>
+        </div>
+      ),
+    },
+    {
+      key: "items",
+      header: "Items",
+      cell: (order: AdminOrder) => {
+        const count =
+          order.totals?.itemCount ??
+          order.items?.reduce((total, item) => total + item.quantity, 0) ??
+          0;
+
+        return (
+          <span className="whitespace-nowrap text-sm font-medium text-gray-700 dark:text-gray-300">
+            {count} items
+          </span>
+        );
+      },
+    },
+    {
+      key: "total",
+      header: "Total",
+      cell: (order: AdminOrder) => (
+        <span className="whitespace-nowrap font-semibold text-gray-900 dark:text-white">
+          {money(
+            order.totals?.totalAmount ?? 0,
+            order.totals?.currency || "BDT",
+          )}
+        </span>
+      ),
+    },
+    {
+      key: "payment",
+      header: "Payment",
+      cell: (order: AdminOrder) => (
+        <StatusBadge status={order.paymentStatus} />
+      ),
+    },
+    {
+      key: "status",
+      header: "Order status",
+      cell: (order: AdminOrder) => (
+        <StatusBadge status={order.status} />
+      ),
+    },
+    {
+      key: "date",
+      header: "Date",
+      cell: (order: AdminOrder) => (
+        <span className="whitespace-nowrap text-gray-600 dark:text-gray-300">
+          {dateTime(order.createdAt)}
+        </span>
+      ),
+    },
+    {
+      key: "action",
+      header: "Action",
+      className: "text-right",
+      headerClassName: "text-right",
+      cell: (order: AdminOrder) => (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={() => void openDetails(order)}
+            className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-700 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
+          >
+            <Eye size={15} />
+            View
+          </button>
+        </div>
+      ),
+    },
+  ];
+
   return (
     <div className="space-y-6 p-4 sm:p-6">
       {/* Header */}
@@ -559,116 +658,19 @@ export default function AdminOrdersPage() {
         </div>
       )}
 
-      {/* Table */}
-      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[950px] text-left text-sm">
-            <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800 dark:text-gray-400">
-              <tr>
-                <th className="px-4 py-4">Order</th>
-                <th className="px-4 py-4">Customer</th>
-                <th className="px-4 py-4">Items</th>
-                <th className="px-4 py-4">Total</th>
-                <th className="px-4 py-4">Payment</th>
-                <th className="px-4 py-4">Order status</th>
-                <th className="px-4 py-4">Date</th>
-                <th className="px-4 py-4 text-right">Action</th>
-              </tr>
-            </thead>
+      {/* Premium Orders Table */}
+      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+        <DataTable
+          columns={orderColumns}
+          data={items}
+          getRowKey={(order) => order._id}
+          loading={loading}
+          emptyMessage="No orders found. Try changing your search or filters."
+          stickyHeader
+          className="rounded-none border-0 shadow-none"
+        />
 
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-              {loading ? (
-                <tr>
-                  <td colSpan={8} className="px-4 py-16 text-center">
-                    <Loader2 className="mx-auto h-7 w-7 animate-spin text-blue-600" />
-                    <p className="mt-2 text-sm text-gray-500">
-                      Loading orders...
-                    </p>
-                  </td>
-                </tr>
-              ) : items.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="px-4 py-16 text-center">
-                    <ShoppingBag className="mx-auto h-10 w-10 text-gray-300" />
-                    <p className="mt-3 font-medium text-gray-700 dark:text-gray-200">
-                      No orders found
-                    </p>
-                    <p className="mt-1 text-xs text-gray-500">
-                      Try changing your search or filters.
-                    </p>
-                  </td>
-                </tr>
-              ) : (
-                items.map((order) => (
-                  <tr
-                    key={order._id}
-                    className="hover:bg-gray-50 dark:hover:bg-gray-800/50"
-                  >
-                    <td className="px-4 py-4">
-                      <p className="font-semibold text-gray-900 dark:text-white">
-                        {order.orderNumber}
-                      </p>
-                      <p className="mt-1 text-xs text-gray-500">{order._id}</p>
-                    </td>
-
-                    <td className="px-4 py-4">
-                      <p className="font-medium text-gray-900 dark:text-white">
-                        {order.shippingAddress?.fullName || "Customer"}
-                      </p>
-                      <p className="mt-1 text-xs text-gray-500">
-                        {order.shippingAddress?.phone || "—"}
-                      </p>
-                    </td>
-
-                    <td className="px-4 py-4">
-                      <span className="font-medium text-gray-900 dark:text-white">
-                        {order.totals?.itemCount ??
-                          order.items?.reduce(
-                            (total, item) => total + item.quantity,
-                            0,
-                          ) ??
-                          0}
-                      </span>
-                      <span className="ml-1 text-gray-500">items</span>
-                    </td>
-
-                    <td className="px-4 py-4 font-semibold text-gray-900 dark:text-white">
-                      {money(
-                        order.totals?.totalAmount ?? 0,
-                        order.totals?.currency || "BDT",
-                      )}
-                    </td>
-
-                    <td className="px-4 py-4">
-                      <StatusBadge status={order.paymentStatus} />
-                    </td>
-
-                    <td className="px-4 py-4">
-                      <StatusBadge status={order.status} />
-                    </td>
-
-                    <td className="px-4 py-4 text-gray-600 dark:text-gray-300">
-                      {dateTime(order.createdAt)}
-                    </td>
-
-                    <td className="px-4 py-4 text-right">
-                      <button
-                        type="button"
-                        onClick={() => void openDetails(order)}
-                        className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
-                      >
-                        <Eye size={15} />
-                        View
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Pagination */}
+        {/* Existing server-side pagination */}
         <div className="flex flex-col gap-3 border-t border-gray-200 px-4 py-4 dark:border-gray-800 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-gray-500 dark:text-gray-400">
             Page {pagination.page} of {Math.max(pagination.totalPages, 1)}
@@ -679,7 +681,7 @@ export default function AdminOrdersPage() {
               type="button"
               disabled={loading || !pagination.hasPreviousPage}
               onClick={() => updateFilter("page", filters.page - 1)}
-              className="inline-flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:text-gray-200"
+              className="inline-flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-2 text-sm transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
             >
               <ChevronLeft size={16} />
               Previous
@@ -689,7 +691,7 @@ export default function AdminOrdersPage() {
               type="button"
               disabled={loading || !pagination.hasNextPage}
               onClick={() => updateFilter("page", filters.page + 1)}
-              className="inline-flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:text-gray-200"
+              className="inline-flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-2 text-sm transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
             >
               Next
               <ChevronRight size={16} />

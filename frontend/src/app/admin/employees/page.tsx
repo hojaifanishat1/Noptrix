@@ -23,6 +23,7 @@ import {
 import {
     employeesApi,
 } from "@/services/api/employees.api";
+import { DataTable } from "@/components/tables";
 
 import {
     rolesApi,
@@ -973,235 +974,162 @@ export default function EmployeesPage() {
                             </p>
                         </div>
                     ) : (
-                        <div className="overflow-x-auto">
-                            <table className="w-full min-w-[1100px] text-left">
-                                <thead className="bg-slate-50">
-                                    <tr>
-                                        <TableHead>
-                                            Employee
-                                        </TableHead>
-
-                                        <TableHead>
-                                            Code
-                                        </TableHead>
-
-                                        <TableHead>
-                                            Role
-                                        </TableHead>
-
-                                        <TableHead>
-                                            Employment
-                                        </TableHead>
-
-                                        <TableHead>
-                                            Department
-                                        </TableHead>
-
-                                        <TableHead>
-                                            Status
-                                        </TableHead>
-
-                                        <TableHead>
-                                            Joined
-                                        </TableHead>
-
-                                        <TableHead>
-                                            Actions
-                                        </TableHead>
-                                    </tr>
-                                </thead>
-
-                                <tbody className="divide-y divide-slate-100">
-                                    {filteredEmployees.map(
-                                        (
-                                            employee,
-                                        ) => {
-                                            const user =
-                                                getUser(
+                        <DataTable
+                            columns={[
+                                {
+                                    key: "employee",
+                                    header: "Employee",
+                                    sortable: true,
+                                    sortValue: (employee) =>
+                                        getUser(employee)?.name ?? "",
+                                    cell: (employee) => {
+                                        const user = getUser(employee);
+                                        return (
+                                            <div className="min-w-[180px]">
+                                                <p className="font-semibold text-slate-900">
+                                                    {user?.name ?? "Unnamed employee"}
+                                                </p>
+                                                <p className="mt-0.5 text-xs text-slate-500">
+                                                    {user?.email ?? "No email"}
+                                                </p>
+                                                {user?.phone && (
+                                                    <p className="mt-0.5 text-xs text-slate-400">
+                                                        {user.phone}
+                                                    </p>
+                                                )}
+                                            </div>
+                                        );
+                                    },
+                                },
+                                {
+                                    key: "code",
+                                    header: "Code",
+                                    sortable: true,
+                                    sortValue: (employee) => employee.employeeCode,
+                                    cell: (employee) => (
+                                        <span className="whitespace-nowrap rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-xs font-semibold text-slate-700">
+                                            {employee.employeeCode}
+                                        </span>
+                                    ),
+                                },
+                                {
+                                    key: "role",
+                                    header: "Role",
+                                    sortable: true,
+                                    sortValue: (employee) => getRole(employee)?.name ?? "",
+                                    cell: (employee) => {
+                                        const role = getRole(employee);
+                                        return (
+                                            <div>
+                                                <p className="text-sm font-medium text-slate-800">
+                                                    {role?.name ?? "Unknown role"}
+                                                </p>
+                                                {role?.slug && (
+                                                    <p className="text-xs text-slate-400">
+                                                        {role.slug}
+                                                    </p>
+                                                )}
+                                            </div>
+                                        );
+                                    },
+                                },
+                                {
+                                    key: "employment",
+                                    header: "Employment",
+                                    sortable: true,
+                                    sortValue: (employee) => EMPLOYMENT_LABELS[employee.employmentType],
+                                    cell: (employee) => (
+                                        <span className="whitespace-nowrap text-sm text-slate-600">
+                                            {EMPLOYMENT_LABELS[employee.employmentType]}
+                                        </span>
+                                    ),
+                                },
+                                {
+                                    key: "department",
+                                    header: "Department",
+                                    sortable: true,
+                                    sortValue: (employee) => employee.department ?? "",
+                                    cell: (employee) => (
+                                        <div>
+                                            <p className="text-sm text-slate-700">
+                                                {employee.department ?? "—"}
+                                            </p>
+                                            {employee.jobTitle && (
+                                                <p className="text-xs text-slate-400">
+                                                    {employee.jobTitle}
+                                                </p>
+                                            )}
+                                        </div>
+                                    ),
+                                },
+                                {
+                                    key: "status",
+                                    header: "Status",
+                                    sortable: true,
+                                    sortValue: (employee) => employee.status,
+                                    cell: (employee) => (
+                                        <select
+                                            value={employee.status}
+                                            disabled={saving}
+                                            onChange={(event) =>
+                                                void handleStatusChange(
                                                     employee,
-                                                );
-
-                                            const role =
-                                                getRole(
-                                                    employee,
-                                                );
-
-                                            return (
-                                                <tr
-                                                    key={
-                                                        employee._id
-                                                    }
-                                                    className="transition hover:bg-slate-50/70"
-                                                >
-                                                    <td className="px-4 py-4">
-                                                        <div>
-                                                            <p className="font-semibold text-slate-900">
-                                                                {user?.name ??
-                                                                    "Unnamed employee"}
-                                                            </p>
-
-                                                            <p className="mt-0.5 text-xs text-slate-500">
-                                                                {user?.email ??
-                                                                    "No email"}
-                                                            </p>
-
-                                                            {user?.phone && (
-                                                                <p className="mt-0.5 text-xs text-slate-400">
-                                                                    {
-                                                                        user.phone
-                                                                    }
-                                                                </p>
-                                                            )}
-                                                        </div>
-                                                    </td>
-
-                                                    <td className="px-4 py-4">
-                                                        <span className="rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-xs font-semibold text-slate-700">
-                                                            {
-                                                                employee.employeeCode
-                                                            }
-                                                        </span>
-                                                    </td>
-
-                                                    <td className="px-4 py-4">
-                                                        <div>
-                                                            <p className="text-sm font-medium text-slate-800">
-                                                                {role?.name ??
-                                                                    "Unknown role"}
-                                                            </p>
-
-                                                            {role?.slug && (
-                                                                <p className="text-xs text-slate-400">
-                                                                    {
-                                                                        role.slug
-                                                                    }
-                                                                </p>
-                                                            )}
-                                                        </div>
-                                                    </td>
-
-                                                    <td className="px-4 py-4 text-sm text-slate-600">
-                                                        {
-                                                            EMPLOYMENT_LABELS[
-                                                                employee
-                                                                    .employmentType
-                                                            ]
-                                                        }
-                                                    </td>
-
-                                                    <td className="px-4 py-4">
-                                                        <div>
-                                                            <p className="text-sm text-slate-700">
-                                                                {employee.department ??
-                                                                    "—"}
-                                                            </p>
-
-                                                            {employee.jobTitle && (
-                                                                <p className="text-xs text-slate-400">
-                                                                    {
-                                                                        employee.jobTitle
-                                                                    }
-                                                                </p>
-                                                            )}
-                                                        </div>
-                                                    </td>
-
-                                                    <td className="px-4 py-4">
-                                                        <select
-                                                            value={
-                                                                employee.status
-                                                            }
-                                                            disabled={
-                                                                saving
-                                                            }
-                                                            onChange={(
-                                                                event,
-                                                            ) =>
-                                                                void handleStatusChange(
-                                                                    employee,
-                                                                    event
-                                                                        .target
-                                                                        .value as EmployeeStatus,
-                                                                )
-                                                            }
-                                                            className={`rounded-full px-3 py-1.5 text-xs font-semibold ring-1 outline-none ${getStatusClasses(
-                                                                employee.status,
-                                                            )}`}
-                                                        >
-                                                            {EMPLOYEE_STATUSES.map(
-                                                                (
-                                                                    status,
-                                                                ) => (
-                                                                    <option
-                                                                        key={
-                                                                            status
-                                                                        }
-                                                                        value={
-                                                                            status
-                                                                        }
-                                                                    >
-                                                                        {
-                                                                            STATUS_LABELS[
-                                                                                status
-                                                                            ]
-                                                                        }
-                                                                    </option>
-                                                                ),
-                                                            )}
-                                                        </select>
-                                                    </td>
-
-                                                    <td className="px-4 py-4 text-sm text-slate-600">
-                                                        {formatDate(
-                                                            employee.joiningDate,
-                                                        )}
-                                                    </td>
-
-                                                    <td className="px-4 py-4">
-                                                        <div className="flex items-center gap-2">
-                                                            <button
-                                                                type="button"
-                                                                onClick={() =>
-                                                                    setEditingEmployee(
-                                                                        employee,
-                                                                    )
-                                                                }
-                                                                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-                                                            >
-                                                                <Edit3
-                                                                    size={
-                                                                        14
-                                                                    }
-                                                                />
-
-                                                                Edit
-                                                            </button>
-
-                                                            <button
-                                                                type="button"
-                                                                onClick={() =>
-                                                                    setDeletingEmployee(
-                                                                        employee,
-                                                                    )
-                                                                }
-                                                                className="inline-flex h-9 items-center justify-center rounded-lg border border-red-200 bg-white px-2.5 text-red-600 transition hover:bg-red-50"
-                                                                aria-label="Delete employee"
-                                                            >
-                                                                <Trash2
-                                                                    size={
-                                                                        15
-                                                                    }
-                                                                />
-                                                            </button>
-                                                        </div>
-                                                    </td>
-                                                </tr>
-                                            );
-                                        },
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
+                                                    event.target.value as EmployeeStatus,
+                                                )
+                                            }
+                                            className={`rounded-full px-3 py-1.5 text-xs font-semibold ring-1 outline-none ${getStatusClasses(employee.status)}`}
+                                            aria-label={`Change status for ${getUser(employee)?.name ?? employee.employeeCode}`}
+                                        >
+                                            {EMPLOYEE_STATUSES.map((status) => (
+                                                <option key={status} value={status}>
+                                                    {STATUS_LABELS[status]}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    ),
+                                },
+                                {
+                                    key: "joined",
+                                    header: "Joined",
+                                    sortable: true,
+                                    sortValue: (employee) => employee.joiningDate ?? "",
+                                    cell: (employee) => (
+                                        <span className="whitespace-nowrap text-sm text-slate-600">
+                                            {formatDate(employee.joiningDate)}
+                                        </span>
+                                    ),
+                                },
+                                {
+                                    key: "actions",
+                                    header: "Actions",
+                                    className: "text-right",
+                                    headerClassName: "text-right",
+                                    cell: (employee) => (
+                                        <div className="flex items-center justify-end gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => setEditingEmployee(employee)}
+                                                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+                                            >
+                                                <Edit3 size={14} />
+                                                Edit
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setDeletingEmployee(employee)}
+                                                className="inline-flex h-9 items-center justify-center rounded-lg border border-red-200 bg-white px-2.5 text-red-600 transition-colors hover:bg-red-50"
+                                                aria-label={`Delete ${getUser(employee)?.name ?? "employee"}`}
+                                            >
+                                                <Trash2 size={15} />
+                                            </button>
+                                        </div>
+                                    ),
+                                },
+                            ]}
+                            data={filteredEmployees}
+                            getRowKey={(employee) => employee._id}
+                            emptyMessage="No employees found."
+                        />
                     )}
                 </section>
             </div>

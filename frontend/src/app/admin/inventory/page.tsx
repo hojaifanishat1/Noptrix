@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 
 import { inventoryAdminApi } from "@/services/api/inventory-admin.api";
+import { DataTable } from "@/components/tables";
 
 import type {
   Inventory,
@@ -517,119 +518,130 @@ export default function AdminInventoryPage() {
           </span>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[1050px] text-left text-sm">
-            <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800/70">
-              <tr>
-                <th className="px-5 py-3">Product</th>
-                <th className="px-5 py-3">Warehouse</th>
-                <th className="px-5 py-3 text-right">Quantity</th>
-                <th className="px-5 py-3 text-right">Reserved</th>
-                <th className="px-5 py-3 text-right">Available</th>
-                <th className="px-5 py-3 text-right">Threshold</th>
-                <th className="px-5 py-3">Status</th>
-                <th className="px-5 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-              {loading ? (
-                <tr>
-                  <td colSpan={8} className="px-5 py-16 text-center">
-                    <Loader2 className="mx-auto animate-spin text-blue-500" />
-                    <p className="mt-2 text-sm text-gray-500">
-                      Loading inventory...
+        <DataTable
+          columns={[
+            {
+              key: "product",
+              header: "Product",
+              cell: (item: Inventory) => (
+                <div className="min-w-[160px]">
+                  <p className="font-medium text-gray-900 dark:text-white">
+                    {getName(item.productId)}
+                  </p>
+                  {item.variantId && (
+                    <p className="text-sm text-gray-600 dark:text-gray-400">
+                      Variant: {getName(item.variantId)}
                     </p>
-                  </td>
-                </tr>
-              ) : items.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="px-5 py-16 text-center">
-                    <Package className="mx-auto text-gray-400" size={30} />
-                    <p className="mt-2 font-medium text-gray-700 dark:text-gray-300">
-                      No inventory records found
-                    </p>
-                    <p className="mt-1 text-xs text-gray-500">
-                      Try changing your search or filters.
-                    </p>
-                  </td>
-                </tr>
-              ) : (
-                items.map((item) => {
-                  const available =
-                    item.availableQuantity ??
-                    item.quantity - item.reservedQuantity;
+                  )}
+                  <p className="mt-1 text-xs text-gray-500">
+                    {typeof item.productId === "string"
+                      ? item.productId
+                      : item.productId.sku || item.productId._id}
+                  </p>
+                </div>
+              ),
+            },
+            {
+              key: "warehouse",
+              header: "Warehouse",
+              cell: (item: Inventory) => (
+                <div className="flex items-center gap-2 whitespace-nowrap text-gray-700 dark:text-gray-300">
+                  <Warehouse size={15} className="text-gray-400" />
+                  {getName(item.warehouseId)}
+                </div>
+              ),
+            },
+            {
+              key: "quantity",
+              header: "Quantity",
+              className: "text-right",
+              headerClassName: "text-right",
+              cell: (item: Inventory) => (
+                <span className="font-semibold text-gray-900 dark:text-white">
+                  {item.quantity.toLocaleString()}
+                </span>
+              ),
+            },
+            {
+              key: "reserved",
+              header: "Reserved",
+              className: "text-right",
+              headerClassName: "text-right",
+              cell: (item: Inventory) => (
+                <span className="text-gray-600 dark:text-gray-300">
+                  {item.reservedQuantity.toLocaleString()}
+                </span>
+              ),
+            },
+            {
+              key: "available",
+              header: "Available",
+              className: "text-right",
+              headerClassName: "text-right",
+              cell: (item: Inventory) => {
+                const available =
+                  item.availableQuantity ??
+                  item.quantity - item.reservedQuantity;
 
-                  return (
-                    <tr
-                      key={item._id || item.id}
-                      className="hover:bg-gray-50 dark:hover:bg-gray-800/40"
-                    >
-                      <td className="px-5 py-4">
-                        <p className="font-medium text-gray-900 dark:text-white">
-                          {getName(item.productId)}
-                        </p>
-                        {item.variantId && (
-                          <p className="text-sm text-gray-600 dark:text-gray-400">
-                            Variant: {getName(item.variantId)}
-                          </p>
-                        )}
-                        <p className="mt-1 text-xs text-gray-500">
-                          {typeof item.productId === "string"
-                            ? item.productId
-                            : item.productId.sku || item.productId._id}
-                        </p>
-                      </td>
-
-                      <td className="px-5 py-4">
-                        <div className="flex items-center gap-2 text-gray-700 dark:text-gray-300">
-                          <Warehouse size={15} className="text-gray-400" />
-                          {getName(item.warehouseId)}
-                        </div>
-                      </td>
-
-                      <td className="px-5 py-4 text-right font-semibold text-gray-900 dark:text-white">
-                        {item.quantity.toLocaleString()}
-                      </td>
-                      <td className="px-5 py-4 text-right text-gray-600 dark:text-gray-300">
-                        {item.reservedQuantity.toLocaleString()}
-                      </td>
-                      <td className="px-5 py-4 text-right font-semibold text-gray-900 dark:text-white">
-                        {available.toLocaleString()}
-                      </td>
-                      <td className="px-5 py-4 text-right text-gray-600 dark:text-gray-300">
-                        {item.lowStockThreshold}
-                      </td>
-                      <td className="px-5 py-4">
-                        <StatusBadge status={getStatus(item)} />
-                      </td>
-                      <td className="px-5 py-4">
-                        <div className="flex justify-end gap-2">
-                          <button
-                            type="button"
-                            title="Adjust stock"
-                            onClick={() => openAdjust(item)}
-                            className="rounded-lg border border-gray-300 p-2 text-gray-600 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
-                          >
-                            <Plus size={16} />
-                          </button>
-                          <button
-                            type="button"
-                            title="Change low-stock threshold"
-                            onClick={() => openThreshold(item)}
-                            className="rounded-lg border border-gray-300 p-2 text-gray-600 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
-                          >
-                            <Settings2 size={16} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+                return (
+                  <span className="font-semibold text-gray-900 dark:text-white">
+                    {available.toLocaleString()}
+                  </span>
+                );
+              },
+            },
+            {
+              key: "threshold",
+              header: "Threshold",
+              className: "text-right",
+              headerClassName: "text-right",
+              cell: (item: Inventory) => (
+                <span className="text-gray-600 dark:text-gray-300">
+                  {item.lowStockThreshold}
+                </span>
+              ),
+            },
+            {
+              key: "status",
+              header: "Status",
+              cell: (item: Inventory) => (
+                <StatusBadge status={getStatus(item)} />
+              ),
+            },
+            {
+              key: "actions",
+              header: "Actions",
+              className: "text-right",
+              headerClassName: "text-right",
+              cell: (item: Inventory) => (
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    title="Adjust stock"
+                    onClick={() => openAdjust(item)}
+                    className="rounded-lg border border-gray-300 p-2 text-gray-600 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                  >
+                    <Plus size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    title="Change low-stock threshold"
+                    onClick={() => openThreshold(item)}
+                    className="rounded-lg border border-gray-300 p-2 text-gray-600 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                  >
+                    <Settings2 size={16} />
+                  </button>
+                </div>
+              ),
+            },
+          ]}
+          data={items}
+          getRowKey={(item, index) => String(item._id || item.id || `inventory-${index}`)}
+          loading={loading}
+          emptyMessage="No inventory records found. Try changing your search or filters."
+          stickyHeader
+          className="rounded-none border-0 shadow-none"
+        />
 
         <div className="flex flex-col items-center justify-between gap-3 border-t border-gray-200 px-5 py-4 sm:flex-row dark:border-gray-800">
           <p className="text-sm text-gray-500">

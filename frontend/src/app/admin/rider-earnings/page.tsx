@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { RefreshCw, Plus, Wallet, Search } from "lucide-react";
 import apiClient from "@/services/api/client";
+import { DataTable } from "@/components/tables";
 
 type EarningStatus = "PENDING" | "APPROVED" | "PAID" | "CANCELLED";
 type EarningType = "DELIVERY" | "BONUS" | "INCENTIVE" | "ADJUSTMENT" | "PENALTY";
@@ -370,50 +371,106 @@ export default function RiderEarningsPage() {
             No rider earnings found.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[850px] text-left text-sm">
-              <thead className="border-b bg-slate-50 text-xs uppercase text-slate-500">
-                <tr>
-                  <th className="p-3">Rider</th>
-                  <th className="p-3">Type</th>
-                  <th className="p-3">Amount</th>
-                  <th className="p-3">Date</th>
-                  <th className="p-3">Status</th>
-                  <th className="p-3">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {visible.map((item) => (
-                  <tr key={item._id}>
-                    <td className="p-3 font-medium">{riderName(item.riderId)}</td>
-                    <td className="p-3">{item.type}</td>
-                    <td className="p-3 font-semibold">{money(item.amount, item.currency)}</td>
-                    <td className="p-3">{new Date(item.earningDate).toLocaleDateString()}</td>
-                    <td className="p-3">
-                      <span className="rounded-full bg-slate-100 px-2 py-1 text-xs">{item.status}</span>
-                    </td>
-                    <td className="p-3">
-                      {item.status === "PENDING" && (
-                        <button disabled={saving} onClick={() => void changeStatus(item, "APPROVED")} className="mr-2 rounded-md bg-green-50 px-2 py-1 text-xs text-green-700">
-                          Approve
-                        </button>
-                      )}
-                      {item.status === "APPROVED" && (
-                        <button disabled={saving} onClick={() => void changeStatus(item, "PAID")} className="mr-2 rounded-md bg-blue-50 px-2 py-1 text-xs text-blue-700">
-                          Mark Paid
-                        </button>
-                      )}
-                      {["PENDING", "APPROVED"].includes(item.status) && (
-                        <button disabled={saving} onClick={() => void changeStatus(item, "CANCELLED")} className="rounded-md bg-red-50 px-2 py-1 text-xs text-red-700">
-                          Cancel
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            columns={[
+              {
+                key: "rider",
+                header: "Rider",
+                sortable: true,
+                sortValue: (item) => riderName(item.riderId),
+                cell: (item) => (
+                  <span className="min-w-[150px] font-semibold text-gray-900 dark:text-white">
+                    {riderName(item.riderId)}
+                  </span>
+                ),
+              },
+              {
+                key: "type",
+                header: "Type",
+                sortable: true,
+                sortValue: (item) => item.type,
+                cell: (item) => (
+                  <span className="rounded-md bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-300">
+                    {item.type}
+                  </span>
+                ),
+              },
+              {
+                key: "amount",
+                header: "Amount",
+                sortable: true,
+                sortValue: (item) => item.amount,
+                cell: (item) => (
+                  <span className="whitespace-nowrap font-semibold text-gray-900 dark:text-white">
+                    {money(item.amount, item.currency)}
+                  </span>
+                ),
+              },
+              {
+                key: "date",
+                header: "Date",
+                sortable: true,
+                sortValue: (item) => item.earningDate,
+                cell: (item) => (
+                  <span className="whitespace-nowrap text-sm text-gray-600 dark:text-gray-300">
+                    {new Date(item.earningDate).toLocaleDateString()}
+                  </span>
+                ),
+              },
+              {
+                key: "status",
+                header: "Status",
+                sortable: true,
+                sortValue: (item) => item.status,
+                cell: (item) => (
+                  <span className="inline-flex rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700 dark:bg-gray-800 dark:text-gray-300">
+                    {item.status}
+                  </span>
+                ),
+              },
+              {
+                key: "actions",
+                header: "Actions",
+                cell: (item) => (
+                  <div className="flex min-w-[190px] flex-wrap gap-2">
+                    {item.status === "PENDING" && (
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => void changeStatus(item, "APPROVED")}
+                        className="rounded-lg border border-green-200 bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700 transition-colors hover:bg-green-100 disabled:opacity-50 dark:border-green-900 dark:bg-green-950/40 dark:text-green-300"
+                      >
+                        Approve
+                      </button>
+                    )}
+                    {item.status === "APPROVED" && (
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => void changeStatus(item, "PAID")}
+                        className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100 disabled:opacity-50 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-300"
+                      >
+                        Mark Paid
+                      </button>
+                    )}
+                    {["PENDING", "APPROVED"].includes(item.status) && (
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => void changeStatus(item, "CANCELLED")}
+                        className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100 disabled:opacity-50 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
+                      >
+                        Cancel
+                      </button>
+                    )}
+                  </div>
+                ),
+              },
+            ]}
+            data={visible}
+            getRowKey={(item) => item._id}
+            emptyMessage="No rider earnings found."
+          />
         )}
 
         <div className="mt-4 flex items-center justify-between text-sm">

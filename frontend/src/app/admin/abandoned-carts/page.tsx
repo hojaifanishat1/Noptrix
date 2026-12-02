@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 
 import { abandonedCartsAdminApi } from "@/services/api/abandoned-carts-admin.api";
+import { DataTable } from "@/components/tables";
 
 import type {
   AbandonedCart,
@@ -718,83 +719,103 @@ export default function AbandonedCartsPage() {
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[950px] text-left text-sm">
-                <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800/70 dark:text-gray-400">
-                  <tr>
-                    <th className="px-5 py-4">Customer / Cart</th>
-                    <th className="px-5 py-4">Items</th>
-                    <th className="px-5 py-4">Subtotal</th>
-                    <th className="px-5 py-4">Status</th>
-                    <th className="px-5 py-4">Reminders</th>
-                    <th className="px-5 py-4">Abandoned At</th>
-                    <th className="px-5 py-4 text-right">Action</th>
-                  </tr>
-                </thead>
-
-                <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
-                  {records.map((cart) => (
-                    <tr
-                      key={cart._id}
-                      className="hover:bg-gray-50 dark:hover:bg-gray-800/40"
-                    >
-                      <td className="px-5 py-4">
-                        <div className="flex items-start gap-2">
-                          <User
-                            size={17}
-                            className="mt-0.5 shrink-0 text-gray-400"
-                          />
-                          <div className="min-w-0">
-                            <p className="max-w-[190px] truncate font-medium text-gray-900 dark:text-white">
-                              {cart.userId}
-                            </p>
-                            <p className="mt-1 max-w-[190px] truncate text-xs text-gray-500">
-                              {cart.cartId}
-                            </p>
-                          </div>
-                        </div>
-                      </td>
-
-                      <td className="px-5 py-4">
-                        <span className="inline-flex items-center gap-1.5 text-gray-700 dark:text-gray-300">
-                          <Package size={15} />
-                          {cart.itemCount}
-                        </span>
-                      </td>
-
-                      <td className="px-5 py-4 font-semibold text-gray-900 dark:text-white">
-                        {money(cart.subtotal, cart.currency)}
-                      </td>
-
-                      <td className="px-5 py-4">
-                        <StatusBadge status={cart.status} />
-                      </td>
-
-                      <td className="px-5 py-4 text-gray-600 dark:text-gray-300">
-                        {cart.reminderCount}
-                      </td>
-
-                      <td className="px-5 py-4 text-gray-600 dark:text-gray-300">
-                        <div className="flex items-center gap-2">
-                          <Calendar size={15} className="text-gray-400" />
-                          <span>{dateTime(cart.abandonedAt)}</span>
-                        </div>
-                      </td>
-
-                      <td className="px-5 py-4 text-right">
-                        <button
-                          onClick={() => setSelectedCart(cart)}
-                          className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
-                        >
-                          <Eye size={15} />
-                          Details
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <DataTable
+              columns={[
+                {
+                  key: "customer",
+                  header: "Customer / Cart",
+                  sortable: true,
+                  sortValue: (cart) => String(cart.userId),
+                  cell: (cart) => (
+                    <div className="flex min-w-[180px] items-start gap-2">
+                      <User size={17} className="mt-0.5 shrink-0 text-gray-400" />
+                      <div className="min-w-0">
+                        <p className="max-w-[190px] truncate font-medium text-gray-900 dark:text-white">
+                          {cart.userId}
+                        </p>
+                        <p className="mt-1 max-w-[190px] truncate text-xs text-gray-500">
+                          {cart.cartId}
+                        </p>
+                      </div>
+                    </div>
+                  ),
+                },
+                {
+                  key: "items",
+                  header: "Items",
+                  sortable: true,
+                  sortValue: (cart) => cart.itemCount,
+                  cell: (cart) => (
+                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-gray-700 dark:text-gray-300">
+                      <Package size={15} />
+                      {cart.itemCount}
+                    </span>
+                  ),
+                },
+                {
+                  key: "subtotal",
+                  header: "Subtotal",
+                  sortable: true,
+                  sortValue: (cart) => cart.subtotal,
+                  cell: (cart) => (
+                    <span className="whitespace-nowrap font-semibold text-gray-900 dark:text-white">
+                      {money(cart.subtotal, cart.currency)}
+                    </span>
+                  ),
+                },
+                {
+                  key: "status",
+                  header: "Status",
+                  sortable: true,
+                  sortValue: (cart) => cart.status,
+                  cell: (cart) => <StatusBadge status={cart.status} />,
+                },
+                {
+                  key: "reminders",
+                  header: "Reminders",
+                  sortable: true,
+                  sortValue: (cart) => cart.reminderCount,
+                  cell: (cart) => (
+                    <span className="text-gray-600 dark:text-gray-300">
+                      {cart.reminderCount}
+                    </span>
+                  ),
+                },
+                {
+                  key: "abandonedAt",
+                  header: "Abandoned At",
+                  sortable: true,
+                  sortValue: (cart) => cart.abandonedAt ?? "",
+                  cell: (cart) => (
+                    <div className="flex min-w-[170px] items-center gap-2 text-gray-600 dark:text-gray-300">
+                      <Calendar size={15} className="shrink-0 text-gray-400" />
+                      <span>{dateTime(cart.abandonedAt)}</span>
+                    </div>
+                  ),
+                },
+                {
+                  key: "action",
+                  header: "Action",
+                  className: "text-right",
+                  headerClassName: "text-right",
+                  cell: (cart) => (
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCart(cart)}
+                        className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-gray-300 px-3 py-2 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
+                      >
+                        <Eye size={15} />
+                        Details
+                      </button>
+                    </div>
+                  ),
+                },
+              ]}
+              data={records}
+              getRowKey={(cart) => cart._id}
+              emptyMessage="No abandoned carts found."
+            />
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
               <p className="text-sm text-gray-500">

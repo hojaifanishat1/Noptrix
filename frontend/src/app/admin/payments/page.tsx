@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import { paymentsAdminApi } from "@/services/api/payments-admin.api";
+import { DataTable } from "@/components/tables";
 
 import type {
   AdminPayment,
@@ -391,96 +392,103 @@ export default function AdminPaymentsPage() {
         </div>
       )}
 
-      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[1050px] text-left text-sm">
-            <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800 dark:text-gray-400">
-              <tr>
-                <th className="px-4 py-3">Transaction</th>
-                <th className="px-4 py-3">Order</th>
-                <th className="px-4 py-3">Amount</th>
-                <th className="px-4 py-3">Method</th>
-                <th className="px-4 py-3">Provider</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Created</th>
-                <th className="px-4 py-3 text-right">Action</th>
-              </tr>
-            </thead>
-
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-              {loading ? (
-                <tr>
-                  <td colSpan={8} className="px-4 py-16 text-center">
-                    <Loader2 className="mx-auto h-7 w-7 animate-spin text-blue-600" />
-                    <p className="mt-2 text-sm text-gray-500">
-                      Loading payments...
-                    </p>
-                  </td>
-                </tr>
-              ) : items.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={8}
-                    className="px-4 py-16 text-center text-gray-500 dark:text-gray-400"
+      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+        <DataTable
+          columns={[
+            {
+              key: "transaction",
+              header: "Transaction",
+              cell: (payment: AdminPayment) => (
+                <div className="min-w-[150px]">
+                  <p className="font-semibold text-gray-900 dark:text-white">
+                    {payment.transactionId}
+                  </p>
+                  <p className="mt-1 text-xs text-gray-500">
+                    Ref: {payment.referenceId}
+                  </p>
+                </div>
+              ),
+            },
+            {
+              key: "order",
+              header: "Order",
+              cell: (payment: AdminPayment) => (
+                <span className="text-gray-700 dark:text-gray-300">
+                  {payment.orderId}
+                </span>
+              ),
+            },
+            {
+              key: "amount",
+              header: "Amount",
+              cell: (payment: AdminPayment) => (
+                <span className="whitespace-nowrap font-semibold text-gray-900 dark:text-white">
+                  {money(payment.amount, payment.currency)}
+                </span>
+              ),
+            },
+            {
+              key: "method",
+              header: "Method",
+              cell: (payment: AdminPayment) => (
+                <span className="capitalize text-gray-700 dark:text-gray-300">
+                  {payment.method}
+                </span>
+              ),
+            },
+            {
+              key: "provider",
+              header: "Provider",
+              cell: (payment: AdminPayment) => (
+                <span className="text-gray-700 dark:text-gray-300">
+                  {payment.provider}
+                </span>
+              ),
+            },
+            {
+              key: "status",
+              header: "Status",
+              cell: (payment: AdminPayment) => (
+                <StatusBadge status={payment.status} />
+              ),
+            },
+            {
+              key: "created",
+              header: "Created",
+              cell: (payment: AdminPayment) => (
+                <span className="whitespace-nowrap text-gray-500">
+                  {dateTime(payment.createdAt)}
+                </span>
+              ),
+            },
+            {
+              key: "action",
+              header: "Action",
+              headerClassName: "text-right",
+              className: "text-right",
+              cell: (payment: AdminPayment) => (
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => void openDetails(payment)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-2 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
                   >
-                    No payments found.
-                  </td>
-                </tr>
-              ) : (
-                items.map((payment) => (
-                  <tr
-                    key={payment._id || payment.transactionId}
-                    className="hover:bg-gray-50 dark:hover:bg-gray-800/50"
-                  >
-                    <td className="px-4 py-4">
-                      <p className="font-semibold text-gray-900 dark:text-white">
-                        {payment.transactionId}
-                      </p>
-                      <p className="mt-1 text-xs text-gray-500">
-                        Ref: {payment.referenceId}
-                      </p>
-                    </td>
-
-                    <td className="px-4 py-4 text-gray-700 dark:text-gray-300">
-                      {payment.orderId}
-                    </td>
-
-                    <td className="px-4 py-4 font-semibold text-gray-900 dark:text-white">
-                      {money(payment.amount, payment.currency)}
-                    </td>
-
-                    <td className="px-4 py-4 capitalize text-gray-700 dark:text-gray-300">
-                      {payment.method}
-                    </td>
-
-                    <td className="px-4 py-4 text-gray-700 dark:text-gray-300">
-                      {payment.provider}
-                    </td>
-
-                    <td className="px-4 py-4">
-                      <StatusBadge status={payment.status} />
-                    </td>
-
-                    <td className="px-4 py-4 whitespace-nowrap text-gray-500">
-                      {dateTime(payment.createdAt)}
-                    </td>
-
-                    <td className="px-4 py-4 text-right">
-                      <button
-                        type="button"
-                        onClick={() => void openDetails(payment)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
-                      >
-                        <Eye size={15} />
-                        Details
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                    <Eye size={15} />
+                    Details
+                  </button>
+                </div>
+              ),
+            },
+          ]}
+          data={items}
+          getRowKey={(payment) =>
+            payment._id || payment.transactionId
+          }
+          loading={loading}
+          emptyMessage="No payments found."
+          stickyHeader
+          className="rounded-none border-0 shadow-none"
+        />
 
         <div className="flex flex-col gap-3 border-t border-gray-200 px-4 py-4 dark:border-gray-800 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-gray-500 dark:text-gray-400">
@@ -497,7 +505,7 @@ export default function AdminPaymentsPage() {
               type="button"
               disabled={!pagination.hasPreviousPage || loading}
               onClick={() => updateFilter("page", filters.page - 1)}
-              className="inline-flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:text-gray-200"
+              className="inline-flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-2 text-sm transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
             >
               <ChevronLeft size={16} />
               Previous
@@ -511,7 +519,7 @@ export default function AdminPaymentsPage() {
               type="button"
               disabled={!pagination.hasNextPage || loading}
               onClick={() => updateFilter("page", filters.page + 1)}
-              className="inline-flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:text-gray-200"
+              className="inline-flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-2 text-sm transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
             >
               Next
               <ChevronRight size={16} />

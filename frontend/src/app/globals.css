@@ -390,75 +390,74 @@ body {
 }
 
 
-/* NOPTRIX TARGETED PREMIUM HOVER EFFECTS */
+/* NOPTRIX ADMIN UI — UNIFIED INTERACTION LAYER */
 
-/* Smooth interaction transitions */
-.admin-shell__main button,
-.admin-shell__main a,
-.admin-shell__sidebar nav a,
-.admin-shell__sidebar nav button,
-.admin-shell__main table tbody tr {
-  transition:
-    transform 250ms cubic-bezier(.22,1,.36,1),
-    box-shadow 250ms ease,
-    background-color 220ms ease,
-    border-color 220ms ease;
+/* Native tables and shared DataTable */
+.admin-workspace :where(table) {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Dashboard statistic cards only */
-.noptrix-dashboard > div > section > div > a:hover,
-.noptrix-dashboard > div > section > div > button:hover {
-  transform: translateY(-3px);
-  border-color: rgb(59 130 246 / 38%);
-  box-shadow:
-    0 12px 28px rgb(15 23 42 / 7%),
-    0 0 0 3px rgb(59 130 246 / 7%);
+.admin-workspace :where(thead th) {
+  white-space: nowrap;
+  vertical-align: middle;
 }
 
-/* Analytics chart cards only */
-.admin-shell__main .noptrix-chart-card:hover {
-  transform: translateY(-3px);
-  border-color: rgb(59 130 246 / 38%);
-  box-shadow:
-    0 12px 28px rgb(15 23 42 / 7%),
-    0 0 0 3px rgb(59 130 246 / 7%);
+.admin-workspace :where(tbody td) {
+  vertical-align: middle;
 }
 
-/* Table rows only */
-.admin-shell__main table tbody tr:hover {
-  background-color: rgb(59 130 246 / 7%);
+.admin-workspace :where(tbody tr) {
+  transition: background-color 180ms ease;
 }
 
-/* Buttons only */
-.admin-shell__main button:not(:disabled):hover {
-  box-shadow: 0 4px 14px rgb(59 130 246 / 12%);
+.admin-workspace :where(tbody tr:hover) {
+  background-color: rgb(148 163 184 / 7%);
 }
 
-.admin-shell__main button:not(:disabled):active {
-  transform: scale(.98);
+.admin-theme.dark .admin-workspace :where(tbody tr:hover) {
+  background-color: rgb(148 163 184 / 9%);
 }
 
-/* Sidebar navigation only */
-.admin-shell__sidebar nav a:hover,
-.admin-shell__sidebar nav button:hover {
-  transform: translateX(3px);
-  box-shadow: inset 3px 0 0 rgb(96 165 250 / 85%);
+/* Buttons and links: smooth interaction without global movement */
+.admin-workspace :where(button, a[href]) {
+  -webkit-tap-highlight-color: transparent;
+  transition-property: color, background-color, border-color, box-shadow;
+  transition-duration: 180ms;
+  transition-timing-function: ease;
 }
 
-/* Keyboard accessibility */
-.admin-shell__main button:focus-visible,
-.admin-shell__main a:focus-visible,
-.admin-shell__sidebar button:focus-visible,
-.admin-shell__sidebar a:focus-visible {
+/* Preserve existing button colors; add accessible focus */
+.admin-workspace :where(button:focus-visible, a:focus-visible) {
   outline: 2px solid currentColor;
   outline-offset: 3px;
 }
 
+/* Sidebar navigation: no forced color or layout changes */
+.admin-shell__sidebar nav :where(a, button) {
+  transition-property: color, background-color, border-color, box-shadow;
+  transition-duration: 180ms;
+  transition-timing-function: ease;
+}
+
+/* Responsive table safety */
+@media (max-width: 767px) {
+  .admin-workspace {
+    min-width: 0;
+  }
+
+  .admin-workspace :where(table) {
+    min-width: 620px;
+  }
+}
+
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
-  .admin-shell__main *,
+  .admin-workspace *,
   .admin-shell__sidebar * {
-    transition-duration: .01ms !important;
-    animation-duration: .01ms !important;
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

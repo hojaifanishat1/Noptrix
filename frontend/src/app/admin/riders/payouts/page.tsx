@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { riderPayoutsAdminApi } from "@/services/api/rider-payouts-admin.api";
+import { DataTable } from "@/components/tables";
 import type {
   RiderPayout,
   RiderPayoutListResult,
@@ -282,117 +283,132 @@ export default function RiderPayoutsPage() {
             No rider payout records found.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] text-left text-sm">
-              <thead className="bg-gray-50 text-gray-600">
-                <tr>
-                  <th className="p-3">Rider</th>
-                  <th className="p-3">Earnings</th>
-                  <th className="p-3">Amount</th>
-                  <th className="p-3">Status</th>
-                  <th className="p-3">Created</th>
-                  <th className="p-3">Payment Reference</th>
-                  <th className="p-3">Actions</th>
-                </tr>
-              </thead>
-
-              <tbody className="divide-y">
-                {result.items.map((payout) => (
-                  <tr key={payout._id}>
-                    <td className="p-3">
-                      <div className="font-medium">{riderLabel(payout)}</div>
-                      <div className="text-xs text-gray-500">
-                        {payout._id}
-                      </div>
-                    </td>
-
-                    <td className="p-3">{payout.earningIds.length}</td>
-
-                    <td className="p-3 font-medium">
-                      {money(payout.amount, payout.currency)}
-                    </td>
-
-                    <td className="p-3">
-                      <span className="rounded-full bg-gray-100 px-2 py-1 text-xs font-medium">
-                        {payout.status}
-                      </span>
-                    </td>
-
-                    <td className="p-3">
-                      {new Date(payout.createdAt).toLocaleDateString()}
-                    </td>
-
-                    <td className="p-3">
-                      {payout.paymentReference || "—"}
-                    </td>
-
-                    <td className="p-3">
-                      <div className="flex flex-wrap gap-2">
-                        {payout.status === "PENDING" && (
-                          <>
-                            <button
-                              type="button"
-                              disabled={updatingId === payout._id}
-                              onClick={() =>
-                                void handleStatusUpdate(payout, "APPROVED")
-                              }
-                              className="rounded border px-2 py-1 text-xs disabled:opacity-50"
-                            >
-                              Approve
-                            </button>
-                            <button
-                              type="button"
-                              disabled={updatingId === payout._id}
-                              onClick={() =>
-                                void handleStatusUpdate(payout, "CANCELLED")
-                              }
-                              className="rounded border border-red-300 px-2 py-1 text-xs text-red-600 disabled:opacity-50"
-                            >
-                              Cancel
-                            </button>
-                          </>
-                        )}
-
-                        {payout.status === "APPROVED" && (
-                          <>
-                            <button
-                              type="button"
-                              disabled={updatingId === payout._id}
-                              onClick={() =>
-                                void handleStatusUpdate(payout, "PAID")
-                              }
-                              className="rounded bg-green-600 px-2 py-1 text-xs text-white disabled:opacity-50"
-                            >
-                              Mark Paid
-                            </button>
-                            <button
-                              type="button"
-                              disabled={updatingId === payout._id}
-                              onClick={() =>
-                                void handleStatusUpdate(payout, "CANCELLED")
-                              }
-                              className="rounded border border-red-300 px-2 py-1 text-xs text-red-600 disabled:opacity-50"
-                            >
-                              Cancel
-                            </button>
-                          </>
-                        )}
-
-                        {updatingId === payout._id && (
-                          <span className="text-xs text-gray-500">
-                            Updating...
-                          </span>
-                        )}
-
-                        {(payout.status === "PAID" ||
-                          payout.status === "CANCELLED") && "—"}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            columns={[
+              {
+                key: "rider",
+                header: "Rider",
+                sortable: true,
+                sortValue: (payout) => riderLabel(payout),
+                cell: (payout) => (
+                  <div className="min-w-[160px]">
+                    <p className="font-semibold text-gray-900 dark:text-white">
+                      {riderLabel(payout)}
+                    </p>
+                    <p className="mt-1 max-w-[190px] truncate text-xs text-gray-500">
+                      {payout._id}
+                    </p>
+                  </div>
+                ),
+              },
+              {
+                key: "earnings",
+                header: "Earnings",
+                sortable: true,
+                sortValue: (payout) => payout.earningIds.length,
+                cell: (payout) => (
+                  <span className="font-medium">{payout.earningIds.length}</span>
+                ),
+              },
+              {
+                key: "amount",
+                header: "Amount",
+                sortable: true,
+                sortValue: (payout) => payout.amount,
+                cell: (payout) => (
+                  <span className="whitespace-nowrap font-semibold text-gray-900 dark:text-white">
+                    {money(payout.amount, payout.currency)}
+                  </span>
+                ),
+              },
+              {
+                key: "status",
+                header: "Status",
+                sortable: true,
+                sortValue: (payout) => payout.status,
+                cell: (payout) => (
+                  <span className="inline-flex rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700 dark:bg-gray-800 dark:text-gray-300">
+                    {payout.status}
+                  </span>
+                ),
+              },
+              {
+                key: "created",
+                header: "Created",
+                sortable: true,
+                sortValue: (payout) => payout.createdAt,
+                cell: (payout) => (
+                  <span className="whitespace-nowrap text-sm text-gray-600 dark:text-gray-300">
+                    {new Date(payout.createdAt).toLocaleDateString()}
+                  </span>
+                ),
+              },
+              {
+                key: "reference",
+                header: "Payment Reference",
+                cell: (payout) => (
+                  <span className="max-w-[180px] break-all text-sm text-gray-600 dark:text-gray-300">
+                    {payout.paymentReference || "—"}
+                  </span>
+                ),
+              },
+              {
+                key: "actions",
+                header: "Actions",
+                cell: (payout) => (
+                  <div className="flex min-w-[190px] flex-wrap gap-2">
+                    {payout.status === "PENDING" && (
+                      <>
+                        <button
+                          type="button"
+                          disabled={updatingId === payout._id}
+                          onClick={() => void handleStatusUpdate(payout, "APPROVED")}
+                          className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-gray-100 disabled:opacity-50 dark:border-gray-700 dark:hover:bg-gray-800"
+                        >
+                          Approve
+                        </button>
+                        <button
+                          type="button"
+                          disabled={updatingId === payout._id}
+                          onClick={() => void handleStatusUpdate(payout, "CANCELLED")}
+                          className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-600 transition-colors hover:bg-red-100 disabled:opacity-50 dark:border-red-900 dark:bg-red-950/40"
+                        >
+                          Cancel
+                        </button>
+                      </>
+                    )}
+                    {payout.status === "APPROVED" && (
+                      <>
+                        <button
+                          type="button"
+                          disabled={updatingId === payout._id}
+                          onClick={() => void handleStatusUpdate(payout, "PAID")}
+                          className="rounded-lg bg-green-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-green-700 disabled:opacity-50"
+                        >
+                          Mark Paid
+                        </button>
+                        <button
+                          type="button"
+                          disabled={updatingId === payout._id}
+                          onClick={() => void handleStatusUpdate(payout, "CANCELLED")}
+                          className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-600 transition-colors hover:bg-red-100 disabled:opacity-50 dark:border-red-900 dark:bg-red-950/40"
+                        >
+                          Cancel
+                        </button>
+                      </>
+                    )}
+                    {updatingId === payout._id && (
+                      <span className="text-xs text-gray-500">Updating...</span>
+                    )}
+                    {(payout.status === "PAID" || payout.status === "CANCELLED") && "—"}
+                  </div>
+                ),
+              },
+            ]}
+            data={result.items}
+            getRowKey={(payout) => payout._id}
+            emptyMessage="No rider payout records found."
+          />
         )}
 
         <div className="flex items-center justify-between border-t p-4">
