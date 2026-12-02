@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 
-import { LayoutDashboard, LogOut, Search } from "lucide-react";
+import { LayoutDashboard, Search } from "lucide-react";
 
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 
 import { useEffect, useMemo, useState } from "react";
 
@@ -17,23 +17,11 @@ import {
 
 import { filterAdminNavigation } from "@/lib/permissions/navigation";
 
-import { adminAuthApi } from "@/services/api/admin-auth.api";
-import { employeeAuthApi } from "@/services/api/employee-auth.api";
-
-import { ownerAuthApi } from "@/services/api/owner-auth.api";
-
-import { authStorage } from "@/lib/auth/auth-storage";
-
-import { tokenStorage } from "@/lib/auth/token-storage";
-
 import { useAuthStore } from "@/stores/auth.store";
 
-import AdminSidebarHeader from "./AdminSidebarHeader";
 import AdminSidebarSearch from "./AdminSidebarSearch";
 import AdminSidebarFavorites from "./AdminSidebarFavorites";
 import AdminSidebarSection from "./AdminSidebarSection";
-import AdminSidebarAccount from "./AdminSidebarAccount";
-import AdminSidebarThemeSettings from "./AdminSidebarThemeSettings";
 
 /*
 |--------------------------------------------------------------------------
@@ -54,19 +42,23 @@ const SIDEBAR_FAVORITES_KEY = "noptrix-admin-sidebar-favorites";
 */
 
 interface AdminSidebarProps {
-  onCollapsedChange?: (collapsed: boolean) => void;
+  readonly collapsed: boolean;
+  readonly isMobile: boolean;
+  readonly mobileMenuOpen: boolean;
+  readonly onCollapsedChange: (collapsed: boolean) => void;
+  readonly onMobileClose: () => void;
 }
 
 export default function AdminSidebar({
+  collapsed,
+  isMobile,
+  mobileMenuOpen,
   onCollapsedChange,
+  onMobileClose,
 }: AdminSidebarProps) {
-  const router = useRouter();
-
   const pathname = usePathname();
 
   const user = useAuthStore((state) => state.user);
-
-  const clearAuth = useAuthStore((state) => state.clearAuth);
 
   /*
   |--------------------------------------------------------------------------
@@ -77,10 +69,6 @@ export default function AdminSidebar({
   const accountType = user?.accountType;
 
   const isOwner = accountType === "OWNER";
-
-  const isAdmin =
-    accountType === "ADMIN" ||
-    accountType === "EMPLOYEE";
 
   /*
   |--------------------------------------------------------------------------
@@ -108,8 +96,6 @@ export default function AdminSidebar({
   |--------------------------------------------------------------------------
   */
 
-  const [collapsed, setCollapsed] = useState(false);
-
   const [openSections, setOpenSections] = useState<Record<string, boolean>>(
     {},
   );
@@ -118,7 +104,7 @@ export default function AdminSidebar({
 
   const [searchQuery, setSearchQuery] = useState("");
 
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const isCollapsed = collapsed && !isMobile;
 
   /*
   |--------------------------------------------------------------------------
@@ -128,16 +114,8 @@ export default function AdminSidebar({
 
   useEffect(() => {
     const stored = window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY);
-
-    if (stored === "true") {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setCollapsed(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    onCollapsedChange?.(collapsed);
-  }, [collapsed, onCollapsedChange]);
+    onCollapsedChange(stored === "true");
+  }, [onCollapsedChange]);
 
   useEffect(() => {
     window.localStorage.setItem(
@@ -161,12 +139,12 @@ export default function AdminSidebar({
         typeof parsed === "object" &&
         !Array.isArray(parsed)
       ) {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         const openEntries = Object.entries(
           parsed as Record<string, boolean>,
         ).filter(([, isOpen]) => isOpen === true);
 
         // Migrate old multi-open state to a clean accordion state.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setOpenSections(
           openEntries.length > 1
             ? {}
@@ -451,88 +429,40 @@ export default function AdminSidebar({
 
   /*
   |--------------------------------------------------------------------------
-  | Logout
-  |--------------------------------------------------------------------------
-  */
-
-  const handleLogout = async () => {
-    if (isLoggingOut) {
-      return;
-    }
-
-    setIsLoggingOut(true);
-
-    try {
-      if (isOwner) {
-        await ownerAuthApi.logout();
-      } else if (accountType === "EMPLOYEE") {
-        await employeeAuthApi.logout();
-      } else if (isAdmin) {
-        await adminAuthApi.logout();
-      }
-    } catch {
-      /*
-       * Local authentication state
-       * must still be cleared even if
-       * backend logout fails.
-       */
-    } finally {
-      tokenStorage.clear();
-
-      authStorage.clear();
-
-      clearAuth();
-
-      router.replace(
-        isOwner
-          ? "/owner/login"
-          : "/admin/login",
-      );
-    }
-  };
-
-  /*
-  |--------------------------------------------------------------------------
   | Render
   |--------------------------------------------------------------------------
   */
 
   return (
     <aside
+      id="admin-navigation"
+      data-mobile={isMobile}
+      data-open={mobileMenuOpen}
+      aria-hidden={isMobile && !mobileMenuOpen}
+      inert={isMobile && !mobileMenuOpen}
+      onClick={(event) => {
+        if (
+          event.target instanceof Element &&
+          event.target.closest("a[href]")
+        ) {
+          onMobileClose();
+        }
+      }}
       className={[
-      "admin-shell__sidebar noptrix-sidebar flex min-h-0 flex-col",
-        "border-r border-gray-200",
-        "bg-gradient-to-b from-white via-white to-gray-50/90",
-        "shadow-[8px_0_30px_rgba(15,23,42,0.035)]",
-        "dark:border-gray-800",
-        "dark:bg-gradient-to-b dark:from-black dark:via-black dark:to-gray-950",
-        "dark:shadow-[8px_0_30px_rgba(0,0,0,0.25)]",
-        collapsed
+        "admin-shell__sidebar noptrix-sidebar flex min-h-0 flex-col overflow-hidden border-r border-border bg-card shadow-sm",
+        isCollapsed
           ? "w-[76px]"
           : "w-[280px]",
         "transition-[width]",
-        "duration-500",
-        "ease-[cubic-bezier(0.22,1,0.36,1)]",
-        "will-change-[width]",
+        "duration-300 ease-out",
         "motion-reduce:transition-none",
       ].join(" ")}
     >
-      <AdminSidebarHeader
-        collapsed={collapsed}
-        onToggleCollapsed={() =>
-          setCollapsed((value) => !value)
-        }
-      />
-
-      <AdminSidebarAccount
-        collapsed={collapsed}
-      />
-
       <nav
-        className="min-h-max flex-1 px-3 py-4"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4"
         aria-label="Administration navigation"
       >
-        {!collapsed && (
+        {!isCollapsed && (
           <AdminSidebarSearch
             value={searchQuery}
             onChange={setSearchQuery}
@@ -541,7 +471,7 @@ export default function AdminSidebar({
 
         <AdminSidebarFavorites
           items={favoriteVisibleItems}
-          collapsed={collapsed}
+          collapsed={isCollapsed}
           isItemActive={isItemActive}
           onToggleFavorite={toggleFavorite}
         />
@@ -559,29 +489,31 @@ export default function AdminSidebar({
         <Link
           href={dashboardPath}
           title={
-            collapsed
+            isCollapsed
               ? "Dashboard"
               : undefined
           }
           className={[
             "mb-3 flex items-center rounded-lg",
-            "text-sm font-medium transition",
+            "text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
             "hover:bg-gray-100 hover:text-gray-900",
             "dark:hover:bg-gray-900",
-            collapsed
+            isCollapsed
               ? "justify-center p-3"
               : "gap-3 px-3 py-2.5",
             isDashboardActive
-              ? "bg-gray-100 text-gray-900 dark:bg-gray-900 dark:text-white"
+              ? "bg-primary/10 text-primary dark:bg-primary/15"
               : "text-gray-700 dark:text-gray-300",
           ].join(" ")}
+          aria-current={isDashboardActive ? "page" : undefined}
+          aria-label={isCollapsed ? "Dashboard" : undefined}
         >
           <LayoutDashboard
             size={19}
             strokeWidth={1.8}
           />
 
-          {!collapsed && (
+          {!isCollapsed && (
             <span>Dashboard</span>
           )}
         </Link>
@@ -612,7 +544,7 @@ export default function AdminSidebar({
                 <AdminSidebarSection
                   key={section.id}
                   section={section}
-                  collapsed={collapsed}
+                  collapsed={isCollapsed}
                   active={active}
                   open={isSectionOpen(
                     section.id,
@@ -637,67 +569,6 @@ export default function AdminSidebar({
         </div>
       </nav>
 
-      {/*
-      |--------------------------------------------------------------------------
-      | Bottom Actions
-      |--------------------------------------------------------------------------
-      |
-      | Settings is intentionally NOT rendered here.
-      |
-      | System Settings already exists inside
-      | admin-navigation.ts and is ownerOnly.
-      |
-      | This prevents duplicate Settings navigation.
-      |
-      */}
-
-      <div
-        className={[
-          "shrink-0 border-t border-gray-200",
-          "dark:border-gray-800",
-          "space-y-1",
-          collapsed
-            ? "p-3"
-            : "p-4",
-        ].join(" ")}
-      >
-        <AdminSidebarThemeSettings collapsed={collapsed} />
-
-        <button
-          type="button"
-          onClick={handleLogout}
-          disabled={isLoggingOut}
-          title={
-            collapsed
-              ? "Logout"
-              : undefined
-          }
-          className={[
-            "flex w-full items-center rounded-lg",
-            "text-sm font-medium",
-            "text-red-600 transition",
-            "hover:bg-red-50",
-            "disabled:cursor-not-allowed",
-            "disabled:opacity-50",
-            collapsed
-              ? "justify-center p-3"
-              : "gap-3 px-3 py-2.5",
-          ].join(" ")}
-        >
-          <LogOut
-            size={19}
-            strokeWidth={1.8}
-          />
-
-          {!collapsed && (
-            <span>
-              {isLoggingOut
-                ? "Logging out..."
-                : "Logout"}
-            </span>
-          )}
-        </button>
-      </div>
     </aside>
   );
 }

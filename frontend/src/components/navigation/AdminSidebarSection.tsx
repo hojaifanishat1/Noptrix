@@ -4,7 +4,6 @@ import Link from "next/link";
 
 import {
     ChevronDown,
-    ChevronRight,
     Star,
 } from "lucide-react";
 
@@ -38,7 +37,7 @@ export default function AdminSidebarSection({
     if (collapsed) {
         return (
             <div className="space-y-1">
-                {section.items.map((item, index) => {
+                {section.items.map((item) => {
                     const Icon = item.icon;
 
                     return (
@@ -46,17 +45,19 @@ export default function AdminSidebarSection({
                             key={item.id}
                             href={item.href}
                             title={item.label}
+                            aria-label={item.label}
                             className={[
                                 "group relative flex items-center justify-center overflow-hidden rounded-xl p-3",
                                 "text-gray-700 transition-all duration-300 ease-out",
                                 "hover:scale-105 hover:shadow-sm active:scale-95",
                                 "motion-reduce:transform-none motion-reduce:transition-none",
+                                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
                                 "hover:bg-gray-100 hover:text-gray-900",
                                 "dark:text-gray-300 dark:hover:bg-gray-900",
                                 isItemActive(
                                     item.href,
                                 )
-                                    ? "bg-gradient-to-r from-gray-200 via-gray-100 to-white text-gray-950 shadow-[0_4px_14px_rgba(0,0,0,0.07)] dark:from-gray-800 dark:via-gray-900 dark:to-black dark:text-white dark:shadow-[0_4px_18px_rgba(255,255,255,0.04)]"
+                                    ? "bg-primary/10 text-primary ring-1 ring-primary/20 dark:bg-primary/15"
                                     : "",
                             ].join(" ")}
                             aria-current={isItemActive(item.href) ? "page" : undefined}
@@ -87,10 +88,11 @@ export default function AdminSidebarSection({
                     "transition-all duration-300 ease-out",
                     "hover:translate-x-0.5 active:scale-[0.99]",
                     "motion-reduce:transform-none motion-reduce:transition-none",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
                     "hover:bg-gray-100 hover:text-gray-900",
                     "dark:hover:bg-gray-900",
                     active
-                        ? "text-gray-900 dark:text-white"
+                        ? "text-primary"
                         : "text-gray-700 dark:text-gray-300",
                 ].join(" ")}
                 aria-expanded={open}
@@ -100,7 +102,7 @@ export default function AdminSidebarSection({
                     className={[
                         "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg",
                         active
-                            ? "bg-gradient-to-br from-gray-950 via-gray-800 to-gray-700 text-white shadow-[0_4px_16px_rgba(0,0,0,0.22)] dark:from-white dark:via-gray-100 dark:to-gray-300 dark:text-gray-950 dark:shadow-[0_4px_18px_rgba(255,255,255,0.10)]"
+                            ? "bg-primary/10 text-primary ring-1 ring-primary/15"
                             : "bg-gray-100 text-gray-500 transition-all duration-300 group-hover:bg-gray-200 group-hover:text-gray-900 dark:bg-gray-900 dark:group-hover:bg-gray-800",
                     ].join(" ")}
                 >
@@ -174,8 +176,9 @@ export default function AdminSidebarSection({
                                         "text-sm transition-all duration-300 ease-out",
                                         "hover:translate-x-0.5 active:scale-[0.99]",
                                         "motion-reduce:transform-none motion-reduce:transition-none",
+                                        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
                                         itemActive
-                                            ? "bg-gradient-to-r from-gray-100 via-gray-50 to-white font-semibold text-gray-950 shadow-[0_3px_12px_rgba(0,0,0,0.06)] ring-1 ring-gray-200/70 dark:from-gray-900 dark:via-gray-900 dark:to-gray-950 dark:text-white dark:shadow-[0_3px_14px_rgba(255,255,255,0.04)] dark:ring-gray-800/80"
+                                            ? "bg-primary/10 font-semibold text-primary ring-1 ring-primary/15 dark:bg-primary/15"
                                             : "text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white",
                                     ].join(" ")}
                                 >
@@ -183,7 +186,7 @@ export default function AdminSidebarSection({
                                         className={[
                                             "mr-2 h-5 w-1 shrink-0 rounded-full transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
                                             itemActive
-                                                ? "scale-y-100 bg-gray-950 opacity-100 shadow-[0_0_10px_rgba(17,24,39,0.25)] dark:bg-white dark:shadow-[0_0_10px_rgba(255,255,255,0.25)]"
+                                                ? "scale-y-100 bg-primary opacity-100"
                                                 : "scale-y-0 bg-transparent opacity-0",
                                         ].join(" ")}
                                     />
@@ -224,6 +227,7 @@ export default function AdminSidebarSection({
                                         "ml-1 rounded-md p-1.5",
                                         "text-gray-300 transition-all duration-300 hover:scale-110 hover:rotate-12 active:scale-90",
                                         "motion-reduce:transform-none motion-reduce:transition-none",
+                                        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
                                         "hover:bg-gray-100 hover:text-gray-900",
                                         "dark:text-gray-600 dark:hover:bg-gray-900 dark:hover:text-white",
                                         favorite

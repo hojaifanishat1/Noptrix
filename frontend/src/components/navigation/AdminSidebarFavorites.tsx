@@ -64,10 +64,21 @@ export default function AdminSidebarFavorites({
                                         ? item.label
                                         : undefined
                                 }
+                                aria-label={
+                                    collapsed
+                                        ? item.label
+                                        : undefined
+                                }
+                                aria-current={
+                                    isItemActive(item.href)
+                                        ? "page"
+                                        : undefined
+                                }
                                 className={[
                                     "flex items-center rounded-xl border border-transparent transition-all duration-300",
                                     "text-gray-700 transition-all duration-300 ease-out",
                                     "hover:translate-x-0.5 hover:bg-gray-100 hover:text-gray-950 hover:shadow-sm",
+                                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
                                     "dark:text-gray-300 dark:hover:bg-gray-900",
                                     collapsed
                                         ? "justify-center p-3"
@@ -75,7 +86,7 @@ export default function AdminSidebarFavorites({
                                     isItemActive(
                                         item.href,
                                     )
-                                        ? "bg-gray-100 text-gray-900 dark:bg-gray-900 dark:text-white"
+                                        ? "bg-primary/10 text-primary dark:bg-primary/15"
                                         : "",
                                 ].join(" ")}
                             >
@@ -100,7 +111,7 @@ export default function AdminSidebarFavorites({
                                         )
                                     }
                                     aria-label={`Remove ${item.label} from favorites`}
-                                    className="ml-1 rounded-lg p-1.5 text-gray-400 transition-all duration-300 hover:scale-110 hover:bg-gray-100 hover:text-gray-900"
+                                    className="ml-1 rounded-lg p-1.5 text-gray-400 transition-all duration-300 hover:scale-110 hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                                 >
                                     <Star
                                         size={15}

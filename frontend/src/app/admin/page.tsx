@@ -90,20 +90,27 @@ function PipelineRow({
     const content = (
         <>
             <div className="flex min-w-0 items-center gap-3">
-                <div className="rounded-lg bg-gray-100 p-2 text-gray-600">
+                <div className="rounded-lg bg-primary/10 p-2 text-primary">
                     <Icon
                         size={17}
                         strokeWidth={1.8}
                     />
                 </div>
 
-                <span className="truncate text-sm font-medium text-gray-700">
+                <span className="truncate text-sm font-medium text-foreground">
                     {label}
                 </span>
             </div>
 
-            <span className="text-sm font-bold text-gray-900">
-                {formatNumber(value)}
+            <span className="flex items-center gap-2 text-sm font-bold tabular-nums text-foreground">
+                <span>{formatNumber(value)}</span>
+                {href && (
+                    <ArrowRight
+                        aria-hidden="true"
+                        size={15}
+                        className="text-muted-foreground opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100"
+                    />
+                )}
             </span>
         </>
     );
@@ -112,7 +119,7 @@ function PipelineRow({
         return (
             <Link
                 href={href}
-                className="group flex items-center justify-between rounded-xl border border-transparent px-3 py-3 transition-all duration-200 hover:border-gray-100 hover:bg-slate-50 hover:shadow-sm dark:hover:border-gray-800 dark:hover:bg-gray-800/70"
+                className="group flex items-center justify-between rounded-xl border border-transparent px-3 py-3 transition-colors duration-200 hover:border-border/70 hover:bg-primary/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 motion-reduce:transition-none"
             >
                 {content}
             </Link>
@@ -309,12 +316,14 @@ export default function AdminPage() {
             <PageContainer>
                 <PageHeader
                     title={dashboardTitle}
+                    icon={BarChart3}
                     description={
                         isEmployee
                             ? `Your dashboard and available sections follow the permissions assigned to the ${roleLabel} role.`
                             : "Monitor your NOPTRIX platform, applications, sellers, riders, and customer activity from one place."
                     }
                     eyebrow={accountLabel}
+                    className="relative overflow-hidden rounded-3xl border border-border/70 bg-gradient-to-br from-card via-card to-primary/[0.04] px-5 py-6 shadow-sm sm:px-7 sm:py-7"
                     actions={
                         <Button
                             type="button"
@@ -347,9 +356,11 @@ export default function AdminPage() {
                 <SectionCard
                     title="Platform Overview"
                     description="Current platform account statistics."
+                    className="rounded-2xl border-border/70 shadow-sm"
                 >
                     <StatsCards
                         columns={5}
+                    className="gap-4 md:grid-cols-3 [&>div]:min-h-[132px] [&>div]:rounded-2xl [&>div]:border-border/70 [&>div]:transition-[transform,border-color,box-shadow] [&>div:hover]:-translate-y-0.5 [&>div:hover]:shadow-md"
                         items={[
                             ...(dashboard.access.users
                                 ? [{ id: "users", label: "Users", value: formatNumber(dashboard.counts.users), description: "All platform users", icon: Users }]
@@ -375,13 +386,15 @@ export default function AdminPage() {
 
             {/* Attention */}
 
-            {canSeeAttention && dashboard && <section className="mt-8">
+            {canSeeAttention && dashboard && <section className="mt-8" aria-labelledby="dashboard-attention-heading">
                 <div className="mb-4">
-                    <h2 className="text-lg font-semibold text-gray-900">
+                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">
+                        Action queue
+                    </p>
+                    <h2 id="dashboard-attention-heading" className="mt-1 text-lg font-semibold text-foreground">
                         Requires Attention
                     </h2>
-
-                    <p className="mt-1 text-sm text-gray-500">
+                    <p className="mt-1 text-sm text-muted-foreground">
                         Items currently waiting for administration.
                     </p>
                 </div>
@@ -389,10 +402,10 @@ export default function AdminPage() {
                 <div className="grid gap-4 sm:grid-cols-2">
                     {dashboard.access.sellerApplications && <Link
                         href="/admin/seller-applications"
-                        className="group relative overflow-hidden rounded-2xl border border-gray-200/80 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl hover:shadow-blue-100/40 dark:border-gray-800 dark:bg-gray-900 dark:hover:border-blue-900 dark:hover:shadow-black/30"
+                        className="group relative flex min-h-52 flex-col overflow-hidden rounded-2xl border border-border/70 bg-card p-5 shadow-sm transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 motion-reduce:transition-none sm:p-6"
                     >
                         <div className="flex items-center justify-between">
-                            <div className="rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-100 p-3.5 text-blue-700 shadow-sm ring-1 ring-blue-100 transition-transform duration-300 group-hover:scale-110 dark:from-blue-950 dark:to-indigo-950 dark:text-blue-300 dark:ring-blue-900">
+                            <div className="rounded-2xl bg-primary/10 p-3.5 text-primary ring-1 ring-primary/15 transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none">
                                 <Store
                                     size={21}
                                     strokeWidth={1.8}
@@ -401,32 +414,33 @@ export default function AdminPage() {
 
                             <ArrowRight
                                 size={18}
-                                className="text-gray-400 transition group-hover:translate-x-1 group-hover:text-gray-700"
+                                aria-hidden="true"
+                                className="text-muted-foreground transition-transform group-hover:translate-x-1 motion-reduce:transition-none"
                             />
                         </div>
 
-                        <p className="mt-6 text-3xl font-bold tracking-tight text-slate-950 tabular-nums dark:text-white">
+                        <p className="mt-6 text-4xl font-bold tracking-tight text-foreground tabular-nums">
                             {formatNumber(
                                 dashboard.counts
                                     .pendingSellerApplications,
                             )}
                         </p>
 
-                        <p className="mt-1 text-sm font-medium text-gray-700">
+                        <p className="mt-1 text-sm font-semibold text-foreground">
                             Seller applications
                         </p>
 
-                        <p className="mt-1 text-xs text-gray-500">
+                        <p className="mt-1 text-xs text-muted-foreground">
                             Submitted or under review
                         </p>
                     </Link>}
 
                     {dashboard.access.jobApplications && <Link
                         href="/admin/job-applications"
-                        className="group relative overflow-hidden rounded-2xl border border-gray-200/80 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl hover:shadow-blue-100/40 dark:border-gray-800 dark:bg-gray-900 dark:hover:border-blue-900 dark:hover:shadow-black/30"
+                        className="group relative flex min-h-52 flex-col overflow-hidden rounded-2xl border border-border/70 bg-card p-5 shadow-sm transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 motion-reduce:transition-none sm:p-6"
                     >
                         <div className="flex items-center justify-between">
-                            <div className="rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-100 p-3.5 text-blue-700 shadow-sm ring-1 ring-blue-100 transition-transform duration-300 group-hover:scale-110 dark:from-blue-950 dark:to-indigo-950 dark:text-blue-300 dark:ring-blue-900">
+                            <div className="rounded-2xl bg-primary/10 p-3.5 text-primary ring-1 ring-primary/15 transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none">
                                 <BriefcaseBusiness
                                     size={21}
                                     strokeWidth={1.8}
@@ -435,22 +449,23 @@ export default function AdminPage() {
 
                             <ArrowRight
                                 size={18}
-                                className="text-gray-400 transition group-hover:translate-x-1 group-hover:text-gray-700"
+                                aria-hidden="true"
+                                className="text-muted-foreground transition-transform group-hover:translate-x-1 motion-reduce:transition-none"
                             />
                         </div>
 
-                        <p className="mt-6 text-3xl font-bold tracking-tight text-slate-950 tabular-nums dark:text-white">
+                        <p className="mt-6 text-4xl font-bold tracking-tight text-foreground tabular-nums">
                             {formatNumber(
                                 dashboard.counts
                                     .pendingJobApplications,
                             )}
                         </p>
 
-                        <p className="mt-1 text-sm font-medium text-gray-700">
+                        <p className="mt-1 text-sm font-semibold text-foreground">
                             Job applications
                         </p>
 
-                        <p className="mt-1 text-xs text-gray-500">
+                        <p className="mt-1 text-xs text-muted-foreground">
                             Applications requiring review
                         </p>
                     </Link>}
@@ -461,7 +476,7 @@ export default function AdminPage() {
             {/* Application Charts */}
 
             {canSeePipelines && (
-                <section className="mt-8 grid gap-6 xl:grid-cols-2">
+                <section className="mt-8 grid min-w-0 gap-5 xl:grid-cols-2 xl:gap-6 [&_.noptrix-chart-card]:border-border/70 [&_.noptrix-chart-card]:transition-[transform,border-color,box-shadow] [&_.noptrix-chart-card:hover]:-translate-y-0.5 [&_.noptrix-chart-card:hover]:shadow-md">
                     {dashboard.access.sellerApplications && (
                         <AnimatedDonutChart
                             title="Seller Application Status"
@@ -495,19 +510,19 @@ export default function AdminPage() {
 
             {/* Pipelines */}
 
-            {canSeePipelines && <section className="mt-8 grid gap-6 lg:grid-cols-2">
+            {canSeePipelines && <section className="mt-8 grid gap-5 lg:grid-cols-2 xl:gap-6" aria-label="Application pipelines">
 
                 {/* Seller Pipeline */}
 
                 {dashboard.access.sellerApplications &&
-                <div className="rounded-2xl border border-gray-200/80 bg-white p-6 shadow-sm transition-all duration-300 hover:border-gray-300 hover:shadow-lg dark:border-gray-800 dark:bg-gray-900 dark:hover:border-gray-700">
+                <div className="rounded-2xl border border-border/70 bg-card p-5 shadow-sm transition-[border-color,box-shadow] duration-200 hover:shadow-md motion-reduce:transition-none sm:p-6">
                     <div className="flex items-start justify-between">
                         <div>
-                            <h2 className="text-lg font-semibold text-gray-900">
+                            <h2 className="text-lg font-semibold text-foreground">
                                 Seller Pipeline
                             </h2>
 
-                            <p className="mt-1 text-sm text-gray-500">
+                            <p className="mt-1 text-sm text-muted-foreground">
                                 Seller application lifecycle.
                             </p>
                         </div>
@@ -515,11 +530,12 @@ export default function AdminPage() {
                         <Store
                             size={21}
                             strokeWidth={1.8}
-                            className="text-gray-400"
+                            aria-hidden="true"
+                            className="text-primary"
                         />
                     </div>
 
-                    <div className="mt-5 space-y-1">
+                    <div className="mt-5 divide-y divide-border/70">
                         <PipelineRow
                             label="Submitted"
                             value={
@@ -562,14 +578,14 @@ export default function AdminPage() {
                 {/* Recruitment Pipeline */}
 
                 {dashboard.access.jobApplications &&
-                <div className="rounded-2xl border border-gray-200/80 bg-white p-6 shadow-sm transition-all duration-300 hover:border-gray-300 hover:shadow-lg dark:border-gray-800 dark:bg-gray-900 dark:hover:border-gray-700">
+                <div className="rounded-2xl border border-border/70 bg-card p-5 shadow-sm transition-[border-color,box-shadow] duration-200 hover:shadow-md motion-reduce:transition-none sm:p-6">
                     <div className="flex items-start justify-between">
                         <div>
-                            <h2 className="text-lg font-semibold text-gray-900">
+                            <h2 className="text-lg font-semibold text-foreground">
                                 Recruitment Pipeline
                             </h2>
 
-                            <p className="mt-1 text-sm text-gray-500">
+                            <p className="mt-1 text-sm text-muted-foreground">
                                 Job application lifecycle.
                             </p>
                         </div>
@@ -577,11 +593,12 @@ export default function AdminPage() {
                         <BriefcaseBusiness
                             size={21}
                             strokeWidth={1.8}
-                            className="text-gray-400"
+                            aria-hidden="true"
+                            className="text-primary"
                         />
                     </div>
 
-                    <div className="mt-5 space-y-1">
+                    <div className="mt-5 divide-y divide-border/70">
                         <PipelineRow
                             label="Submitted"
                             value={
@@ -636,14 +653,14 @@ export default function AdminPage() {
             {/* Commerce Availability */}
 
             {(!isEmployee || isOwner) && <section className="mt-8">
-                <div className="rounded-2xl border border-gray-200/80 bg-white p-6 shadow-sm transition-all duration-300 hover:border-gray-300 hover:shadow-lg dark:border-gray-800 dark:bg-gray-900 dark:hover:border-gray-700">
+                <div className="rounded-2xl border border-border/70 bg-card p-5 shadow-sm sm:p-6">
                     <div className="flex items-start justify-between gap-4">
                         <div>
-                            <h2 className="text-lg font-semibold text-gray-900">
+                            <h2 className="text-lg font-semibold text-foreground">
                                 Commerce Metrics
                             </h2>
 
-                            <p className="mt-1 text-sm text-gray-500">
+                            <p className="mt-1 text-sm text-muted-foreground">
                                 These metrics will become available as
                                 commerce modules are implemented.
                             </p>
@@ -652,58 +669,62 @@ export default function AdminPage() {
                         <BarChart3
                             size={21}
                             strokeWidth={1.8}
-                            className="text-gray-400"
+                            aria-hidden="true"
+                            className="text-primary"
                         />
                     </div>
 
                     <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                        <div className="group rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 p-5 transition-all duration-300 hover:border-blue-300 hover:bg-blue-50/50 dark:border-gray-700 dark:bg-gray-800/50 dark:hover:border-blue-900">
+                        <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-4 sm:p-5">
                             <div className="flex items-center gap-2">
                                 <ShoppingCart
                                     size={17}
-                                    className="text-gray-400"
+                                    aria-hidden="true"
+                                    className="text-primary"
                                 />
 
-                                <span className="text-sm font-medium text-gray-600">
+                                <span className="text-sm font-semibold text-foreground">
                                     Orders
                                 </span>
                             </div>
 
-                            <p className="mt-3 text-sm font-semibold text-gray-400">
+                            <p className="mt-3 text-sm font-medium text-muted-foreground">
                                 Coming with Orders module
                             </p>
                         </div>
 
-                        <div className="group rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 p-5 transition-all duration-300 hover:border-blue-300 hover:bg-blue-50/50 dark:border-gray-700 dark:bg-gray-800/50 dark:hover:border-blue-900">
+                        <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-4 sm:p-5">
                             <div className="flex items-center gap-2">
                                 <Package
                                     size={17}
-                                    className="text-gray-400"
+                                    aria-hidden="true"
+                                    className="text-primary"
                                 />
 
-                                <span className="text-sm font-medium text-gray-600">
+                                <span className="text-sm font-semibold text-foreground">
                                     Products
                                 </span>
                             </div>
 
-                            <p className="mt-3 text-sm font-semibold text-gray-400">
+                            <p className="mt-3 text-sm font-medium text-muted-foreground">
                                 Coming with Catalog module
                             </p>
                         </div>
 
-                        <div className="group rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 p-5 transition-all duration-300 hover:border-blue-300 hover:bg-blue-50/50 dark:border-gray-700 dark:bg-gray-800/50 dark:hover:border-blue-900">
+                        <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-4 sm:p-5">
                             <div className="flex items-center gap-2">
                                 <BarChart3
                                     size={17}
-                                    className="text-gray-400"
+                                    aria-hidden="true"
+                                    className="text-primary"
                                 />
 
-                                <span className="text-sm font-medium text-gray-600">
+                                <span className="text-sm font-semibold text-foreground">
                                     Revenue
                                 </span>
                             </div>
 
-                            <p className="mt-3 text-sm font-semibold text-gray-400">
+                            <p className="mt-3 text-sm font-medium text-muted-foreground">
                                 Coming with Orders & Payments
                             </p>
                         </div>
