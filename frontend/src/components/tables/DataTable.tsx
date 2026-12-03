@@ -229,9 +229,9 @@ export function DataTable<T>({
   return (
     <section
       className={`
-                overflow-hidden rounded-xl
+                overflow-hidden rounded-2xl
                 border border-border bg-card
-                shadow-sm
+                shadow-sm transition-shadow duration-300
                 ${className}
             `}
     >
@@ -492,7 +492,7 @@ export function DataTable<T>({
                     aria-selected={enableSelection ? selected : undefined}
                     className={`
                                             group transition-colors duration-200
-                                            ${selected ? "bg-primary/5 hover:bg-primary/10" : "bg-card"}
+                                            ${selected ? "bg-primary/5" : "bg-card"}
                                             ${onRowClick ? "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40" : ""}
                                             hover:bg-muted/50
                                         `}

@@ -65,7 +65,7 @@ export function TablePagination({
         .sort((a, b) => a - b);
 
     const buttonClass =
-        "inline-flex h-9 min-w-9 items-center justify-center gap-1 rounded-lg border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-colors hover:border-primary/25 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:pointer-events-none disabled:opacity-40 motion-reduce:transition-none";
+        "inline-flex h-9 min-w-9 items-center justify-center gap-1 rounded-lg border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-all hover:bg-muted disabled:pointer-events-none disabled:opacity-40";
 
     return (
         <div

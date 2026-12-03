@@ -7,6 +7,7 @@ import Image from "next/image";
 
 import {
   Plus,
+  Search,
   RefreshCw,
   Pencil,
   X,
@@ -16,8 +17,6 @@ import {
   Loader2,
   Archive,
   ChevronDown,
-  Layers3,
-  SlidersHorizontal,
 } from "lucide-react";
 
 import { productsAdminApi } from "@/services/api/products-admin.api";
@@ -25,14 +24,10 @@ import { DataTable, TablePagination } from "@/components/tables";
 import {
   ActionMenu,
   ConfirmDialog,
-  FilterToolbar,
-  PageContainer,
-  PageHeader,
-  StatsCards,
   StatusBadge,
   type StatusTone,
 } from "@/components/admin/ui";
-import { Badge, Button } from "@/components/ui";
+import { Badge } from "@/components/ui";
 import { hasPermission } from "@/lib/permissions/permission";
 import { useAuthStore } from "@/stores/auth.store";
 import { warehouseAdminApi } from "@/services/api/warehouse-admin.api";
@@ -1481,25 +1476,29 @@ export default function AdminProductsPage() {
       : (product.categoryId?.name ?? "—");
 
   return (
-    <PageContainer className="space-y-5">
-      <PageHeader
-        title="Products"
-        description="Manage product catalog, pricing, inventory and SEO."
-        icon={Package}
-        actions={
-          canCreate ? (
-            <Button
-              onClick={openCreate}
-              disabled={Boolean(pendingImageProductId)}
-              size="lg"
-              className="w-full sm:w-auto"
-            >
-              <Plus aria-hidden="true" className="h-[18px] w-[18px]" />
-              Create Product
-            </Button>
-          ) : undefined
-        }
-      />
+    <div className="space-y-6 p-4 md:p-6">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+            Products
+          </h1>
+          <p className="mt-1 text-sm text-gray-500">
+            Manage product catalog, pricing, inventory and SEO.
+          </p>
+        </div>
+
+        {canCreate && (
+          <button
+            type="button"
+            onClick={openCreate}
+            disabled={Boolean(pendingImageProductId)}
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Plus size={18} />
+            Create Product
+          </button>
+        )}
+      </div>
 
       {createdProduct && (
         <section className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
@@ -1575,238 +1574,225 @@ export default function AdminProductsPage() {
         </p>
       )}
 
-      <StatsCards
-        columns={3}
-        loading={loading && products.length === 0}
-        loadingCount={3}
-        items={[
-          {
-            id: "total-products",
-            label: "Total products",
-            value: total.toLocaleString(),
-            icon: Package,
-          },
-          {
-            id: "loaded-products",
-            label: "Loaded products",
-            value: products.length.toLocaleString(),
-            icon: Layers3,
-          },
-          {
-            id: "featured-products",
-            label: "Featured on page",
-            value: products
-              .filter((product) => product.featured)
-              .length.toLocaleString(),
-            icon: Star,
-          },
-        ]}
-      />
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="rounded-xl border bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
+          <p className="text-sm text-gray-500">Total Products</p>
+          <p className="mt-1 text-2xl font-bold">{total}</p>
+        </div>
 
-      <FilterToolbar
-        searchValue={search}
-        onSearchChange={(value) => {
-          setSearch(value);
-          setPage(1);
-        }}
-        searchPlaceholder="Search product name, SKU, barcode..."
-        searchLabel="Search products by name, SKU, or barcode"
-        onReset={activeFilters.length > 0 ? resetFilters : undefined}
-        actions={
-          <Button
+        <div className="rounded-xl border bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
+          <p className="text-sm text-gray-500">Loaded Products</p>
+          <p className="mt-1 text-2xl font-bold">{products.length}</p>
+        </div>
+
+        <div className="rounded-xl border bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
+          <p className="text-sm text-gray-500">Featured on Page</p>
+          <p className="mt-1 text-2xl font-bold">
+            {products.filter((product) => product.featured).length}
+          </p>
+        </div>
+      </div>
+
+      <div className="space-y-3 rounded-xl border bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
+        <div className="relative">
+          <Search
+            size={18}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+          />
+          <input
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
+            placeholder="Search product name, SKU, barcode..."
+            aria-label="Search product name, SKU, or barcode"
+            className="w-full rounded-lg border py-2.5 pl-10 pr-3 dark:border-gray-700 dark:bg-gray-800"
+          />
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <select
+            aria-label="Filter by product status"
+            value={status}
+            onChange={(event) => {
+              setStatus(event.target.value as "" | ProductStatus);
+              setPage(1);
+            }}
+            className={inputClass}
+          >
+            <option value="">All Statuses</option>
+            <option value="DRAFT">Draft</option>
+            <option value="ACTIVE">Active</option>
+            <option value="INACTIVE">Inactive</option>
+            <option value="ARCHIVED">Archived</option>
+          </select>
+
+          <select
+            aria-label="Filter by product type"
+            value={type}
+            onChange={(event) => {
+              setType(event.target.value as "" | ProductType);
+              setPage(1);
+            }}
+            className={inputClass}
+          >
+            <option value="">All Types</option>
+            <option value="SIMPLE">Simple</option>
+            <option value="VARIABLE">Variable</option>
+            <option value="DIGITAL">Digital</option>
+            <option value="SERVICE">Service</option>
+          </select>
+
+          <select
+            aria-label="Filter by category"
+            value={categoryFilter}
+            onChange={(event) => {
+              setCategoryFilter(event.target.value);
+              setPage(1);
+            }}
+            className={inputClass}
+          >
+            <option value="">All Categories</option>
+            {categories.map((item) => (
+              <option key={item._id} value={item._id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter by brand"
+            value={brandFilter}
+            onChange={(event) => {
+              setBrandFilter(event.target.value);
+              setPage(1);
+            }}
+            className={inputClass}
+          >
+            <option value="">All Brands</option>
+            {brands.map((item) => (
+              <option key={item._id} value={item._id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter by featured status"
+            value={featuredFilter}
+            onChange={(event) => {
+              setFeaturedFilter(event.target.value);
+              setPage(1);
+            }}
+            className={inputClass}
+          >
+            <option value="">Featured: All</option>
+            <option value="true">Featured</option>
+            <option value="false">Not Featured</option>
+          </select>
+
+          <select
+            aria-label="Filter by stock status"
+            value={stockFilter}
+            onChange={(event) => {
+              setStockFilter(event.target.value);
+              setPage(1);
+            }}
+            className={inputClass}
+          >
+            <option value="">Stock: All</option>
+            <option value="true">In Stock</option>
+            <option value="false">Out of Stock</option>
+          </select>
+
+          <select
+            aria-label="Sort products by"
+            value={sortBy}
+            onChange={(event) => {
+              setSortBy(event.target.value as ProductFilters["sortBy"]);
+              setPage(1);
+            }}
+            className={inputClass}
+          >
+            <option value="createdAt">Created Date</option>
+            <option value="updatedAt">Updated Date</option>
+            <option value="name">Name</option>
+            <option value="price">Price</option>
+            <option value="sortOrder">Sort Order</option>
+          </select>
+
+          <select
+            aria-label="Sort order"
+            value={sortOrder}
+            onChange={(event) => {
+              setSortOrder(event.target.value as "asc" | "desc");
+              setPage(1);
+            }}
+            className={inputClass}
+          >
+            <option value="desc">Descending</option>
+            <option value="asc">Ascending</option>
+          </select>
+        </div>
+
+        {activeFilters.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2" aria-label="Active filters">
+            <span className="text-xs font-medium text-gray-500">
+              Active filters
+            </span>
+            {activeFilters.map((filter) => (
+              <Badge
+                key={filter.id}
+                variant="outline"
+                className="gap-1.5 py-1 pl-2.5 pr-1.5 text-xs"
+              >
+                <span className="max-w-48 truncate">{filter.label}</span>
+                <button
+                  type="button"
+                  aria-label={`Remove ${filter.label} filter`}
+                  onClick={() => {
+                    filter.clear();
+                    setPage(1);
+                  }}
+                  className="rounded-full p-0.5 text-gray-500 hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:hover:bg-gray-800 dark:hover:text-white"
+                >
+                  <X aria-hidden="true" className="h-3 w-3" />
+                </button>
+              </Badge>
+            ))}
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {activeFilters.length > 0 ? (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+            >
+              Reset Filters
+            </button>
+          ) : (
+            <span />
+          )}
+          <button
             type="button"
-            variant="outline"
             onClick={() => void loadProducts()}
             disabled={loading}
-            className="w-full sm:w-auto"
+            className="inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:hover:bg-gray-800"
           >
             <RefreshCw
-              aria-hidden="true"
-              className={`h-4 w-4 ${loading ? "animate-spin motion-reduce:animate-none" : ""}`}
+              size={16}
+              className={loading ? "animate-spin motion-reduce:animate-none" : ""}
             />
             Refresh
-          </Button>
-        }
-      >
-        <div className="flex min-w-0 flex-1 flex-wrap items-end gap-2">
-          <label className="grid min-w-[145px] flex-1 gap-1 text-xs font-medium text-muted-foreground">
-            Status
-            <select
-              value={status}
-              onChange={(event) => {
-                setStatus(event.target.value as "" | ProductStatus);
-                setPage(1);
-              }}
-              className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
-            >
-              <option value="">All Statuses</option>
-              <option value="DRAFT">Draft</option>
-              <option value="ACTIVE">Active</option>
-              <option value="INACTIVE">Inactive</option>
-              <option value="ARCHIVED">Archived</option>
-            </select>
-          </label>
-          <label className="grid min-w-[145px] flex-1 gap-1 text-xs font-medium text-muted-foreground">
-            Product type
-            <select
-              value={type}
-              onChange={(event) => {
-                setType(event.target.value as "" | ProductType);
-                setPage(1);
-              }}
-              className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
-            >
-              <option value="">All Types</option>
-              <option value="SIMPLE">Simple</option>
-              <option value="VARIABLE">Variable</option>
-              <option value="DIGITAL">Digital</option>
-              <option value="SERVICE">Service</option>
-            </select>
-          </label>
-
-          <details className="group relative w-full sm:w-auto">
-            <summary className="flex h-10 cursor-pointer list-none items-center justify-center gap-2 rounded-lg border border-border bg-background px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 [&::-webkit-details-marker]:hidden">
-              <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
-              Advanced filters
-              <ChevronDown
-                aria-hidden="true"
-                className="h-4 w-4 transition-transform group-open:rotate-180 motion-reduce:transition-none"
-              />
-            </summary>
-            <div className="mt-2 grid gap-2 rounded-xl border border-border bg-card p-3 shadow-lg sm:absolute sm:right-0 sm:z-20 sm:w-[min(90vw,640px)] sm:grid-cols-2 lg:grid-cols-3">
-              <label className="grid gap-1 text-xs font-medium text-muted-foreground">
-                Category
-                <select
-                  value={categoryFilter}
-                  onChange={(event) => {
-                    setCategoryFilter(event.target.value);
-                    setPage(1);
-                  }}
-                  className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
-                >
-                  <option value="">All Categories</option>
-                  {categories.map((item) => (
-                    <option key={item._id} value={item._id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="grid gap-1 text-xs font-medium text-muted-foreground">
-                Brand
-                <select
-                  value={brandFilter}
-                  onChange={(event) => {
-                    setBrandFilter(event.target.value);
-                    setPage(1);
-                  }}
-                  className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
-                >
-                  <option value="">All Brands</option>
-                  {brands.map((item) => (
-                    <option key={item._id} value={item._id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="grid gap-1 text-xs font-medium text-muted-foreground">
-                Featured
-                <select
-                  value={featuredFilter}
-                  onChange={(event) => {
-                    setFeaturedFilter(event.target.value);
-                    setPage(1);
-                  }}
-                  className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
-                >
-                  <option value="">All products</option>
-                  <option value="true">Featured</option>
-                  <option value="false">Not featured</option>
-                </select>
-              </label>
-              <label className="grid gap-1 text-xs font-medium text-muted-foreground">
-                Stock
-                <select
-                  value={stockFilter}
-                  onChange={(event) => {
-                    setStockFilter(event.target.value);
-                    setPage(1);
-                  }}
-                  className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
-                >
-                  <option value="">All stock levels</option>
-                  <option value="true">In stock</option>
-                  <option value="false">Out of stock</option>
-                </select>
-              </label>
-              <label className="grid gap-1 text-xs font-medium text-muted-foreground">
-                Sort by
-                <select
-                  value={sortBy}
-                  onChange={(event) => {
-                    setSortBy(event.target.value as ProductFilters["sortBy"]);
-                    setPage(1);
-                  }}
-                  className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
-                >
-                  <option value="createdAt">Created date</option>
-                  <option value="updatedAt">Updated date</option>
-                  <option value="name">Name</option>
-                  <option value="price">Price</option>
-                  <option value="sortOrder">Sort order</option>
-                </select>
-              </label>
-              <label className="grid gap-1 text-xs font-medium text-muted-foreground">
-                Sort order
-                <select
-                  value={sortOrder}
-                  onChange={(event) => {
-                    setSortOrder(event.target.value as "asc" | "desc");
-                    setPage(1);
-                  }}
-                  className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
-                >
-                  <option value="desc">Descending</option>
-                  <option value="asc">Ascending</option>
-                </select>
-              </label>
-            </div>
-          </details>
+          </button>
         </div>
-      </FilterToolbar>
+      </div>
 
-      {activeFilters.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2" aria-label="Active filters">
-          <span className="text-xs font-medium text-muted-foreground">
-            Active filters
-          </span>
-          {activeFilters.map((filter) => (
-            <Badge
-              key={filter.id}
-              variant="outline"
-              className="gap-1.5 py-1 pl-2.5 pr-1.5 text-xs"
-            >
-              <span className="max-w-48 truncate">{filter.label}</span>
-              <button
-                type="button"
-                aria-label={`Remove ${filter.label} filter`}
-                onClick={() => {
-                  filter.clear();
-                  setPage(1);
-                }}
-                className="rounded-full p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-              >
-                <X aria-hidden="true" className="h-3 w-3" />
-              </button>
-            </Badge>
-          ))}
-        </div>
-      )}
-
-      <DataTable
-        title="Product catalog"
-        description="Manage product details and inventory status."
+      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+        <DataTable
         columns={[
           {
             key: "product",
@@ -1814,7 +1800,7 @@ export default function AdminProductsPage() {
             className: "min-w-[220px]",
             cell: (product) => (
               <div className="flex min-w-[220px] items-center gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/60">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gray-100 dark:bg-gray-800">
                   {product.primaryImage?.url ? (
                     <Image
                       src={product.primaryImage.url}
@@ -1830,14 +1816,14 @@ export default function AdminProductsPage() {
                   )}
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate font-semibold text-foreground">
+                  <p className="truncate font-semibold text-gray-900 dark:text-white">
                     {product.name}
                   </p>
-                  <p className="truncate text-xs text-muted-foreground">
+                  <p className="truncate text-xs text-gray-500">
                     {product.slug}
                   </p>
                   {product.featured && (
-                    <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-amber-600 dark:text-amber-400">
+                    <span className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-amber-600">
                       <Star size={12} fill="currentColor" />
                       Featured
                     </span>
@@ -1849,8 +1835,11 @@ export default function AdminProductsPage() {
           {
             key: "sku",
             header: "SKU",
-            className: "whitespace-nowrap font-mono text-xs text-muted-foreground",
-            cell: (product) => product.sku || "—",
+            cell: (product) => (
+              <span className="whitespace-nowrap text-gray-600 dark:text-gray-300">
+                {product.sku || "—"}
+              </span>
+            ),
           },
           {
             key: "category",
@@ -1862,7 +1851,9 @@ export default function AdminProductsPage() {
             key: "type",
             header: "Type",
             cell: (product) => (
-              <StatusBadge status={product.type} tone="outline" className="text-[11px]" />
+              <span className="rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-300">
+                {product.type}
+              </span>
             ),
           },
           {
@@ -1911,33 +1902,25 @@ export default function AdminProductsPage() {
                       : "default";
 
               return canUpdate ? (
-                <StatusBadge status={product.status} tone={tone} className="!p-0">
-                  <span className="relative inline-flex items-center">
-                    <select
-                      value={product.status}
-                      disabled={product.status === "ARCHIVED"}
-                      onChange={(event) =>
-                        void handleStatusChange(
-                          product,
-                          event.target.value as ProductStatus,
-                        )
-                      }
-                      className="h-7 appearance-none rounded-full bg-transparent py-1 pl-2.5 pr-7 text-xs font-medium text-current outline-none disabled:cursor-not-allowed"
-                      aria-label={`Change status for ${product.name}`}
-                    >
-                      <option value="DRAFT">Draft</option>
-                      <option value="ACTIVE">Active</option>
-                      <option value="INACTIVE">Inactive</option>
-                      {product.status === "ARCHIVED" && (
-                        <option value="ARCHIVED">Archived</option>
-                      )}
-                    </select>
-                    <ChevronDown
-                      aria-hidden="true"
-                      className="pointer-events-none absolute right-2 h-3.5 w-3.5"
-                    />
-                  </span>
-                </StatusBadge>
+                <select
+                  value={product.status}
+                  disabled={product.status === "ARCHIVED"}
+                  onChange={(event) =>
+                    void handleStatusChange(
+                      product,
+                      event.target.value as ProductStatus,
+                    )
+                  }
+                  className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700 outline-none transition-colors hover:border-gray-400 focus:border-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 disabled:cursor-not-allowed disabled:opacity-50"
+                  aria-label={`Change status for ${product.name}`}
+                >
+                  <option value="DRAFT">Draft</option>
+                  <option value="ACTIVE">Active</option>
+                  <option value="INACTIVE">Inactive</option>
+                  {product.status === "ARCHIVED" && (
+                    <option value="ARCHIVED">Archived</option>
+                  )}
+                </select>
               ) : (
                 <StatusBadge status={product.status} tone={tone} />
               );
@@ -1983,18 +1966,19 @@ export default function AdminProductsPage() {
         getRowKey={(product) => product._id}
         loading={loading}
         emptyMessage="Try changing your filters or create a product."
-        defaultDensity="compact"
+        defaultDensity="comfortable"
         showSummary={false}
-      />
+        />
 
-      <TablePagination
-        page={page}
-        totalPages={totalPages}
-        totalItems={total}
-        pageSize={20}
-        onPageChange={setPage}
-        disabled={loading}
-      />
+        <TablePagination
+          page={page}
+          totalPages={totalPages}
+          totalItems={total}
+          pageSize={20}
+          onPageChange={setPage}
+          disabled={loading}
+        />
+      </div>
 
       <ConfirmDialog
         open={productToArchive !== null}
@@ -3547,6 +3531,6 @@ export default function AdminProductsPage() {
           </div>
         </div>
       )}
-    </PageContainer>
+    </div>
   );
 }
