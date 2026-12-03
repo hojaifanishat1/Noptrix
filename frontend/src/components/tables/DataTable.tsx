@@ -60,6 +60,7 @@ interface DataTableProps<T> {
 
   defaultDensity?: Density;
   stickyHeader?: boolean;
+  showSummary?: boolean;
 }
 
 export function DataTable<T>({
@@ -86,6 +87,7 @@ export function DataTable<T>({
   onSelectionChange,
   defaultDensity = "comfortable",
   stickyHeader = true,
+  showSummary = true,
 }: DataTableProps<T>) {
   const [localQuery, setLocalQuery] = useState("");
   const [localSort, setLocalSort] = useState<DataTableSortState | null>(null);
@@ -227,9 +229,9 @@ export function DataTable<T>({
   return (
     <section
       className={`
-                overflow-hidden rounded-2xl
+                overflow-hidden rounded-xl
                 border border-border bg-card
-                shadow-sm transition-shadow duration-300
+                shadow-sm
                 ${className}
             `}
     >
@@ -368,7 +370,7 @@ export function DataTable<T>({
                         type="button"
                         onClick={() => toggleSort(column)}
                         aria-label={`Sort by ${column.header}${active ? `, currently ${sortDirection === "asc" ? "ascending" : "descending"}` : ""}`}
-                        className="inline-flex items-center gap-2 transition-colors hover:text-foreground"
+                        className="inline-flex items-center gap-2 rounded-sm transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                       >
                         {column.header}
 
@@ -490,7 +492,7 @@ export function DataTable<T>({
                     aria-selected={enableSelection ? selected : undefined}
                     className={`
                                             group transition-colors duration-200
-                                            ${selected ? "bg-primary/5" : "bg-card"}
+                                            ${selected ? "bg-primary/5 hover:bg-primary/10" : "bg-card"}
                                             ${onRowClick ? "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40" : ""}
                                             hover:bg-muted/50
                                         `}
@@ -531,7 +533,7 @@ export function DataTable<T>({
         </table>
       </div>
 
-      {!loading && (
+      {!loading && showSummary && (
         <div className="flex flex-col gap-2 border-t border-border bg-muted/20 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-muted-foreground">
             Showing{" "}

@@ -20,7 +20,7 @@ interface ButtonProps
 
 const variantClasses = {
     primary:
-        "bg-primary text-primary-foreground hover:bg-primary/90",
+        "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 active:translate-y-px",
     secondary:
         "bg-secondary text-secondary-foreground hover:bg-secondary/80",
     outline:
@@ -54,12 +54,14 @@ export function Button({
                 inline-flex items-center justify-center gap-2
                 rounded-lg
                 font-medium
-                transition-colors
+                transition-[color,background-color,border-color,box-shadow,transform]
+                duration-150
                 focus-visible:outline-none
                 focus-visible:ring-2
                 focus-visible:ring-primary/30
                 disabled:pointer-events-none
                 disabled:opacity-50
+                motion-reduce:transition-none
                 ${variantClasses[variant]}
                 ${sizeClasses[size]}
                 ${className}

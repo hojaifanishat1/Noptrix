@@ -27,10 +27,10 @@ export function FilterToolbar({
 }: FilterToolbarProps) {
   return (
     <div
-      className={`flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:flex-wrap sm:items-end ${className}`}
+      className={`flex flex-col gap-3 rounded-xl border border-border bg-card p-3 sm:flex-row sm:flex-wrap sm:items-end sm:p-4 ${className}`}
     >
       {onSearchChange && (
-        <label className="min-w-0 flex-1 sm:min-w-56">
+        <label className="min-w-0 flex-1 sm:min-w-64">
           <span className="sr-only">{searchLabel}</span>
           <span className="relative block">
             <Search
@@ -43,14 +43,14 @@ export function FilterToolbar({
               onChange={(event) => onSearchChange(event.target.value)}
               placeholder={searchPlaceholder}
               aria-label={searchLabel}
-              className="h-10 w-full rounded-lg border border-border bg-background pl-9 pr-9 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15"
+              className="h-10 w-full rounded-lg border border-border bg-background pl-9 pr-9 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/15"
             />
             {searchValue && (
               <button
                 type="button"
                 onClick={() => onSearchChange("")}
                 aria-label="Clear search"
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
               >
                 <X aria-hidden="true" className="h-4 w-4" />
               </button>

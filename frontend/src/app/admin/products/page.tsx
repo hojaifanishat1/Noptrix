@@ -7,22 +7,34 @@ import Image from "next/image";
 
 import {
   Plus,
-  Search,
   RefreshCw,
   Pencil,
   X,
   Save,
   Package,
   Star,
-  ChevronLeft,
-  ChevronRight,
   Loader2,
   Archive,
   ChevronDown,
+  Layers3,
+  SlidersHorizontal,
 } from "lucide-react";
 
 import { productsAdminApi } from "@/services/api/products-admin.api";
-import { DataTable } from "@/components/tables";
+import { DataTable, TablePagination } from "@/components/tables";
+import {
+  ActionMenu,
+  ConfirmDialog,
+  FilterToolbar,
+  PageContainer,
+  PageHeader,
+  StatsCards,
+  StatusBadge,
+  type StatusTone,
+} from "@/components/admin/ui";
+import { Badge, Button } from "@/components/ui";
+import { hasPermission } from "@/lib/permissions/permission";
+import { useAuthStore } from "@/stores/auth.store";
 import { warehouseAdminApi } from "@/services/api/warehouse-admin.api";
 import { productTagsAdminApi } from "@/services/api/product-tags-admin.api";
 import { productImagesAdminApi } from "@/services/api/product-images-admin.api";
@@ -412,6 +424,11 @@ function getVariantCombinations(
 }
 
 export default function AdminProductsPage() {
+  const user = useAuthStore((state) => state.user);
+  const canCreate = hasPermission(user, "products.create");
+  const canUpdate = hasPermission(user, "products.update");
+  const canDelete = hasPermission(user, "products.delete");
+
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<ProductOption[]>([]);
   const [subcategories, setSubcategories] = useState<ProductOption[]>([]);
@@ -466,6 +483,10 @@ export default function AdminProductsPage() {
   const [uploadingInitialImages, setUploadingInitialImages] = useState(false);
   const [pendingPublishStatus, setPendingPublishStatus] =
     useState<ProductStatus | null>(null);
+  const [productToArchive, setProductToArchive] = useState<Product | null>(
+    null,
+  );
+  const [archiving, setArchiving] = useState(false);
 
   const loadActiveAttributes = useCallback(async () => {
     const firstPage = await attributesAdminApi.getAll({
@@ -758,6 +779,7 @@ export default function AdminProductsPage() {
   }, []);
 
   const openCreate = useCallback(() => {
+    if (!canCreate) return;
     setEditingId(null);
     setActiveWizardStep(0);
     clearImageSelection();
@@ -787,7 +809,7 @@ export default function AdminProductsPage() {
         return current ? `${current} • ${attributeError}` : attributeError;
       });
     });
-  }, [clearImageSelection, loadActiveAttributes, warehouses]);
+  }, [canCreate, clearImageSelection, loadActiveAttributes, warehouses]);
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("create") !== "1") {
@@ -805,6 +827,7 @@ export default function AdminProductsPage() {
   }, [openCreate]);
 
   async function openEdit(product: Product) {
+    if (!canUpdate) return;
     setEditingId(product._id);
     setActiveWizardStep(0);
     clearImageSelection();
@@ -1341,6 +1364,7 @@ export default function AdminProductsPage() {
     product: Product,
     nextStatus: ProductStatus,
   ) {
+    if (!canUpdate) return;
     if (product.status === "ARCHIVED") {
       alert("Archived products cannot be reactivated.");
       return;
@@ -1358,21 +1382,97 @@ export default function AdminProductsPage() {
     }
   }
 
-  async function handleArchive(product: Product) {
-    if (
-      !window.confirm(
-        `Archive "${product.name}"? Archived products cannot be edited or reactivated through the status endpoint.`,
-      )
-    ) {
-      return;
-    }
-
+  async function confirmArchive() {
+    if (!canDelete || !productToArchive) return;
+    setArchiving(true);
     try {
-      await productsAdminApi.archive(product._id);
+      await productsAdminApi.archive(productToArchive._id);
       await loadProducts();
+      setProductToArchive(null);
     } catch (error) {
       alert(errorMessage(error));
+    } finally {
+      setArchiving(false);
     }
+  }
+
+  const resetFilters = () => {
+    setSearch("");
+    setStatus("");
+    setType("");
+    setCategoryFilter("");
+    setBrandFilter("");
+    setFeaturedFilter("");
+    setStockFilter("");
+    setSortBy("createdAt");
+    setSortOrder("desc");
+    setPage(1);
+  };
+
+  const activeFilters: { id: string; label: string; clear: () => void }[] = [];
+  if (search.trim()) {
+    activeFilters.push({
+      id: "search",
+      label: `Search: ${search.trim()}`,
+      clear: () => setSearch(""),
+    });
+  }
+  if (status) {
+    activeFilters.push({
+      id: "status",
+      label: `Status: ${status.toLowerCase()}`,
+      clear: () => setStatus(""),
+    });
+  }
+  if (type) {
+    activeFilters.push({
+      id: "type",
+      label: `Type: ${type.toLowerCase()}`,
+      clear: () => setType(""),
+    });
+  }
+  if (categoryFilter) {
+    activeFilters.push({
+      id: "category",
+      label: `Category: ${
+        categories.find((item) => item._id === categoryFilter)?.name ??
+        "Selected"
+      }`,
+      clear: () => setCategoryFilter(""),
+    });
+  }
+  if (brandFilter) {
+    activeFilters.push({
+      id: "brand",
+      label: `Brand: ${
+        brands.find((item) => item._id === brandFilter)?.name ?? "Selected"
+      }`,
+      clear: () => setBrandFilter(""),
+    });
+  }
+  if (featuredFilter) {
+    activeFilters.push({
+      id: "featured",
+      label: featuredFilter === "true" ? "Featured" : "Not featured",
+      clear: () => setFeaturedFilter(""),
+    });
+  }
+  if (stockFilter) {
+    activeFilters.push({
+      id: "stock",
+      label: stockFilter === "true" ? "In stock" : "Out of stock",
+      clear: () => setStockFilter(""),
+    });
+  }
+  if (sortBy !== "createdAt" || sortOrder !== "desc") {
+    activeFilters.push({
+      id: "sort",
+      label: `Sort: ${sortBy}, ${sortOrder}`,
+      clear: () => {
+        setSortBy("createdAt");
+        setSortOrder("desc");
+      },
+    });
   }
 
   const selectedCategoryName = (product: Product) =>
@@ -1381,26 +1481,25 @@ export default function AdminProductsPage() {
       : (product.categoryId?.name ?? "—");
 
   return (
-    <div className="space-y-6 p-4 md:p-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-            Products
-          </h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Manage product catalog, pricing, inventory and SEO.
-          </p>
-        </div>
-
-        <button
-          onClick={openCreate}
-          disabled={Boolean(pendingImageProductId)}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
-        >
-          <Plus size={18} />
-          Create Product
-        </button>
-      </div>
+    <PageContainer className="space-y-5">
+      <PageHeader
+        title="Products"
+        description="Manage product catalog, pricing, inventory and SEO."
+        icon={Package}
+        actions={
+          canCreate ? (
+            <Button
+              onClick={openCreate}
+              disabled={Boolean(pendingImageProductId)}
+              size="lg"
+              className="w-full sm:w-auto"
+            >
+              <Plus aria-hidden="true" className="h-[18px] w-[18px]" />
+              Create Product
+            </Button>
+          ) : undefined
+        }
+      />
 
       {createdProduct && (
         <section className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
@@ -1476,391 +1575,443 @@ export default function AdminProductsPage() {
         </p>
       )}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
-          <p className="text-sm text-gray-500">Total Products</p>
-          <p className="mt-1 text-2xl font-bold">{total}</p>
-        </div>
+      <StatsCards
+        columns={3}
+        loading={loading && products.length === 0}
+        loadingCount={3}
+        items={[
+          {
+            id: "total-products",
+            label: "Total products",
+            value: total.toLocaleString(),
+            icon: Package,
+          },
+          {
+            id: "loaded-products",
+            label: "Loaded products",
+            value: products.length.toLocaleString(),
+            icon: Layers3,
+          },
+          {
+            id: "featured-products",
+            label: "Featured on page",
+            value: products
+              .filter((product) => product.featured)
+              .length.toLocaleString(),
+            icon: Star,
+          },
+        ]}
+      />
 
-        <div className="rounded-xl border bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
-          <p className="text-sm text-gray-500">Loaded Products</p>
-          <p className="mt-1 text-2xl font-bold">{products.length}</p>
-        </div>
-
-        <div className="rounded-xl border bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
-          <p className="text-sm text-gray-500">Featured on Page</p>
-          <p className="mt-1 text-2xl font-bold">
-            {products.filter((product) => product.featured).length}
-          </p>
-        </div>
-      </div>
-
-      <div className="space-y-3 rounded-xl border bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
-        <div className="relative">
-          <Search
-            size={18}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-          />
-          <input
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
-              setPage(1);
-            }}
-            placeholder="Search product name, SKU, barcode..."
-            className="w-full rounded-lg border py-2.5 pl-10 pr-3 dark:border-gray-700 dark:bg-gray-800"
-          />
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <select
-            value={status}
-            onChange={(event) => {
-              setStatus(event.target.value as "" | ProductStatus);
-              setPage(1);
-            }}
-            className={inputClass}
-          >
-            <option value="">All Statuses</option>
-            <option value="DRAFT">Draft</option>
-            <option value="ACTIVE">Active</option>
-            <option value="INACTIVE">Inactive</option>
-            <option value="ARCHIVED">Archived</option>
-          </select>
-
-          <select
-            value={type}
-            onChange={(event) => {
-              setType(event.target.value as "" | ProductType);
-              setPage(1);
-            }}
-            className={inputClass}
-          >
-            <option value="">All Types</option>
-            <option value="SIMPLE">Simple</option>
-            <option value="VARIABLE">Variable</option>
-            <option value="DIGITAL">Digital</option>
-            <option value="SERVICE">Service</option>
-          </select>
-
-          <select
-            value={categoryFilter}
-            onChange={(event) => {
-              setCategoryFilter(event.target.value);
-              setPage(1);
-            }}
-            className={inputClass}
-          >
-            <option value="">All Categories</option>
-            {categories.map((item) => (
-              <option key={item._id} value={item._id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={brandFilter}
-            onChange={(event) => {
-              setBrandFilter(event.target.value);
-              setPage(1);
-            }}
-            className={inputClass}
-          >
-            <option value="">All Brands</option>
-            {brands.map((item) => (
-              <option key={item._id} value={item._id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={featuredFilter}
-            onChange={(event) => {
-              setFeaturedFilter(event.target.value);
-              setPage(1);
-            }}
-            className={inputClass}
-          >
-            <option value="">Featured: All</option>
-            <option value="true">Featured</option>
-            <option value="false">Not Featured</option>
-          </select>
-
-          <select
-            value={stockFilter}
-            onChange={(event) => {
-              setStockFilter(event.target.value);
-              setPage(1);
-            }}
-            className={inputClass}
-          >
-            <option value="">Stock: All</option>
-            <option value="true">In Stock</option>
-            <option value="false">Out of Stock</option>
-          </select>
-
-          <select
-            value={sortBy}
-            onChange={(event) => {
-              setSortBy(event.target.value as ProductFilters["sortBy"]);
-              setPage(1);
-            }}
-            className={inputClass}
-          >
-            <option value="createdAt">Created Date</option>
-            <option value="updatedAt">Updated Date</option>
-            <option value="name">Name</option>
-            <option value="price">Price</option>
-            <option value="sortOrder">Sort Order</option>
-          </select>
-
-          <select
-            value={sortOrder}
-            onChange={(event) => {
-              setSortOrder(event.target.value as "asc" | "desc");
-              setPage(1);
-            }}
-            className={inputClass}
-          >
-            <option value="desc">Descending</option>
-            <option value="asc">Ascending</option>
-          </select>
-        </div>
-
-        <div className="flex justify-end">
-          <button
+      <FilterToolbar
+        searchValue={search}
+        onSearchChange={(value) => {
+          setSearch(value);
+          setPage(1);
+        }}
+        searchPlaceholder="Search product name, SKU, barcode..."
+        searchLabel="Search products by name, SKU, or barcode"
+        onReset={activeFilters.length > 0 ? resetFilters : undefined}
+        actions={
+          <Button
+            type="button"
+            variant="outline"
             onClick={() => void loadProducts()}
-            className="inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800"
+            disabled={loading}
+            className="w-full sm:w-auto"
           >
-            <RefreshCw size={16} />
+            <RefreshCw
+              aria-hidden="true"
+              className={`h-4 w-4 ${loading ? "animate-spin motion-reduce:animate-none" : ""}`}
+            />
             Refresh
-          </button>
+          </Button>
+        }
+      >
+        <div className="flex min-w-0 flex-1 flex-wrap items-end gap-2">
+          <label className="grid min-w-[145px] flex-1 gap-1 text-xs font-medium text-muted-foreground">
+            Status
+            <select
+              value={status}
+              onChange={(event) => {
+                setStatus(event.target.value as "" | ProductStatus);
+                setPage(1);
+              }}
+              className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+            >
+              <option value="">All Statuses</option>
+              <option value="DRAFT">Draft</option>
+              <option value="ACTIVE">Active</option>
+              <option value="INACTIVE">Inactive</option>
+              <option value="ARCHIVED">Archived</option>
+            </select>
+          </label>
+          <label className="grid min-w-[145px] flex-1 gap-1 text-xs font-medium text-muted-foreground">
+            Product type
+            <select
+              value={type}
+              onChange={(event) => {
+                setType(event.target.value as "" | ProductType);
+                setPage(1);
+              }}
+              className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+            >
+              <option value="">All Types</option>
+              <option value="SIMPLE">Simple</option>
+              <option value="VARIABLE">Variable</option>
+              <option value="DIGITAL">Digital</option>
+              <option value="SERVICE">Service</option>
+            </select>
+          </label>
+
+          <details className="group relative w-full sm:w-auto">
+            <summary className="flex h-10 cursor-pointer list-none items-center justify-center gap-2 rounded-lg border border-border bg-background px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 [&::-webkit-details-marker]:hidden">
+              <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
+              Advanced filters
+              <ChevronDown
+                aria-hidden="true"
+                className="h-4 w-4 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+              />
+            </summary>
+            <div className="mt-2 grid gap-2 rounded-xl border border-border bg-card p-3 shadow-lg sm:absolute sm:right-0 sm:z-20 sm:w-[min(90vw,640px)] sm:grid-cols-2 lg:grid-cols-3">
+              <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+                Category
+                <select
+                  value={categoryFilter}
+                  onChange={(event) => {
+                    setCategoryFilter(event.target.value);
+                    setPage(1);
+                  }}
+                  className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                >
+                  <option value="">All Categories</option>
+                  {categories.map((item) => (
+                    <option key={item._id} value={item._id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+                Brand
+                <select
+                  value={brandFilter}
+                  onChange={(event) => {
+                    setBrandFilter(event.target.value);
+                    setPage(1);
+                  }}
+                  className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                >
+                  <option value="">All Brands</option>
+                  {brands.map((item) => (
+                    <option key={item._id} value={item._id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+                Featured
+                <select
+                  value={featuredFilter}
+                  onChange={(event) => {
+                    setFeaturedFilter(event.target.value);
+                    setPage(1);
+                  }}
+                  className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                >
+                  <option value="">All products</option>
+                  <option value="true">Featured</option>
+                  <option value="false">Not featured</option>
+                </select>
+              </label>
+              <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+                Stock
+                <select
+                  value={stockFilter}
+                  onChange={(event) => {
+                    setStockFilter(event.target.value);
+                    setPage(1);
+                  }}
+                  className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                >
+                  <option value="">All stock levels</option>
+                  <option value="true">In stock</option>
+                  <option value="false">Out of stock</option>
+                </select>
+              </label>
+              <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+                Sort by
+                <select
+                  value={sortBy}
+                  onChange={(event) => {
+                    setSortBy(event.target.value as ProductFilters["sortBy"]);
+                    setPage(1);
+                  }}
+                  className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                >
+                  <option value="createdAt">Created date</option>
+                  <option value="updatedAt">Updated date</option>
+                  <option value="name">Name</option>
+                  <option value="price">Price</option>
+                  <option value="sortOrder">Sort order</option>
+                </select>
+              </label>
+              <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+                Sort order
+                <select
+                  value={sortOrder}
+                  onChange={(event) => {
+                    setSortOrder(event.target.value as "asc" | "desc");
+                    setPage(1);
+                  }}
+                  className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                >
+                  <option value="desc">Descending</option>
+                  <option value="asc">Ascending</option>
+                </select>
+              </label>
+            </div>
+          </details>
         </div>
-      </div>
+      </FilterToolbar>
 
-      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
-        {loading ? (
-          <div className="flex items-center justify-center gap-2 p-12 text-gray-500">
-            <Loader2 className="animate-spin" size={20} />
-            Loading products...
-          </div>
-        ) : products.length === 0 ? (
-          <div className="p-12 text-center text-gray-500">
-            <Package className="mx-auto mb-3" size={36} />
-            <p className="font-medium">No products found</p>
-            <p className="mt-1 text-sm">
-              Try changing your filters or create a product.
-            </p>
-          </div>
-        ) : (
-          <DataTable
-            columns={[
-              {
-                key: "product",
-                header: "Product",
-                sortable: true,
-                sortValue: (product) => product.name,
-                cell: (product) => (
-                  <div className="flex min-w-[220px] items-center gap-3">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gray-100 dark:bg-gray-800">
-                      {product.primaryImage?.url ? (
-                        <img
-                          src={product.primaryImage.url}
-                          alt={product.primaryImage.alt?.trim() || product.name}
-                          className="h-full w-full object-cover"
-                          loading="lazy"
-                        />
-                      ) : (
-                        <Package size={18} className="text-gray-400" />
-                      )}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold text-gray-900 dark:text-white">
-                        {product.name}
-                      </p>
-                      <p className="truncate text-xs text-gray-500">
-                        {product.slug}
-                      </p>
-                      {product.featured && (
-                        <span className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-amber-600">
-                          <Star size={12} fill="currentColor" />
-                          Featured
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                ),
-              },
-              {
-                key: "sku",
-                header: "SKU",
-                sortable: true,
-                sortValue: (product) => product.sku ?? "",
-                cell: (product) => (
-                  <span className="whitespace-nowrap text-gray-600 dark:text-gray-300">
-                    {product.sku || "—"}
-                  </span>
-                ),
-              },
-              {
-                key: "category",
-                header: "Category",
-                sortable: true,
-                sortValue: (product) => selectedCategoryName(product),
-                cell: (product) => (
-                  <span className="whitespace-nowrap">
-                    {selectedCategoryName(product)}
-                  </span>
-                ),
-              },
-              {
-                key: "type",
-                header: "Type",
-                sortable: true,
-                sortValue: (product) => product.type,
-                cell: (product) => (
-                  <span className="rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-300">
-                    {product.type}
-                  </span>
-                ),
-              },
-              {
-                key: "price",
-                header: "Price",
-                sortable: true,
-                sortValue: (product) =>
-                  getActiveSalePrice(product) ?? product.price,
-                cell: (product) => {
-                  const activeSalePrice = getActiveSalePrice(product);
+      {activeFilters.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2" aria-label="Active filters">
+          <span className="text-xs font-medium text-muted-foreground">
+            Active filters
+          </span>
+          {activeFilters.map((filter) => (
+            <Badge
+              key={filter.id}
+              variant="outline"
+              className="gap-1.5 py-1 pl-2.5 pr-1.5 text-xs"
+            >
+              <span className="max-w-48 truncate">{filter.label}</span>
+              <button
+                type="button"
+                aria-label={`Remove ${filter.label} filter`}
+                onClick={() => {
+                  filter.clear();
+                  setPage(1);
+                }}
+                className="rounded-full p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              >
+                <X aria-hidden="true" className="h-3 w-3" />
+              </button>
+            </Badge>
+          ))}
+        </div>
+      )}
 
-                  return activeSalePrice !== undefined ? (
-                    <div className="whitespace-nowrap">
-                      <span className="font-semibold text-red-600">
-                        {activeSalePrice} {product.currency ?? "BDT"}
-                      </span>
-                      <span className="ml-2 text-xs text-gray-500 line-through">
-                        {product.price}
-                      </span>
-                    </div>
+      <DataTable
+        title="Product catalog"
+        description="Manage product details and inventory status."
+        columns={[
+          {
+            key: "product",
+            header: "Product",
+            className: "min-w-[220px]",
+            cell: (product) => (
+              <div className="flex min-w-[220px] items-center gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/60">
+                  {product.primaryImage?.url ? (
+                    <Image
+                      src={product.primaryImage.url}
+                      alt={product.primaryImage.alt?.trim() || product.name}
+                      width={44}
+                      height={44}
+                      sizes="44px"
+                      unoptimized
+                      className="h-full w-full object-cover"
+                    />
                   ) : (
-                    <span className="whitespace-nowrap font-medium">
-                      {product.price} {product.currency ?? "BDT"}
+                    <Package size={18} className="text-muted-foreground" />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-foreground">
+                    {product.name}
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {product.slug}
+                  </p>
+                  {product.featured && (
+                    <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-amber-600 dark:text-amber-400">
+                      <Star size={12} fill="currentColor" />
+                      Featured
                     </span>
-                  );
-                },
-              },
-              {
-                key: "stock",
-                header: "Stock",
-                sortable: true,
-                sortValue: (product) =>
-                  product.type !== "VARIABLE" &&
-                  product.trackInventory === false
-                    ? -1
-                    : product.stockQuantity ?? 0,
-                cell: (product) => (
-                  <span className="whitespace-nowrap">
-                    {product.type !== "VARIABLE" &&
-                    product.trackInventory === false
-                      ? "Not tracked"
-                      : (product.stockQuantity ?? 0)}
+                  )}
+                </div>
+              </div>
+            ),
+          },
+          {
+            key: "sku",
+            header: "SKU",
+            className: "whitespace-nowrap font-mono text-xs text-muted-foreground",
+            cell: (product) => product.sku || "—",
+          },
+          {
+            key: "category",
+            header: "Category",
+            className: "whitespace-nowrap text-sm",
+            cell: (product) => selectedCategoryName(product),
+          },
+          {
+            key: "type",
+            header: "Type",
+            cell: (product) => (
+              <StatusBadge status={product.type} tone="outline" className="text-[11px]" />
+            ),
+          },
+          {
+            key: "price",
+            header: "Price",
+            className: "whitespace-nowrap",
+            cell: (product) => {
+              const activeSalePrice = getActiveSalePrice(product);
+
+              return activeSalePrice !== undefined ? (
+                <div className="whitespace-nowrap">
+                  <span className="font-semibold text-red-600 dark:text-red-400">
+                    {activeSalePrice} {product.currency ?? "BDT"}
                   </span>
-                ),
-              },
-              {
-                key: "status",
-                header: "Status",
-                sortable: true,
-                sortValue: (product) => product.status,
-                cell: (product) => (
-                  <select
-                    value={product.status}
-                    disabled={product.status === "ARCHIVED"}
-                    onChange={(event) =>
-                      void handleStatusChange(
-                        product,
-                        event.target.value as ProductStatus,
-                      )
-                    }
-                    className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700 outline-none transition-colors hover:border-gray-400 focus:border-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 disabled:cursor-not-allowed disabled:opacity-50"
-                    aria-label={`Change status for ${product.name}`}
-                  >
-                    <option value="DRAFT">Draft</option>
-                    <option value="ACTIVE">Active</option>
-                    <option value="INACTIVE">Inactive</option>
-                    {product.status === "ARCHIVED" && (
-                      <option value="ARCHIVED">Archived</option>
+                  <span className="ml-2 text-xs text-muted-foreground line-through">
+                    {product.price}
+                  </span>
+                </div>
+              ) : (
+                <span className="font-semibold tabular-nums">
+                  {product.price} {product.currency ?? "BDT"}
+                </span>
+              );
+            },
+          },
+          {
+            key: "stock",
+            header: "Stock",
+            className: "whitespace-nowrap tabular-nums",
+            cell: (product) =>
+              product.type !== "VARIABLE" && product.trackInventory === false
+                ? <span className="text-xs text-muted-foreground">Not tracked</span>
+                : (product.stockQuantity ?? 0),
+          },
+          {
+            key: "status",
+            header: "Status",
+            cell: (product) => {
+              const tone: StatusTone =
+                product.status === "ACTIVE"
+                  ? "success"
+                  : product.status === "DRAFT"
+                    ? "warning"
+                    : product.status === "ARCHIVED"
+                      ? "danger"
+                      : "default";
+
+              return canUpdate ? (
+                <StatusBadge status={product.status} tone={tone} className="!p-0">
+                  <span className="relative inline-flex items-center">
+                    <select
+                      value={product.status}
+                      disabled={product.status === "ARCHIVED"}
+                      onChange={(event) =>
+                        void handleStatusChange(
+                          product,
+                          event.target.value as ProductStatus,
+                        )
+                      }
+                      className="h-7 appearance-none rounded-full bg-transparent py-1 pl-2.5 pr-7 text-xs font-medium text-current outline-none disabled:cursor-not-allowed"
+                      aria-label={`Change status for ${product.name}`}
+                    >
+                      <option value="DRAFT">Draft</option>
+                      <option value="ACTIVE">Active</option>
+                      <option value="INACTIVE">Inactive</option>
+                      {product.status === "ARCHIVED" && (
+                        <option value="ARCHIVED">Archived</option>
+                      )}
+                    </select>
+                    <ChevronDown
+                      aria-hidden="true"
+                      className="pointer-events-none absolute right-2 h-3.5 w-3.5"
+                    />
+                  </span>
+                </StatusBadge>
+              ) : (
+                <StatusBadge status={product.status} tone={tone} />
+              );
+            },
+          },
+          {
+            key: "actions",
+            header: "Actions",
+            className: "text-right",
+            headerClassName: "text-right",
+            cell: (product) =>
+              (canUpdate || canDelete) && (
+                <div className="flex justify-end">
+                  <ActionMenu label={`Actions for ${product.name}`}>
+                    {canUpdate && (
+                      <button
+                        type="button"
+                        disabled={product.status === "ARCHIVED"}
+                        onClick={() => void openEdit(product)}
+                        className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <Pencil aria-hidden="true" className="h-4 w-4" />
+                        Edit product
+                      </button>
                     )}
-                  </select>
-                ),
-              },
-              {
-                key: "actions",
-                header: "Actions",
-                className: "text-right",
-                headerClassName: "text-right",
-                cell: (product) => (
-                  <div className="flex justify-end gap-2">
-                    <button
-                      type="button"
-                      title="Edit product"
-                      aria-label={`Edit ${product.name}`}
-                      disabled={product.status === "ARCHIVED"}
-                      onClick={() => openEdit(product)}
-                      className="rounded-lg border border-gray-200 p-2 text-gray-600 transition-colors hover:border-gray-300 hover:bg-gray-100 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white"
-                    >
-                      <Pencil size={16} />
-                    </button>
-                    <button
-                      type="button"
-                      title="Archive product"
-                      aria-label={`Archive ${product.name}`}
-                      disabled={product.status === "ARCHIVED"}
-                      onClick={() => void handleArchive(product)}
-                      className="rounded-lg border border-gray-200 p-2 text-red-600 transition-colors hover:border-red-200 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:hover:bg-red-950"
-                    >
-                      <Archive size={16} />
-                    </button>
-                  </div>
-                ),
-              },
-            ]}
-            data={products}
-            getRowKey={(product) => product._id}
-            emptyMessage="No products found."
-          />
-        )}
+                    {canDelete && (
+                      <button
+                        type="button"
+                        disabled={product.status === "ARCHIVED"}
+                        onClick={() => setProductToArchive(product)}
+                        className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <Archive aria-hidden="true" className="h-4 w-4" />
+                        Archive product
+                      </button>
+                    )}
+                  </ActionMenu>
+                </div>
+              ),
+          },
+        ]}
+        data={products}
+        getRowKey={(product) => product._id}
+        loading={loading}
+        emptyMessage="Try changing your filters or create a product."
+        defaultDensity="compact"
+        showSummary={false}
+      />
 
-        <div className="flex flex-col items-center justify-between gap-3 border-t border-gray-200 p-4 dark:border-gray-800 sm:flex-row">
-          <p className="text-sm text-gray-500">
-            {total} products · Page {page} of {totalPages}
-          </p>
+      <TablePagination
+        page={page}
+        totalPages={totalPages}
+        totalItems={total}
+        pageSize={20}
+        onPageChange={setPage}
+        disabled={loading}
+      />
 
-          <div className="flex gap-2">
-            <button
-              disabled={page <= 1 || loading}
-              onClick={() => setPage((value) => Math.max(1, value - 1))}
-              className="rounded-lg border border-gray-200 p-2 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:hover:bg-gray-800"
-              aria-label="Previous page"
-            >
-              <ChevronLeft size={18} />
-            </button>
-
-            <button
-              disabled={page >= totalPages || loading}
-              onClick={() =>
-                setPage((value) => Math.min(totalPages, value + 1))
-              }
-              className="rounded-lg border border-gray-200 p-2 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:hover:bg-gray-800"
-              aria-label="Next page"
-            >
-              <ChevronRight size={18} />
-            </button>
-          </div>
-        </div>
-      </div>
+      <ConfirmDialog
+        open={productToArchive !== null}
+        title="Archive product?"
+        description={
+          productToArchive
+            ? `Archive "${productToArchive.name}"? Archived products cannot be edited or reactivated through the status endpoint.`
+            : undefined
+        }
+        confirmLabel="Archive product"
+        destructive
+        loading={archiving}
+        onConfirm={confirmArchive}
+        onCancel={() => {
+          if (!archiving) setProductToArchive(null);
+        }}
+      />
 
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-3">
@@ -3396,6 +3547,6 @@ export default function AdminProductsPage() {
           </div>
         </div>
       )}
-    </div>
+    </PageContainer>
   );
 }
