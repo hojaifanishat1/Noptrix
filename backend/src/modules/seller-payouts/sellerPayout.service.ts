@@ -6,6 +6,11 @@ import { Seller } from "../sellers/seller.model";
 import COD from "../cod/cod.model";
 import RefundModel from "../refunds/refund.model";
 import { SellerPayoutModel } from "./sellerPayout.model";
+import {
+  notifyAuthorizedAdministrators,
+  notifyRecipientOfBusinessEvent,
+} from "../notifications/notification-events.service";
+import { NOTIFICATION_TYPES } from "../notifications/notification.types";
 
 import type {
   SellerPayoutQuery,
@@ -242,5 +247,30 @@ export const updateSellerPayoutStatus = async (
   if (input.notes !== undefined) payout.notes = input.notes;
 
   await payout.save();
+  const notificationContent = {
+    type: NOTIFICATION_TYPES.SELLER_PAYOUT,
+    title: "Seller payout updated",
+    message: `Payout for order ${payout.orderNumber} is now ${payout.status.toLowerCase()}.`,
+    entityType: "seller-payout",
+    entityId: payout._id.toString(),
+    targetUrl: "/seller-panel/payouts",
+    metadata: {
+      entityId: payout._id.toString(),
+      status: payout.status,
+      orderId: payout.orderId.toString(),
+      actionUrl: "/seller-panel/payouts",
+    },
+  } as const;
+  await Promise.all([
+    notifyRecipientOfBusinessEvent(payout.sellerId, notificationContent),
+    notifyAuthorizedAdministrators(["seller_payouts.read"], {
+      ...notificationContent,
+      targetUrl: "/admin/seller-payouts",
+      metadata: {
+        ...notificationContent.metadata,
+        actionUrl: "/admin/seller-payouts",
+      },
+    }),
+  ]);
   return payout;
 };

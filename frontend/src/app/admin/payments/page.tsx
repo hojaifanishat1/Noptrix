@@ -225,12 +225,15 @@ export default function AdminPaymentsPage() {
   };
 
   return (
-    <div className="space-y-6 p-4 sm:p-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="mx-auto w-full max-w-[1500px] space-y-6 p-4 sm:p-6 lg:p-8">
+      <header className="flex flex-col gap-4 rounded-2xl border border-border bg-gradient-to-r from-card to-primary/[0.035] p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            Finance / Transactions
+          </p>
           <div className="flex items-center gap-2">
-            <CreditCard className="h-6 w-6 text-blue-600" />
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+            <CreditCard className="h-6 w-6 text-primary" />
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
               Payments
             </h1>
           </div>
@@ -243,15 +246,15 @@ export default function AdminPaymentsPage() {
           type="button"
           onClick={() => void loadPayments()}
           disabled={loading}
-          className="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
+          className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-semibold text-foreground shadow-sm transition-colors hover:bg-muted disabled:opacity-50"
         >
           <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
           Refresh
         </button>
-      </div>
+      </header>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm transition-colors hover:border-primary/25">
           <p className="text-sm text-gray-500 dark:text-gray-400">
             Matching payments
           </p>
@@ -260,7 +263,7 @@ export default function AdminPaymentsPage() {
           </p>
         </div>
 
-        <div className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm transition-colors hover:border-primary/25">
           <p className="text-sm text-gray-500 dark:text-gray-400">
             Current page
           </p>
@@ -271,7 +274,7 @@ export default function AdminPaymentsPage() {
           </p>
         </div>
 
-        <div className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm transition-colors hover:border-primary/25">
           <p className="text-sm text-gray-500 dark:text-gray-400">Page size</p>
           <p className="mt-2 text-2xl font-bold text-gray-900 dark:text-white">
             {pagination.limit}
@@ -279,7 +282,7 @@ export default function AdminPaymentsPage() {
         </div>
       </div>
 
-      <div className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+      <div className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
         <form
           onSubmit={submitSearch}
           className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-5"

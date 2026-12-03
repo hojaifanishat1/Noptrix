@@ -2,6 +2,11 @@ import { Types } from "mongoose";
 import { ApiError } from "../../utils/ApiError";
 import { RiderEarning } from "../rider-earnings/riderEarning.model";
 import { RiderPayoutModel, type RiderPayoutStatus } from "./riderPayout.model";
+import {
+  notifyAuthorizedAdministrators,
+  notifyRecipientOfBusinessEvent,
+} from "../notifications/notification-events.service";
+import { NOTIFICATION_TYPES } from "../notifications/notification.types";
 
 const objectId = (value: string, label: string): Types.ObjectId => {
   if (!Types.ObjectId.isValid(value)) {
@@ -264,6 +269,33 @@ export const updateRiderPayoutStatus = async (
 
   payout.status = input.status;
   await payout.save();
+
+  const notificationContent = {
+    type: NOTIFICATION_TYPES.RIDER_PAYOUT,
+    title: "Rider payout updated",
+    message: `Your payout of ${payout.amount.toLocaleString()} ${payout.currency} is now ${payout.status.toLowerCase()}.`,
+    entityType: "rider-payout",
+    entityId: payout._id.toString(),
+    targetUrl: "/rider-panel/earnings",
+    metadata: {
+      entityId: payout._id.toString(),
+      status: payout.status,
+      actionUrl: "/rider-panel/earnings",
+    },
+  } as const;
+  await Promise.all([
+    notifyRecipientOfBusinessEvent(payout.riderId, notificationContent),
+    notifyAuthorizedAdministrators(["rider_payouts.read"], {
+      ...notificationContent,
+      title: "Rider payout updated",
+      message: `Rider payout of ${payout.amount.toLocaleString()} ${payout.currency} is now ${payout.status.toLowerCase()}.`,
+      targetUrl: "/admin/rider-payouts",
+      metadata: {
+        ...notificationContent.metadata,
+        actionUrl: "/admin/rider-payouts",
+      },
+    }),
+  ]);
 
   return payout.toObject();
 };

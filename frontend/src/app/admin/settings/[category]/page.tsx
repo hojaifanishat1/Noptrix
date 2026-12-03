@@ -272,11 +272,11 @@ export default function AdminSettingsCategoryPage() {
     }
 
     return (
-        <main className="min-h-screen p-6 lg:p-10">
-            <div className="mx-auto max-w-4xl space-y-6">
-                <header className="flex flex-wrap items-start justify-between gap-4">
+        <main className="min-h-full p-4 sm:p-6 lg:p-8">
+            <div className="mx-auto max-w-5xl space-y-6">
+                <header className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-border bg-gradient-to-r from-card to-primary/[0.035] p-5 shadow-sm sm:flex-row sm:items-center sm:p-6">
                     <div>
-                        <div className="mb-2 flex items-center gap-2 text-sm text-muted-foreground">
+                        <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                             <Settings2 size={16} />
                             Admin settings
                         </div>

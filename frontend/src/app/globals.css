@@ -286,24 +286,12 @@ body {
 .admin-workspace {
   position: relative;
   isolation: isolate;
-  background:
-    radial-gradient(
-      ellipse at 85% 0%,
-      rgb(219 234 254 / 30%),
-      transparent 38%
-    ),
-    linear-gradient(145deg, #f8fafc 0%, #f5f7fb 55%, #f8fafc 100%);
+  background: #f8fafc;
   color: var(--foreground);
 }
 
 .admin-theme.dark .admin-workspace {
-  background:
-    radial-gradient(
-      ellipse at 85% 0%,
-      rgb(30 64 175 / 13%),
-      transparent 40%
-    ),
-    linear-gradient(145deg, #0b1120 0%, #0f172a 55%, #0b1120 100%);
+  background: #0b1120;
 }
 
 /* Typography */

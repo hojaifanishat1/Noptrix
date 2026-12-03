@@ -3,6 +3,10 @@ import mongoose, { Types } from "mongoose";
 import { ApiError } from "../../utils/ApiError";
 import { OrderModel } from "../orders/order.model";
 import { ReturnModel } from "./return.model";
+import {
+  notifyAuthorizedAdministrators,
+} from "../notifications/notification-events.service";
+import { NOTIFICATION_TYPES } from "../notifications/notification.types";
 
 import type {
   CreateReturnInput,
@@ -125,6 +129,22 @@ export const createReturn = async (
     requestedRefundAmount,
     currency: "BDT",
     customerNote: input.customerNote,
+  });
+
+  await notifyAuthorizedAdministrators(["returns.read"], {
+    type: NOTIFICATION_TYPES.RETURN_REQUESTED,
+    priority: "high",
+    title: "Return request received",
+    message: `Return ${returnRequest.returnNumber} was requested for order ${order.orderNumber}.`,
+    entityType: "return",
+    entityId: returnRequest._id.toString(),
+    targetUrl: "/admin/returns",
+    metadata: {
+      entityId: returnRequest._id.toString(),
+      orderId: order._id.toString(),
+      status: returnRequest.status,
+      actionUrl: "/admin/returns",
+    },
   });
 
   return returnRequest;

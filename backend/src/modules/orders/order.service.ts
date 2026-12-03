@@ -3,6 +3,13 @@ import mongoose, { Types, type HydratedDocument } from "mongoose";
 
 import { ApiError } from "../../utils/ApiError";
 import { dispatchAutomationEvent } from "../automation/automation.service";
+import {
+  notifyAuthorizedAdministrators,
+  notifyRecipientOfBusinessEvent,
+} from "../notifications/notification-events.service";
+import {
+  NOTIFICATION_TYPES,
+} from "../notifications/notification.types";
 
 import CheckoutModel from "../checkout/checkout.model";
 import { InventoryModel } from "../inventory/inventory.model";
@@ -53,11 +60,19 @@ const ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   RETURNED: [],
 };
 
+interface LowStockTransition {
+  readonly inventoryId: string;
+  readonly productName: string;
+  readonly availableQuantity: number;
+  readonly stockStatus: "LOW_STOCK" | "OUT_OF_STOCK";
+}
+
 async function reserveInventory(
   item: OrderItem,
   quantity: number,
   session: mongoose.ClientSession,
   allowPartial: boolean,
+  lowStockTransitions: LowStockTransition[] = [],
 ) {
   const warehouses = await WarehouseModel.find({ status: "ACTIVE" })
     .select("_id")
@@ -107,6 +122,19 @@ async function reserveInventory(
       throw ApiError.conflict(
         "Inventory changed while reserving stock. Please retry.",
       );
+    }
+
+    const availableAfter = available - allocated;
+    if (
+      available > inventory.lowStockThreshold &&
+      availableAfter <= inventory.lowStockThreshold
+    ) {
+      lowStockTransitions.push({
+        inventoryId: inventory._id.toString(),
+        productName: item.productName,
+        availableQuantity: availableAfter,
+        stockStatus: availableAfter <= 0 ? "OUT_OF_STOCK" : "LOW_STOCK",
+      });
     }
 
     allocations.push({ warehouseId: warehouse._id, quantity: allocated });
@@ -256,6 +284,7 @@ export const createOrderFromCheckout = async (
   const session = await mongoose.startSession();
   let createdOrder: HydratedDocument<Order> | undefined;
   let createdByThisCall = false;
+  const lowStockTransitions: LowStockTransition[] = [];
 
   try {
     await session.withTransaction(async () => {
@@ -323,6 +352,7 @@ export const createOrderFromCheckout = async (
             orderItem.quantity,
             session,
             orderItem.allowOverselling === true,
+            lowStockTransitions,
           );
         }
 
@@ -405,6 +435,30 @@ export const createOrderFromCheckout = async (
     }
 
     if (createdByThisCall) {
+      for (const transition of lowStockTransitions) {
+        await notifyAuthorizedAdministrators(["inventory.read"], {
+          type: NOTIFICATION_TYPES.LOW_STOCK,
+          priority:
+            transition.stockStatus === "OUT_OF_STOCK" ? "high" : "normal",
+          title:
+            transition.stockStatus === "OUT_OF_STOCK"
+              ? "Product is out of stock"
+              : "Low stock alert",
+          message: `${transition.productName} has ${transition.availableQuantity} available unit${transition.availableQuantity === 1 ? "" : "s"}.`,
+          entityType: "inventory",
+          entityId: transition.inventoryId,
+          targetUrl: "/admin/low-stock",
+          metadata: {
+            entityId: transition.inventoryId,
+            automationEventId: `order-stock:${checkoutId.toString()}:${transition.inventoryId}`,
+            status: transition.stockStatus,
+            previousStatus: "IN_STOCK",
+            orderId: createdOrder._id.toString(),
+            actionUrl: "/admin/low-stock",
+          },
+        });
+      }
+
       await dispatchAutomationEvent(
         "ORDER_CREATED",
         {
@@ -417,6 +471,20 @@ export const createOrderFromCheckout = async (
         },
         `order-created:${createdOrder._id.toString()}`,
       );
+      await notifyAuthorizedAdministrators(["orders.read"], {
+        type: NOTIFICATION_TYPES.ORDER_CREATED,
+        priority: "high",
+        title: "New customer order",
+        message: `Order ${createdOrder.orderNumber} has been placed.`,
+        entityType: "order",
+        entityId: createdOrder._id.toString(),
+        targetUrl: "/admin/orders",
+        metadata: {
+          orderId: createdOrder._id.toString(),
+          status: createdOrder.status,
+          actionUrl: "/admin/orders",
+        },
+      });
     }
 
     return createdOrder;
@@ -599,6 +667,42 @@ export const updateOrderStatus = async (
         },
         `order-status:${orderResult._id.toString()}:${nextStatus}`,
       );
+    }
+
+    if (previousStatus !== undefined && previousStatus !== nextStatus) {
+      const isCancelled = nextStatus === "CANCELLED";
+      await notifyRecipientOfBusinessEvent(orderResult.userId, {
+        type: isCancelled
+          ? NOTIFICATION_TYPES.ORDER_CANCELLED
+          : NOTIFICATION_TYPES.ORDER_STATUS,
+        title: isCancelled ? "Order cancelled" : "Order status updated",
+        message: `Order ${orderResult.orderNumber} is now ${nextStatus.toLowerCase().replaceAll("_", " ")}.`,
+        entityType: "order",
+        entityId: orderResult._id.toString(),
+        targetUrl: "/account/orders",
+        metadata: {
+          orderId: orderResult._id.toString(),
+          previousStatus,
+          status: nextStatus,
+          actionUrl: "/account/orders",
+        },
+      });
+      await notifyAuthorizedAdministrators(["orders.read"], {
+        type: isCancelled
+          ? NOTIFICATION_TYPES.ORDER_CANCELLED
+          : NOTIFICATION_TYPES.ORDER_STATUS,
+        title: isCancelled ? "Order cancelled" : "Order status updated",
+        message: `Order ${orderResult.orderNumber} changed from ${previousStatus.toLowerCase().replaceAll("_", " ")} to ${nextStatus.toLowerCase().replaceAll("_", " ")}.`,
+        entityType: "order",
+        entityId: orderResult._id.toString(),
+        targetUrl: "/admin/orders",
+        metadata: {
+          orderId: orderResult._id.toString(),
+          previousStatus,
+          status: nextStatus,
+          actionUrl: "/admin/orders",
+        },
+      });
     }
 
     if (nextStatus === "DELIVERED") {

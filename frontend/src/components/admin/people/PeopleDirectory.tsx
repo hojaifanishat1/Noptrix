@@ -303,17 +303,36 @@ export default function PeopleDirectory({
   }
 
   return (
-    <section className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight text-gray-900 dark:text-white">
-          {title}
-        </h1>
-        <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
-          {description}
-        </p>
+    <section className="mx-auto w-full max-w-[1500px] space-y-6 p-4 sm:p-6 lg:p-8">
+      <header className="flex flex-col gap-4 rounded-2xl border border-border bg-gradient-to-r from-card to-primary/[0.035] p-5 shadow-sm sm:flex-row sm:items-end sm:justify-between sm:p-6">
+        <div>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            People / Directory
+          </p>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            {title}
+          </h1>
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
+            {description}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2 text-xs">
+          <span className="rounded-full border border-border bg-background px-3 py-1.5 font-medium text-foreground">
+            {total.toLocaleString()} total
+          </span>
+          <span className="rounded-full border border-border bg-background px-3 py-1.5 font-medium text-muted-foreground">
+            {people.length} on this page
+          </span>
+        </div>
       </header>
 
-      <div className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+      <div className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
+        <div className="mb-4">
+          <h2 className="text-sm font-semibold text-foreground">Search and filter</h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Refine this directory by identity, contact details, or account status.
+          </p>
+        </div>
         <div className="flex flex-col gap-4 md:flex-row md:items-end">
           <form
             onSubmit={handleSearch}
@@ -341,7 +360,7 @@ export default function PeopleDirectory({
               </div>
               <button
                 type="submit"
-                className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700"
+                className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition hover:opacity-90"
               >
                 Search
               </button>
@@ -376,7 +395,7 @@ export default function PeopleDirectory({
             onClick={() => void loadPeople()}
             disabled={loading}
             aria-label={`Refresh ${entityLabel.toLowerCase()}`}
-            className="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm font-medium text-foreground transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
           >
             <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
             Refresh
@@ -394,7 +413,7 @@ export default function PeopleDirectory({
         </div>
       )}
 
-      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
         <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-800">
           <div className="flex items-center gap-2">
             <Users size={18} className="text-gray-500" />

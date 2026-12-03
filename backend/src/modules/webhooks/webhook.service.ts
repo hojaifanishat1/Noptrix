@@ -19,6 +19,7 @@ import { OrderModel } from "../orders/order.model";
 import { awardLoyaltyPointsForOrder } from "../loyalty/loyalty.service";
 import { completePaidOrderWithGiftCard } from "../gift-cards/gift-card-redemption.service";
 import { dispatchAutomationEvent } from "../automation/automation.service";
+import { notifyPaymentOutcome } from "../notifications/notification-events.service";
 import { WebhookEvent } from "./webhook.model";
 import {
   generalWebhookSchema,
@@ -401,6 +402,18 @@ export async function processGeneralWebhook(input: {
           { $set: { paymentStatus: "FAILED" } },
         ).exec();
       }
+
+      if (targetStatus === "success" || targetStatus === "failed") {
+        await notifyPaymentOutcome({
+          paymentId: updated._id,
+          orderId: updated.orderId,
+          customerId: updated.customerId,
+          transactionId: updated.transactionId,
+          amount: updated.amount,
+          currency: updated.currency,
+          status: targetStatus,
+        });
+      }
     }
 
     await markEventProcessed(event._id);
@@ -615,6 +628,15 @@ export async function processSslCommerzIpn(rawPayload: unknown) {
         },
         `payment-completed:${updated._id.toString()}`,
       );
+      await notifyPaymentOutcome({
+        paymentId: updated._id,
+        orderId: updated.orderId,
+        customerId: updated.customerId,
+        transactionId: updated.transactionId,
+        amount: updated.amount,
+        currency: updated.currency,
+        status: "success",
+      });
     }
 
     await markEventProcessed(event._id);

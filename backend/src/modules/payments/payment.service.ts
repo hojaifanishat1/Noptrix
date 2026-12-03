@@ -11,6 +11,7 @@ import {
 import { awardLoyaltyPointsForOrder } from "../loyalty/loyalty.service";
 import { completePaidOrderWithGiftCard } from "../gift-cards/gift-card-redemption.service";
 import { dispatchAutomationEvent } from "../automation/automation.service";
+import { notifyPaymentOutcome } from "../notifications/notification-events.service";
 
 import {
   createPayment,
@@ -251,6 +252,18 @@ export async function initiateCustomerPayment(input: {
       );
     }
 
+    if (status === "success" || status === "failed") {
+      await notifyPaymentOutcome({
+        paymentId: updated._id,
+        orderId: updated.orderId,
+        customerId: updated.customerId,
+        transactionId: updated.transactionId,
+        amount: updated.amount,
+        currency: updated.currency,
+        status,
+      });
+    }
+
     return {
       reused: false,
       payment: {
@@ -267,7 +280,7 @@ export async function initiateCustomerPayment(input: {
       },
     };
   } catch (error) {
-    await Payment.updateOne(
+    const failedPayment = await Payment.updateOne(
       {
         _id: payment._id,
         status: { $in: ["created", "pending"] },
@@ -280,6 +293,17 @@ export async function initiateCustomerPayment(input: {
         },
       },
     ).exec();
+    if (failedPayment.modifiedCount > 0) {
+      await notifyPaymentOutcome({
+        paymentId: payment._id,
+        orderId: payment.orderId,
+        customerId: payment.customerId,
+        transactionId: payment.transactionId,
+        amount: payment.amount,
+        currency: payment.currency,
+        status: "failed",
+      });
+    }
 
     throw error;
   }

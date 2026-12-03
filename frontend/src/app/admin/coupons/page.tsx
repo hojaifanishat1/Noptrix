@@ -353,10 +353,13 @@ export default function AdminCouponsPage() {
   const redeemedCount = coupons.reduce((sum, c) => sum + c.usageCount, 0);
 
   return (
-    <main className="space-y-6 p-4 md:p-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <main className="mx-auto w-full max-w-[1500px] space-y-6 p-4 sm:p-6 lg:p-8">
+      <header className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-gradient-to-r from-card to-primary/[0.035] p-5 shadow-sm sm:flex-row sm:items-center sm:p-6">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            Marketing / Offers
+          </p>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
             Coupons Management
           </h1>
           <p className="mt-1 text-sm text-slate-500">
@@ -367,11 +370,11 @@ export default function AdminCouponsPage() {
         <button
           type="button"
           onClick={openCreate}
-          className="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700"
+          className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:opacity-90"
         >
           + Create Coupon
         </button>
-      </div>
+      </header>
 
       {error && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
@@ -392,7 +395,7 @@ export default function AdminCouponsPage() {
         <StatCard label="Redemptions on This Page" value={redeemedCount} />
       </section>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <section className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
         <div className="mb-4 flex flex-col gap-3 md:flex-row">
           <input
             value={search}
@@ -401,7 +404,7 @@ export default function AdminCouponsPage() {
               setPage(1);
             }}
             placeholder="Search coupon code or description..."
-            className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
+            className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
           />
 
           <select
@@ -410,7 +413,7 @@ export default function AdminCouponsPage() {
               setStatusFilter(e.target.value as "ALL" | CouponStatus);
               setPage(1);
             }}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+            className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
           >
             <option value="ALL">All statuses</option>
             <option value="ACTIVE">Active</option>

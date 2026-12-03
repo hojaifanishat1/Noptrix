@@ -386,7 +386,7 @@ export default function PromotionsPage() {
         <StatCard title="Archived on Current Page" value={archivedCount} />
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <input
             value={search}
@@ -429,7 +429,7 @@ export default function PromotionsPage() {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
         <div className="flex items-center justify-between border-b border-slate-200 px-4 py-4">
           <h2 className="font-semibold text-slate-900">Promotions</h2>
           <span className="text-sm text-slate-500">{total} total records</span>

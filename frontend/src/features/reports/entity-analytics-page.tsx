@@ -447,17 +447,20 @@ export default function EntityAnalyticsPage({
   ];
 
   return (
-    <main className="space-y-6 p-4 md:p-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+    <main className="mx-auto w-full max-w-[1500px] space-y-6 p-4 sm:p-6 lg:p-8">
+      <header className="flex flex-col gap-4 rounded-2xl border border-border bg-gradient-to-r from-card to-primary/[0.035] p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div className="flex items-start gap-3">
-          <div className="rounded-xl bg-blue-100 p-3 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">
+          <div className="rounded-xl bg-primary/10 p-3 text-primary">
             <Icon className="h-6 w-6" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+            <p className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+              Reports / Directory
+            </p>
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
               {title}
             </h1>
-            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            <p className="mt-1 text-sm text-muted-foreground">
               {description}
             </p>
           </div>
@@ -468,7 +471,7 @@ export default function EntityAnalyticsPage({
             type="button"
             onClick={() => void load()}
             disabled={loading}
-            className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-700"
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm font-medium text-foreground shadow-sm transition-colors hover:bg-muted"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
             Refresh
@@ -477,7 +480,7 @@ export default function EntityAnalyticsPage({
             type="button"
             onClick={() => downloadCsv(kind, filtered)}
             disabled={loading || filtered.length === 0}
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:opacity-90 disabled:opacity-50"
           >
             <Download className="h-4 w-4" />
             Export CSV
@@ -507,7 +510,7 @@ export default function EntityAnalyticsPage({
         ].map((item) => (
           <div
             key={item.label}
-            className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900"
+            className="rounded-2xl border border-border bg-card p-5 shadow-sm transition-colors hover:border-primary/25"
           >
             <div className="flex items-center justify-between text-sm text-gray-500 dark:text-gray-400">
               {item.label}
@@ -520,7 +523,7 @@ export default function EntityAnalyticsPage({
         ))}
       </section>
 
-      <section className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+      <section className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-semibold text-gray-900 dark:text-white">
             Filters
@@ -621,7 +624,7 @@ export default function EntityAnalyticsPage({
         </section>
       )}
 
-      <section className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+      <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 p-4 dark:border-gray-800">
           <h2 className="font-semibold text-gray-900 dark:text-white">
             Records

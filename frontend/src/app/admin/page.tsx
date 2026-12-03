@@ -317,13 +317,17 @@ export default function AdminPage() {
                 <PageHeader
                     title={dashboardTitle}
                     icon={BarChart3}
+                    breadcrumbs={[
+                        { label: "Command Center", href: "/admin/quick-actions" },
+                        { label: accountLabel },
+                    ]}
                     description={
                         isEmployee
                             ? `Your dashboard and available sections follow the permissions assigned to the ${roleLabel} role.`
                             : "Monitor your NOPTRIX platform, applications, sellers, riders, and customer activity from one place."
                     }
                     eyebrow={accountLabel}
-                    className="relative overflow-hidden rounded-3xl border border-border/70 bg-gradient-to-br from-card via-card to-primary/[0.04] px-5 py-6 shadow-sm sm:px-7 sm:py-7"
+                    className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-r from-card to-primary/[0.035] px-5 py-6 shadow-sm sm:px-7 sm:py-7"
                     actions={
                         <Button
                             type="button"

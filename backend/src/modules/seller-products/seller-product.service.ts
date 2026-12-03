@@ -1,5 +1,10 @@
 import mongoose, { Types } from "mongoose";
 import { ApiError } from "../../utils/ApiError";
+import {
+  notifyAuthorizedAdministrators,
+  notifyRecipientOfBusinessEvent,
+} from "../notifications/notification-events.service";
+import { NOTIFICATION_TYPES } from "../notifications/notification.types";
 import { Seller } from "../sellers/seller.model";
 import ProductModel from "../products/product.model";
 import SellerProductModel from "./seller-product.model";
@@ -176,6 +181,21 @@ export async function createSellerProduct(
       productId: product._id,
       status: "PENDING",
       submittedAt: new Date(),
+    });
+
+    await notifyAuthorizedAdministrators(["seller_products.read"], {
+      type: NOTIFICATION_TYPES.PRODUCT_SUBMITTED,
+      priority: "normal",
+      title: "Product submitted for review",
+      message: `${name} was submitted by ${seller.businessName}.`,
+      entityType: "product",
+      entityId: product._id.toString(),
+      targetUrl: "/admin/seller-products",
+      metadata: {
+        productId: product._id.toString(),
+        sellerId: seller._id.toString(),
+        actionUrl: "/admin/seller-products",
+      },
     });
 
     return { product, submission };
@@ -385,6 +405,20 @@ export async function resubmitSellerProduct(
   await product.save();
   await submission.save();
 
+  await notifyAuthorizedAdministrators(["seller_products.read"], {
+    type: NOTIFICATION_TYPES.PRODUCT_SUBMITTED,
+    title: "Product resubmitted for review",
+    message: `${product.name} was resubmitted for review.`,
+    entityType: "product",
+    entityId: product._id.toString(),
+    targetUrl: "/admin/seller-products",
+    metadata: {
+      productId: product._id.toString(),
+      sellerId: seller._id.toString(),
+      actionUrl: "/admin/seller-products",
+    },
+  });
+
   return { product, submission };
 }
 
@@ -453,6 +487,29 @@ export async function reviewSellerProduct(
 
   await product.save();
   await submission.save();
+
+  await notifyRecipientOfBusinessEvent(submission.sellerId, {
+    type:
+      decision === "APPROVED"
+        ? NOTIFICATION_TYPES.PRODUCT_APPROVED
+        : NOTIFICATION_TYPES.PRODUCT_REJECTED,
+    title:
+      decision === "APPROVED"
+        ? "Product approved"
+        : "Product submission needs changes",
+    message:
+      decision === "APPROVED"
+        ? `${product.name} is approved and now active.`
+        : `${product.name} was not approved: ${rejectionReason!.trim()}`,
+    entityType: "product",
+    entityId: product._id.toString(),
+    targetUrl: "/seller-panel/products",
+    metadata: {
+      productId: product._id.toString(),
+      status: decision,
+      actionUrl: "/seller-panel/products",
+    },
+  });
 
   return { product, submission };
 }

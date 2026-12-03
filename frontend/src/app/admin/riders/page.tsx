@@ -399,10 +399,13 @@ export default function OwnerRidersPage() {
   ];
 
   return (
-    <div className="space-y-6 p-4 sm:p-6">
+    <div className="mx-auto w-full max-w-[1500px] space-y-6 p-4 sm:p-6 lg:p-8">
       {/* Header */}
-      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+      <header className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-gradient-to-r from-card to-primary/[0.035] p-5 shadow-sm sm:flex-row sm:items-center sm:p-6">
         <div>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            Fulfillment / Workforce
+          </p>
           <div className="flex items-center gap-2">
             <Bike className="h-6 w-6 text-slate-700" />
             <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
@@ -463,7 +466,7 @@ export default function OwnerRidersPage() {
       </div>
 
       {/* Filters */}
-      <section className="rounded-xl border bg-white p-4">
+      <section className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
         <div className="mb-3 flex items-center gap-2">
           <Search className="h-4 w-4 text-slate-500" />
           <h2 className="text-sm font-semibold text-slate-800">
@@ -591,7 +594,7 @@ export default function OwnerRidersPage() {
         />
 
         {/* Pagination */}
-        <div className="flex flex-col justify-between gap-3 rounded-xl border bg-white p-4 sm:flex-row sm:items-center">
+        <div className="flex flex-col justify-between gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm sm:flex-row sm:items-center">
           <p className="text-sm text-slate-500">
             Showing {riders.length ? (page - 1) * 20 + 1 : 0}
             {" – "}
@@ -637,21 +640,21 @@ function SummaryCard({
   description: string;
 }) {
   return (
-    <div className="rounded-xl border bg-white p-5">
+    <div className="min-w-0 rounded-2xl border border-border bg-card p-5 shadow-sm transition-colors hover:border-primary/25">
       <div className="flex items-center justify-between">
-        <p className="text-sm font-medium text-slate-500">
+        <p className="text-sm font-medium text-muted-foreground">
           {title}
         </p>
-        <div className="rounded-lg bg-slate-100 p-2 text-slate-700">
+        <div className="rounded-lg bg-primary/10 p-2 text-primary">
           <Icon className="h-5 w-5" />
         </div>
       </div>
 
-      <p className="mt-3 text-2xl font-bold text-slate-950">
+      <p className="mt-3 text-2xl font-bold tabular-nums text-foreground">
         {value}
       </p>
 
-      <p className="mt-1 text-xs text-slate-500">
+      <p className="mt-1 text-xs text-muted-foreground">
         {description}
       </p>
     </div>

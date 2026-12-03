@@ -359,9 +359,12 @@ export default function AdminSellersPage() {
   ];
 
   return (
-    <div className="space-y-6 p-4 sm:p-6">
-      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <div className="mx-auto w-full max-w-[1500px] space-y-6 p-4 sm:p-6 lg:p-8">
+      <header className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-gradient-to-r from-card to-primary/[0.035] p-5 shadow-sm sm:flex-row sm:items-center sm:p-6">
         <div>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            Marketplace / Partners
+          </p>
           <div className="flex items-center gap-2">
             <Building2 className="h-6 w-6 text-foreground" />
 
@@ -428,7 +431,7 @@ export default function AdminSellersPage() {
         />
       </div>
 
-      <section className="rounded-xl border border-border bg-card p-4">
+      <section className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
         <div className="mb-3 flex items-center gap-2">
           <Search className="h-4 w-4 text-muted-foreground" />
 
@@ -520,7 +523,7 @@ export default function AdminSellersPage() {
       <section className="space-y-3">
         <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
           <div>
-            <h2 className="text-lg font-bold text-foreground">
+            <h2 className="text-lg font-bold tracking-tight text-foreground">
               Seller Directory
             </h2>
 
@@ -560,7 +563,7 @@ export default function AdminSellersPage() {
           description="Sort, search and select seller records on the current page."
         />
 
-        <div className="flex flex-col justify-between gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center">
+        <div className="flex flex-col justify-between gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm sm:flex-row sm:items-center">
           <p className="text-sm text-muted-foreground">
             Showing {sellers.length ? (page - 1) * 20 + 1 : 0}
             {" – "}

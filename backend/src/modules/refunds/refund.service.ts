@@ -6,6 +6,10 @@ import { OrderModel } from "../orders/order.model";
 import { ReturnModel } from "../returns/return.model";
 import { CancellationModel } from "../cancellations/cancellation.model";
 import RefundModel from "./refund.model";
+import {
+  notifyAuthorizedAdministrators,
+} from "../notifications/notification-events.service";
+import { NOTIFICATION_TYPES } from "../notifications/notification.types";
 
 import type {
   CreateRefundInput,
@@ -132,6 +136,22 @@ export const createRefund = async (
       requestedBy: toObjectId(userId),
       idempotencyKey: input.idempotencyKey,
       requestedAt: new Date(),
+    });
+
+    await notifyAuthorizedAdministrators(["refunds.read"], {
+      type: NOTIFICATION_TYPES.REFUND_REQUESTED,
+      priority: "high",
+      title: "Refund request received",
+      message: `Refund ${createdRefund.refundNumber} was requested for order ${order.orderNumber}.`,
+      entityType: "refund",
+      entityId: createdRefund._id.toString(),
+      targetUrl: "/admin/refunds",
+      metadata: {
+        entityId: createdRefund._id.toString(),
+        orderId: order._id.toString(),
+        status: createdRefund.status,
+        actionUrl: "/admin/refunds",
+      },
     });
 
     await dispatchAutomationEvent(

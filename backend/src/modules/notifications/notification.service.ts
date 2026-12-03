@@ -2,13 +2,23 @@ import { Types } from "mongoose";
 
 import { ApiError } from "../../utils/ApiError";
 
-import { Notification } from "./notification.model";
+import { Notification, type NotificationDocument } from "./notification.model";
+import { NotificationPushSubscription } from "./notification-push-subscription.model";
+import { getBrowserPushConfiguration } from "./notification-push.service";
+import { publishNotificationCreated } from "./notification.socket";
+import { logger } from "../../utils/logger";
+import {
+  User,
+  USER_STATUSES,
+  type IUserNotificationPreferences,
+} from "../users/user.model";
 
 import {
   NOTIFICATION_CHANNELS,
   NOTIFICATION_DELIVERY_STATUSES,
   NOTIFICATION_PRIORITIES,
   NOTIFICATION_STATUSES,
+  NOTIFICATION_TYPES,
   type CreateNotificationInput,
   type INotification,
   type NotificationChannel,
@@ -30,6 +40,11 @@ export interface NotificationListQuery {
   readonly limit?: number;
   readonly unreadOnly?: boolean;
   readonly type?: NotificationType;
+  readonly category?: string;
+  readonly search?: string;
+  readonly sort?: "newest" | "oldest";
+  readonly from?: Date;
+  readonly to?: Date;
 }
 
 export interface NotificationListResult {
@@ -124,11 +139,15 @@ const normalizeChannels = (
 
 const buildDeliveryRecords = (
   channels: readonly NotificationChannel[],
+  inAppEnabled: boolean,
 ): NotificationDelivery[] => {
   return channels.map((channel) => ({
     channel,
 
-    status: NOTIFICATION_DELIVERY_STATUSES.PENDING,
+    status:
+      channel === NOTIFICATION_CHANNELS.IN_APP && !inAppEnabled
+        ? NOTIFICATION_DELIVERY_STATUSES.SKIPPED
+        : NOTIFICATION_DELIVERY_STATUSES.PENDING,
 
     attempts: 0,
   }));
@@ -168,7 +187,37 @@ export const createNotification = async (
     throw ApiError.badRequest("Notification message is required.");
   }
 
+  const user = await User.findOne({
+    _id: recipientId,
+    status: USER_STATUSES.ACTIVE,
+  })
+    .select("notificationPreferences")
+    .lean();
+  const preferences = user?.notificationPreferences;
+  const notificationCategory = getNotificationCategory(input.type);
+  const categoryEnabled =
+    !preferences || preferences[notificationCategory] !== false;
+  const inAppEnabled = preferences?.inApp !== false && categoryEnabled;
+  const browserPushConfiguration = getBrowserPushConfiguration();
+  const isImportant =
+    input.priority === NOTIFICATION_PRIORITIES.HIGH ||
+    input.priority === NOTIFICATION_PRIORITIES.CRITICAL ||
+    isImportantNotificationType(input.type);
+  const hasPushSubscription =
+    preferences?.browserPush === true &&
+    isImportant &&
+    categoryEnabled &&
+    browserPushConfiguration.configured &&
+    (await NotificationPushSubscription.exists({ userId: recipientId }));
+
   const channels = normalizeChannels(input.channels);
+  const explicitPushChannel = input.channels?.includes(
+    NOTIFICATION_CHANNELS.PUSH,
+  );
+  if (hasPushSubscription && !channels.includes(NOTIFICATION_CHANNELS.PUSH)) {
+    channels.push(NOTIFICATION_CHANNELS.PUSH);
+  }
+  const browserPushDelivery = hasPushSubscription && !explicitPushChannel;
 
   /*
         |--------------------------------------------------------------------------
@@ -199,35 +248,143 @@ export const createNotification = async (
     }
   }
 
-  const notification = await Notification.create({
-    recipientId,
+  let notification: NotificationDocument;
+  try {
+    notification = await Notification.create({
+      recipientId,
 
-    type: input.type,
+      type: input.type,
 
-    priority: input.priority ?? NOTIFICATION_PRIORITIES.NORMAL,
+      priority: input.priority ?? NOTIFICATION_PRIORITIES.NORMAL,
 
-    title,
+      title,
 
-    message,
+      message,
 
-    channels,
+      ...(input.actorId
+        ? {
+            actorId:
+              typeof input.actorId === "string"
+                ? assertObjectId(input.actorId, "actorId")
+                : input.actorId,
+          }
+        : {}),
+      ...(input.entityType ? { entityType: input.entityType } : {}),
+      ...(input.entityId ? { entityId: input.entityId } : {}),
+      ...(input.targetUrl ? { targetUrl: input.targetUrl } : {}),
 
-    status: NOTIFICATION_STATUSES.PENDING,
+      channels,
 
-    deliveries: buildDeliveryRecords(channels),
+      status: calculateNotificationStatus(
+        buildDeliveryRecords(channels, inAppEnabled),
+      ),
 
-    metadata: eventKey
-      ? {
-          ...(metadata ?? {}),
-          eventKey,
-        }
-      : metadata,
+      deliveries: buildDeliveryRecords(channels, inAppEnabled),
 
-    expiresAt: input.expiresAt ?? undefined,
-  });
+      metadata:
+        eventKey || browserPushDelivery
+          ? {
+              ...(metadata ?? {}),
+              ...(eventKey ? { eventKey } : {}),
+              ...(browserPushDelivery ? { browserPushDelivery: true } : {}),
+            }
+          : metadata,
 
-  return notification.toObject();
+      expiresAt: input.expiresAt ?? undefined,
+    });
+  } catch (error) {
+    if (
+      eventKey &&
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === 11000
+    ) {
+      const existing = await Notification.findOne({
+        recipientId,
+        type: input.type,
+        "metadata.eventKey": eventKey,
+      }).lean();
+      if (existing) return existing as INotification;
+    }
+    throw error;
+  }
+
+  const persisted = notification.toObject();
+
+  try {
+    if (inAppEnabled) {
+      await publishNotificationCreated(persisted);
+    }
+  } catch (error) {
+    // Persistence remains successful; the authenticated client recovers via
+    // the notification list after reconnecting.
+    logger.error(
+      { error, notificationId: notification._id.toString() },
+      "Unable to publish persisted notification.",
+    );
+  }
+
+  return persisted;
 };
+
+const getNotificationCategory = (
+  type: NotificationType,
+): Exclude<
+  keyof IUserNotificationPreferences,
+  "inApp" | "browserPush" | "sound"
+> => {
+  if (
+    type === NOTIFICATION_TYPES.ORDER_CREATED ||
+    type === NOTIFICATION_TYPES.ORDER_STATUS ||
+    type === NOTIFICATION_TYPES.ORDER_CANCELLED ||
+    type === NOTIFICATION_TYPES.DELIVERY_STATUS ||
+    type === NOTIFICATION_TYPES.RETURN_REQUESTED
+  ) {
+    return "orderAlerts";
+  }
+  if (
+    type === NOTIFICATION_TYPES.PRODUCT_SUBMITTED ||
+    type === NOTIFICATION_TYPES.PRODUCT_APPROVED ||
+    type === NOTIFICATION_TYPES.PRODUCT_REJECTED
+  ) {
+    return "productAlerts";
+  }
+  if (
+    type === NOTIFICATION_TYPES.SELLER_MESSAGE ||
+    type === NOTIFICATION_TYPES.RIDER_MESSAGE ||
+    type === NOTIFICATION_TYPES.ADMIN_MESSAGE ||
+    type === NOTIFICATION_TYPES.SUPPORT_MESSAGE
+  ) {
+    return "messageAlerts";
+  }
+  if (
+    type === NOTIFICATION_TYPES.PAYMENT_STATUS ||
+    type === NOTIFICATION_TYPES.PAYMENT_SUCCESS ||
+    type === NOTIFICATION_TYPES.PAYMENT_FAILED ||
+    type === NOTIFICATION_TYPES.SELLER_PAYOUT ||
+    type === NOTIFICATION_TYPES.RIDER_PAYOUT ||
+    type === NOTIFICATION_TYPES.REFUND_REQUESTED
+  ) {
+    return "paymentAlerts";
+  }
+  if (type === NOTIFICATION_TYPES.LOW_STOCK) return "inventoryAlerts";
+  return "systemAlerts";
+};
+
+const isImportantNotificationType = (type: NotificationType): boolean =>
+  [
+    NOTIFICATION_TYPES.ORDER_CREATED,
+    NOTIFICATION_TYPES.ORDER_CANCELLED,
+    NOTIFICATION_TYPES.RETURN_REQUESTED,
+    NOTIFICATION_TYPES.REFUND_REQUESTED,
+    NOTIFICATION_TYPES.PAYMENT_SUCCESS,
+    NOTIFICATION_TYPES.PAYMENT_FAILED,
+    NOTIFICATION_TYPES.SELLER_PAYOUT,
+    NOTIFICATION_TYPES.RIDER_PAYOUT,
+    NOTIFICATION_TYPES.LOW_STOCK,
+    NOTIFICATION_TYPES.SYSTEM,
+  ].includes(type);
 
 /*
 |--------------------------------------------------------------------------
@@ -246,6 +403,7 @@ const buildEventKey = (
 
   const entityId =
     metadata.automationEventId ??
+    metadata.entityId ??
     metadata.applicationId ??
     metadata.orderId ??
     metadata.paymentId ??
@@ -334,23 +492,48 @@ export const listUserNotifications = async (
     filter.type = query.type;
   }
 
-  filter.$or = [
+  const clauses: Record<string, unknown>[] = [
     {
-      expiresAt: null,
-    },
-    {
-      expiresAt: {
-        $gt: new Date(),
-      },
+      $or: [{ expiresAt: null }, { expiresAt: { $gt: new Date() } }],
     },
   ];
+
+  const categoryTypes = getNotificationTypesForCategory(query.category);
+  if (categoryTypes) {
+    clauses.push({ type: { $in: categoryTypes } });
+  }
+
+  if (query.search?.trim()) {
+    const escapedSearch = query.search
+      .trim()
+      .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const searchRegex = new RegExp(escapedSearch, "i");
+    clauses.push({
+      $or: [
+        { title: searchRegex },
+        { message: searchRegex },
+        { entityId: searchRegex },
+      ],
+    });
+  }
+
+  if (query.from || query.to) {
+    clauses.push({
+      createdAt: {
+        ...(query.from ? { $gte: query.from } : {}),
+        ...(query.to ? { $lte: query.to } : {}),
+      },
+    });
+  }
+
+  filter.$and = clauses;
 
   const skip = (page - 1) * limit;
 
   const [notifications, total] = await Promise.all([
     Notification.find(filter)
       .sort({
-        createdAt: -1,
+        createdAt: query.sort === "oldest" ? 1 : -1,
       })
       .skip(skip)
       .limit(limit)
@@ -375,6 +558,43 @@ export const listUserNotifications = async (
       hasPreviousPage: page > 1,
     },
   };
+};
+
+const getNotificationTypesForCategory = (
+  category?: string,
+): NotificationType[] | undefined => {
+  const categories: Record<string, NotificationType[]> = {
+    orders: [
+      NOTIFICATION_TYPES.ORDER_CREATED,
+      NOTIFICATION_TYPES.ORDER_STATUS,
+      NOTIFICATION_TYPES.ORDER_CANCELLED,
+      NOTIFICATION_TYPES.DELIVERY_STATUS,
+      NOTIFICATION_TYPES.RETURN_REQUESTED,
+    ],
+    products: [
+      NOTIFICATION_TYPES.PRODUCT_SUBMITTED,
+      NOTIFICATION_TYPES.PRODUCT_APPROVED,
+      NOTIFICATION_TYPES.PRODUCT_REJECTED,
+    ],
+    messages: [
+      NOTIFICATION_TYPES.SELLER_MESSAGE,
+      NOTIFICATION_TYPES.RIDER_MESSAGE,
+      NOTIFICATION_TYPES.ADMIN_MESSAGE,
+      NOTIFICATION_TYPES.SUPPORT_MESSAGE,
+    ],
+    payments: [
+      NOTIFICATION_TYPES.PAYMENT_STATUS,
+      NOTIFICATION_TYPES.PAYMENT_SUCCESS,
+      NOTIFICATION_TYPES.PAYMENT_FAILED,
+      NOTIFICATION_TYPES.SELLER_PAYOUT,
+      NOTIFICATION_TYPES.RIDER_PAYOUT,
+      NOTIFICATION_TYPES.REFUND_REQUESTED,
+    ],
+    inventory: [NOTIFICATION_TYPES.LOW_STOCK],
+    system: [NOTIFICATION_TYPES.SYSTEM],
+  };
+
+  return category ? categories[category] : undefined;
 };
 
 /*
@@ -646,11 +866,15 @@ const calculateNotificationStatus = (
     (delivery) => delivery.status === NOTIFICATION_DELIVERY_STATUSES.FAILED,
   ).length;
 
+  const skipped = deliveries.filter(
+    (delivery) => delivery.status === NOTIFICATION_DELIVERY_STATUSES.SKIPPED,
+  ).length;
+
   const pending = deliveries.filter(
     (delivery) => delivery.status === NOTIFICATION_DELIVERY_STATUSES.PENDING,
   ).length;
 
-  if (successful === deliveries.length) {
+  if (successful + skipped === deliveries.length) {
     return NOTIFICATION_STATUSES.SENT;
   }
 
@@ -658,7 +882,7 @@ const calculateNotificationStatus = (
     return NOTIFICATION_STATUSES.FAILED;
   }
 
-  if (successful > 0 && pending === 0) {
+  if (successful + skipped > 0 && pending === 0) {
     return NOTIFICATION_STATUSES.PARTIAL;
   }
 

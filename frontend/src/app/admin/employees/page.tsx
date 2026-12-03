@@ -709,23 +709,26 @@ export default function EmployeesPage() {
         };
 
     return (
-        <main className="min-h-screen bg-slate-50 p-4 sm:p-6 lg:p-8">
+        <main className="min-h-full bg-background p-4 sm:p-6 lg:p-8">
             <div className="mx-auto max-w-[1600px] space-y-6">
-                <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                <header className="flex flex-col gap-4 rounded-2xl border border-border bg-gradient-to-r from-card to-primary/[0.035] p-5 shadow-sm lg:flex-row lg:items-center lg:justify-between sm:p-6">
                     <div>
                         <div className="flex items-center gap-3">
-                            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-900 text-white shadow-sm">
+                            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
                                 <UserCog
                                     size={22}
                                 />
                             </div>
 
                             <div>
-                                <h1 className="text-2xl font-bold tracking-tight text-slate-950">
+                                <p className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                                    People / Workforce
+                                </p>
+                                <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
                                     Employees
                                 </h1>
 
-                                <p className="text-sm text-slate-500">
+                                <p className="text-sm text-muted-foreground">
                                     Manage employee profiles, roles and employment status.
                                 </p>
                             </div>
@@ -738,7 +741,7 @@ export default function EmployeesPage() {
                             void loadEmployees()
                         }
                         disabled={loading}
-                        className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+                        className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-border bg-background px-4 py-2.5 text-sm font-semibold text-foreground shadow-sm transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
                     >
                         {loading ? (
                             <Loader2
@@ -753,7 +756,7 @@ export default function EmployeesPage() {
 
                         Refresh
                     </button>
-                </div>
+                </header>
 
                 {error && (
                     <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
@@ -835,7 +838,7 @@ export default function EmployeesPage() {
                     />
                 </section>
 
-                <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <section className="rounded-2xl border border-border bg-card shadow-sm">
                     <div className="flex flex-col gap-3 border-b border-slate-100 p-4 lg:flex-row">
                         <div className="relative flex-1">
                             <Search
@@ -1246,12 +1249,12 @@ function StatCard({
     value: number;
 }) {
     return (
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-            <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
+        <div className="min-w-0 rounded-2xl border border-border bg-card p-5 shadow-sm transition-colors hover:border-primary/25">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 {label}
             </p>
 
-            <p className="mt-2 text-2xl font-bold text-slate-950">
+            <p className="mt-2 text-2xl font-bold tabular-nums text-foreground">
                 {value}
             </p>
         </div>

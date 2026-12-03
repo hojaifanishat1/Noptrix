@@ -10,8 +10,24 @@ export const NOTIFICATION_TYPES = {
   JOB_APPLICATION_STATUS: "JOB_APPLICATION_STATUS",
   JOB_APPLICATION_INTERVIEW: "JOB_APPLICATION_INTERVIEW",
 
+  ORDER_CREATED: "ORDER_CREATED",
   ORDER_STATUS: "ORDER_STATUS",
+  ORDER_CANCELLED: "ORDER_CANCELLED",
+  RETURN_REQUESTED: "RETURN_REQUESTED",
+  REFUND_REQUESTED: "REFUND_REQUESTED",
+  SELLER_MESSAGE: "SELLER_MESSAGE",
+  RIDER_MESSAGE: "RIDER_MESSAGE",
+  ADMIN_MESSAGE: "ADMIN_MESSAGE",
+  SUPPORT_MESSAGE: "SUPPORT_MESSAGE",
+  PRODUCT_SUBMITTED: "PRODUCT_SUBMITTED",
+  PRODUCT_APPROVED: "PRODUCT_APPROVED",
+  PRODUCT_REJECTED: "PRODUCT_REJECTED",
+  LOW_STOCK: "LOW_STOCK",
   PAYMENT_STATUS: "PAYMENT_STATUS",
+  PAYMENT_SUCCESS: "PAYMENT_SUCCESS",
+  PAYMENT_FAILED: "PAYMENT_FAILED",
+  SELLER_PAYOUT: "SELLER_PAYOUT",
+  RIDER_PAYOUT: "RIDER_PAYOUT",
   DELIVERY_STATUS: "DELIVERY_STATUS",
 
   PROMOTION: "PROMOTION",
@@ -140,6 +156,10 @@ export interface NotificationMetadata {
   interviewAt?: Date | string;
 
   actionUrl?: string;
+  actorId?: string;
+  entityType?: string;
+  entityId?: string;
+  targetUrl?: string;
 
   [key: string]: unknown;
 }
@@ -169,6 +189,14 @@ export interface INotification {
 
   deliveries: NotificationDelivery[];
 
+  actorId?: Types.ObjectId;
+
+  entityType?: string;
+
+  entityId?: string;
+
+  targetUrl?: string;
+
   metadata?: NotificationMetadata;
 
   readAt?: Date;
@@ -196,6 +224,14 @@ export interface CreateNotificationInput {
   title: string;
 
   message: string;
+
+  actorId?: string | Types.ObjectId;
+
+  entityType?: string;
+
+  entityId?: string;
+
+  targetUrl?: string;
 
   channels?: NotificationChannel[];
 

@@ -324,7 +324,7 @@ export function DataTable<T>({
         </div>
       )}
 
-      <div className="max-h-[75vh] w-full overflow-auto">
+      <div className="w-full overflow-x-auto">
         <table className="w-full min-w-[640px] border-separate border-spacing-0">
           <thead className={stickyHeader ? "sticky top-0 z-10" : undefined}>
             <tr className="bg-muted/80 backdrop-blur-md">

@@ -164,10 +164,13 @@ export default function CampaignsPage() {
   const drafts = items.filter((item) => item.status === "DRAFT").length;
 
   return (
-    <main className="space-y-6 p-4 md:p-6">
-      <header>
-        <h1 className="text-2xl font-bold">Marketing Campaigns</h1>
-        <p className="mt-1 text-sm text-gray-500">
+    <main className="mx-auto w-full max-w-[1500px] space-y-6 p-4 sm:p-6 lg:p-8">
+      <header className="rounded-2xl border border-border bg-gradient-to-r from-card to-primary/[0.035] p-5 shadow-sm sm:p-6">
+        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+          Marketing / Campaigns
+        </p>
+        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Marketing Campaigns</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
           Create, manage and send general marketing campaigns.
         </p>
       </header>
@@ -179,9 +182,9 @@ export default function CampaignsPage() {
           ["Ready", ready],
           ["Sent", sent],
         ].map(([label, value]) => (
-          <div key={label} className="rounded-xl border bg-white p-4 shadow-sm">
-            <p className="text-sm text-gray-500">{label}</p>
-            <p className="mt-2 text-2xl font-bold">{value}</p>
+          <div key={label} className="rounded-2xl border border-border bg-card p-5 shadow-sm transition-colors hover:border-primary/25">
+            <p className="text-sm font-medium text-muted-foreground">{label}</p>
+            <p className="mt-2 text-2xl font-bold tabular-nums text-foreground">{value}</p>
           </div>
         ))}
       </section>
@@ -198,10 +201,13 @@ export default function CampaignsPage() {
         </div>
       )}
 
-      <section className="rounded-xl border bg-white p-4 shadow-sm">
-        <h2 className="mb-4 text-lg font-semibold">
+      <section className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
+        <h2 className="mb-1 text-lg font-semibold tracking-tight text-foreground">
           {editingId ? "Edit Campaign" : "Create Campaign"}
         </h2>
+        <p className="mb-4 text-sm text-muted-foreground">
+          Configure the campaign content and save it as a draft before sending.
+        </p>
 
         <form onSubmit={saveCampaign} className="grid gap-4 md:grid-cols-2">
           <label className="grid gap-1 text-sm">
@@ -212,7 +218,7 @@ export default function CampaignsPage() {
               maxLength={150}
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className="rounded-lg border p-2"
+              className="rounded-lg border border-border bg-background p-2.5 text-foreground"
               placeholder="Campaign name"
             />
           </label>
@@ -223,7 +229,7 @@ export default function CampaignsPage() {
               maxLength={300}
               value={form.subject}
               onChange={(e) => setForm({ ...form, subject: e.target.value })}
-              className="rounded-lg border p-2"
+              className="rounded-lg border border-border bg-background p-2.5 text-foreground"
               placeholder="Optional subject"
             />
           </label>
@@ -234,7 +240,7 @@ export default function CampaignsPage() {
               maxLength={2000}
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
-              className="rounded-lg border p-2"
+              className="rounded-lg border border-border bg-background p-2.5 text-foreground"
               placeholder="Campaign description"
             />
           </label>
@@ -248,7 +254,7 @@ export default function CampaignsPage() {
               rows={5}
               value={form.message}
               onChange={(e) => setForm({ ...form, message: e.target.value })}
-              className="rounded-lg border p-3"
+              className="rounded-lg border border-border bg-background p-3 text-foreground"
               placeholder="Write your campaign message..."
             />
           </label>
@@ -257,7 +263,7 @@ export default function CampaignsPage() {
             <button
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-black px-5 py-2 text-white disabled:opacity-50"
+              className="rounded-lg bg-primary px-5 py-2.5 font-semibold text-primary-foreground shadow-sm transition hover:opacity-90 disabled:opacity-50"
             >
               {saving ? "Saving..." : editingId ? "Update Campaign" : "Create Campaign"}
             </button>
@@ -275,14 +281,14 @@ export default function CampaignsPage() {
         </form>
       </section>
 
-      <section className="rounded-xl border bg-white p-4 shadow-sm">
+      <section className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="text-lg font-semibold">Campaign List</h2>
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search campaigns..."
-            className="rounded-lg border p-2"
+            className="rounded-lg border border-border bg-background p-2.5 text-foreground"
           />
         </div>
 

@@ -30,7 +30,7 @@ const STATUSES: BrandStatus[] = ["ACTIVE", "INACTIVE"];
 const PAGE_SIZE = 20;
 
 const inputClass =
-  "h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
+  "h-11 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10";
 
 function getErrorMessage(error: unknown): string {
   if (typeof error === "object" && error !== null && "response" in error) {
@@ -191,18 +191,21 @@ export default function AdminBrandsPage() {
   const totalPages = Math.max(1, pagination.totalPages);
 
   return (
-    <main className="min-h-full bg-slate-50 p-4 text-slate-900 sm:p-6 lg:p-8">
-      <div className="mx-auto max-w-7xl space-y-6">
-        <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <main className="min-h-full bg-background p-4 text-foreground sm:p-6 lg:p-8">
+      <div className="mx-auto max-w-[1500px] space-y-6">
+        <header className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-gradient-to-r from-card to-primary/[0.035] p-5 shadow-sm sm:flex-row sm:items-center sm:p-6">
           <div className="flex items-start gap-3">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white shadow-sm">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <Tags className="h-6 w-6" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+              <p className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                Catalog / Brands
+              </p>
+              <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
                 Brands
               </h1>
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 text-sm text-muted-foreground">
                 Manage product brands, logos, visibility and ordering.
               </p>
             </div>
@@ -213,7 +216,7 @@ export default function AdminBrandsPage() {
               type="button"
               onClick={() => setRefreshKey((key) => key + 1)}
               disabled={loading}
-              className="inline-flex h-11 items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-11 items-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-semibold text-foreground shadow-sm transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
             >
               <RefreshCw
                 className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}
@@ -222,7 +225,7 @@ export default function AdminBrandsPage() {
             </button>
             <Link
               href="/admin/brands/new"
-              className="inline-flex h-11 items-center gap-2 rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700"
+              className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition hover:opacity-90"
             >
               <Plus className="h-4 w-4" />
               Create brand
@@ -230,9 +233,9 @@ export default function AdminBrandsPage() {
           </div>
         </header>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <section className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(240px,1fr)_180px_190px_160px_auto]">
-            <label className="text-sm font-medium text-slate-700">
+            <label className="text-sm font-medium text-foreground">
               Search brands
               <span className="relative mt-1.5 block">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -249,7 +252,7 @@ export default function AdminBrandsPage() {
               </span>
             </label>
 
-            <label className="text-sm font-medium text-slate-700">
+            <label className="text-sm font-medium text-foreground">
               Status
               <select
                 value={status}
@@ -268,7 +271,7 @@ export default function AdminBrandsPage() {
               </select>
             </label>
 
-            <label className="text-sm font-medium text-slate-700">
+            <label className="text-sm font-medium text-foreground">
               Sort by
               <select
                 value={sortBy}
@@ -285,7 +288,7 @@ export default function AdminBrandsPage() {
               </select>
             </label>
 
-            <label className="text-sm font-medium text-slate-700">
+            <label className="text-sm font-medium text-foreground">
               Direction
               <select
                 value={sortOrder}
@@ -303,7 +306,7 @@ export default function AdminBrandsPage() {
             <button
               type="button"
               onClick={resetFilters}
-              className="h-11 self-end rounded-lg border border-slate-200 px-4 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+              className="h-11 self-end rounded-lg border border-border bg-background px-4 text-sm font-semibold text-foreground transition hover:bg-muted"
             >
               Reset
             </button>
@@ -327,11 +330,11 @@ export default function AdminBrandsPage() {
           </div>
         )}
 
-        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-4 sm:px-5">
+        <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-4 sm:px-5">
             <div>
-              <h2 className="font-semibold text-slate-900">Brand directory</h2>
-              <p className="mt-1 text-sm text-slate-500">
+              <h2 className="font-semibold text-foreground">Brand directory</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
                 {loading
                   ? "Loading brands..."
                   : `${pagination.total.toLocaleString()} brand${pagination.total === 1 ? "" : "s"} found`}

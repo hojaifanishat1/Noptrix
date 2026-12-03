@@ -93,8 +93,8 @@ function Breakdown({
   const total = items.reduce((sum, item) => sum + (item.total ?? 0), 0);
 
   return (
-    <section className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-950">
-      <h2 className="mb-5 font-semibold text-gray-900 dark:text-white">
+    <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+      <h2 className="mb-5 font-semibold text-foreground">
         {title}
       </h2>
       {items.length === 0 ? (
@@ -388,25 +388,6 @@ export default function MarketingAnalytics() {
             </div>
 
             <section className="mb-5 grid gap-4 lg:grid-cols-2">
-              <AnimatedDonutChart
-                title="Campaign Status Distribution"
-                description="Campaign records grouped by current status"
-                data={(campaigns?.byStatus ?? []).map(item => ({
-                  label: item.status || "Unknown",
-                  value: Number(item.total ?? 0),
-                }))}
-              />
-              <AnimatedDonutChart
-                title="Campaign Channel Distribution"
-                description="Campaign records grouped by channel"
-                data={(campaigns?.byChannel ?? []).map(item => ({
-                  label: item.channel || "Unknown",
-                  value: Number(item.total ?? 0),
-                }))}
-              />
-            </section>
-
-            <section className="mb-5 grid gap-4 lg:grid-cols-2">
               <Breakdown
                 title="Campaign Status"
                 items={campaigns?.byStatus ?? []}
@@ -432,8 +413,8 @@ export default function MarketingAnalytics() {
                 items={banners?.byStatus ?? []}
                 labelKey="status"
               />
-              <section className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-950">
-                <h2 className="mb-5 font-semibold text-gray-900 dark:text-white">
+              <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+                <h2 className="mb-5 font-semibold text-foreground">
                   Delivery Success Rate
                 </h2>
                 <p className="text-4xl font-bold text-gray-900 dark:text-white">
@@ -452,18 +433,6 @@ export default function MarketingAnalytics() {
                 </div>
               </section>
             </section>
-
-            <AnimatedAreaGraph
-              title="Daily Campaign Creation"
-              description="Campaigns created per day in the selected date range"
-              data={daily.map(item => ({
-                label: new Date(`${item.date}T00:00:00`).toLocaleDateString(
-                  undefined,
-                  { day: "2-digit", month: "short" },
-                ),
-                value: Number(item.total),
-              }))}
-            />
 
             <p className="mt-4 text-xs text-gray-400">
               Last updated: {lastUpdated || "—"}. Email QUEUED means accepted

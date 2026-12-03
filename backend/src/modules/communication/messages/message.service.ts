@@ -16,7 +16,7 @@ import { Owner, OWNER_STATUSES } from "../../owners/owner.model";
 import { Admin, ADMIN_STATUSES } from "../../admins/admin.model";
 
 import { Seller } from "../../sellers/seller.model";
-import { Rider, type IRider } from "../../riders/rider.model";
+import { Rider } from "../../riders/rider.model";
 import { Employee, EMPLOYEE_STATUSES } from "../../employees/employee.model";
 import { Role } from "../../roles/role.model";
 
@@ -28,7 +28,10 @@ import {
   deleteFromCloudinary,
 } from "../../../services/cloudinary.service";
 import { createNotification } from "../../notifications/notification.service";
-import { NOTIFICATION_CHANNELS } from "../../notifications/notification.types";
+import {
+  NOTIFICATION_CHANNELS,
+  NOTIFICATION_TYPES,
+} from "../../notifications/notification.types";
 import { enqueueNotificationCreated } from "../../../jobs/notification.job";
 
 /*
@@ -265,16 +268,34 @@ const notifyMessageRecipient = async (
   senderId: Types.ObjectId,
 ): Promise<void> => {
   try {
-    const sender = await User.findById(senderId).select("name").lean().exec();
+    const [sender, recipientSeller, recipientRider] = await Promise.all([
+      User.findById(senderId).select("name").lean().exec(),
+      Seller.findById(message.recipientId).select("_id").lean().exec(),
+      Rider.findById(message.recipientId).select("_id").lean().exec(),
+    ]);
+    const notificationType = recipientSeller
+      ? NOTIFICATION_TYPES.SELLER_MESSAGE
+      : recipientRider
+        ? NOTIFICATION_TYPES.RIDER_MESSAGE
+        : NOTIFICATION_TYPES.ADMIN_MESSAGE;
+    const actionUrl = recipientSeller
+      ? "/seller-panel/messages"
+      : recipientRider
+        ? "/rider-panel/messages"
+        : "/admin/communication/inbox";
     const notification = await createNotification({
       recipientId: message.recipientId,
-      type: "SYSTEM",
+      type: notificationType,
       title: "New message",
       message: `${sender?.name ?? "A team member"}: ${message.subject}`,
       channels: [NOTIFICATION_CHANNELS.IN_APP],
+      entityType: "message",
+      entityId: message._id.toString(),
+      targetUrl: actionUrl,
       metadata: {
         messageId: message._id.toString(),
-        actionUrl: `/admin/communication/inbox/${message._id.toString()}`,
+        entityId: message._id.toString(),
+        actionUrl,
       },
     });
 
@@ -285,7 +306,8 @@ const notifyMessageRecipient = async (
       "normal",
       {
         messageId: message._id.toString(),
-        actionUrl: `/admin/communication/inbox/${message._id.toString()}`,
+        entityId: message._id.toString(),
+        actionUrl,
       },
       notification._id.toString(),
     );

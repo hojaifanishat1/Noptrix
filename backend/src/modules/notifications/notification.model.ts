@@ -123,6 +123,30 @@ const notificationSchema = new Schema<INotification>(
       maxlength: 5000,
     },
 
+    actorId: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      index: true,
+    },
+
+    entityType: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+    },
+
+    entityId: {
+      type: String,
+      trim: true,
+      maxlength: 200,
+    },
+
+    targetUrl: {
+      type: String,
+      trim: true,
+      maxlength: 2048,
+    },
+
     channels: {
       type: [
         {
@@ -191,6 +215,24 @@ notificationSchema.index({
   type: 1,
   createdAt: -1,
 });
+
+notificationSchema.index({
+  recipientId: 1,
+  entityType: 1,
+  entityId: 1,
+  createdAt: -1,
+});
+
+notificationSchema.index(
+  { "metadata.eventKey": 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      "metadata.eventKey": { $type: "string" },
+    },
+    name: "notification_event_key_unique",
+  },
+);
 
 notificationSchema.index({
   status: 1,

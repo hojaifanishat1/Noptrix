@@ -6,6 +6,11 @@ import { Admin, ADMIN_STATUSES } from "../admins/admin.model";
 import { Owner, OWNER_STATUSES } from "../owners/owner.model";
 import { Role, ROLE_STATUSES } from "../roles/role.model";
 import { loadRolePermissions } from "../../middlewares/permission.middleware";
+import {
+  notifyAuthorizedAdministrators,
+  notifyRecipientOfBusinessEvent,
+} from "../notifications/notification-events.service";
+import { NOTIFICATION_TYPES } from "../notifications/notification.types";
 
 import { LiveChatConversation } from "./live-chat-conversation.model";
 import { LiveChatMessage } from "./live-chat-message.model";
@@ -377,6 +382,38 @@ export const sendConversationMessage = async (
   }
 
   await conversation.save();
+
+  if (senderType === LIVE_CHAT_SENDER_TYPES.CUSTOMER) {
+    await notifyAuthorizedAdministrators(["live-chat.read"], {
+      type: NOTIFICATION_TYPES.SUPPORT_MESSAGE,
+      priority: "normal",
+      title: "New customer support message",
+      message: text,
+      entityType: "support-conversation",
+      entityId: conversation._id.toString(),
+      targetUrl: "/admin/live-chat",
+      metadata: {
+        entityId: message._id.toString(),
+        conversationId: conversation._id.toString(),
+        actionUrl: "/admin/live-chat",
+      },
+    });
+  } else {
+    await notifyRecipientOfBusinessEvent(conversation.customerId, {
+      type: NOTIFICATION_TYPES.SUPPORT_MESSAGE,
+      priority: "normal",
+      title: "New support reply",
+      message: text,
+      entityType: "support-conversation",
+      entityId: conversation._id.toString(),
+      targetUrl: "/account/support",
+      metadata: {
+        entityId: message._id.toString(),
+        conversationId: conversation._id.toString(),
+        actionUrl: "/account/support",
+      },
+    });
+  }
 
   return { conversation, message };
 };

@@ -50,6 +50,42 @@ npm audit
 Their published ports are bound to loopback; production deployments should use
 protected, private services.
 
+### Browser push notifications
+
+Browser push is optional. Configure `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`,
+`VAPID_SUBJECT` (`mailto:` or HTTPS URL), and a separate
+`PUSH_SUBSCRIPTION_ENCRYPTION_KEY` in the backend deployment secret manager.
+Generate VAPID keys with `npx web-push generate-vapid-keys`; generate the
+subscription encryption key with `openssl rand -base64 32`. Never expose
+the private or encryption key to the frontend. The public key is returned by
+the authenticated `/api/notifications/center/push/config` endpoint.
+
+Push delivery requires a deployed HTTPS frontend, a supported browser, user
+permission, a registered service worker, and valid VAPID configuration. On
+iPad/iOS, Web Push is supported only by supported iOS/iPadOS versions when the
+site has been added to the Home Screen and launched as a web app; permission
+must be requested from a user action in that installed web app. Regular Safari
+tabs and unsupported OS/browser versions cannot receive background push.
+
+The notification model now declares a unique partial index on
+`metadata.eventKey`. Before deploying, check for pre-existing duplicate keys
+and resolve them using an approved retention policy; the application does not
+delete or rewrite historical notifications automatically:
+
+```javascript
+db.notifications.aggregate([
+  { $match: { "metadata.eventKey": { $type: "string" } } },
+  {
+    $group: {
+      _id: "$metadata.eventKey",
+      count: { $sum: 1 },
+      ids: { $push: "$_id" },
+    },
+  },
+  { $match: { count: { $gt: 1 } } },
+]);
+```
+
 Running `npm run dev` creates the local Redis data volume if needed, then starts
 Redis and waits for its health check before launching the backend. Redis uses a
 persistent Docker volume and restarts automatically after Docker restarts. If

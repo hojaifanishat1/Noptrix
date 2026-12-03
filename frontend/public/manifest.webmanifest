@@ -1,0 +1,17 @@
+{
+  "name": "NOPTRIX Admin",
+  "short_name": "NOPTRIX",
+  "description": "NOPTRIX commerce administration",
+  "start_url": "/admin",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#111a33",
+  "icons": [
+    {
+      "src": "/noptrix-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

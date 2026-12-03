@@ -40,6 +40,14 @@ const envSchema = z
 
     BACKEND_URL: z.string().url().default("http://localhost:5000"),
 
+    VAPID_PUBLIC_KEY: z.string().trim().optional(),
+
+    VAPID_PRIVATE_KEY: z.string().trim().optional(),
+
+    VAPID_SUBJECT: z.string().trim().optional(),
+
+    PUSH_SUBSCRIPTION_ENCRYPTION_KEY: z.string().trim().optional(),
+
     /*
     |--------------------------------------------------------------------------
     | Database
@@ -283,6 +291,56 @@ const envSchema = z
       .transform((value) => value === "true"),
   })
   .superRefine((config, context) => {
+    const vapidValues = [
+      config.VAPID_PUBLIC_KEY,
+      config.VAPID_PRIVATE_KEY,
+      config.VAPID_SUBJECT,
+    ];
+    const configuredVapidValues = vapidValues.filter(Boolean).length;
+
+    if (
+      configuredVapidValues > 0 &&
+      configuredVapidValues !== vapidValues.length
+    ) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["VAPID_PUBLIC_KEY"],
+        message:
+          "VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, and VAPID_SUBJECT must be configured together.",
+      });
+    }
+
+    if (configuredVapidValues === vapidValues.length) {
+      const subject = config.VAPID_SUBJECT ?? "";
+      if (!subject.startsWith("mailto:") && !subject.startsWith("https://")) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["VAPID_SUBJECT"],
+          message: "VAPID_SUBJECT must be a mailto: or HTTPS URL.",
+        });
+      }
+
+      const encryptionKey = Buffer.from(
+        config.PUSH_SUBSCRIPTION_ENCRYPTION_KEY ?? "",
+        "base64",
+      );
+      if (encryptionKey.length !== 32) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["PUSH_SUBSCRIPTION_ENCRYPTION_KEY"],
+          message:
+            "A 32-byte base64 PUSH_SUBSCRIPTION_ENCRYPTION_KEY is required when browser push is configured.",
+        });
+      }
+    } else if (config.PUSH_SUBSCRIPTION_ENCRYPTION_KEY) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["PUSH_SUBSCRIPTION_ENCRYPTION_KEY"],
+        message:
+          "PUSH_SUBSCRIPTION_ENCRYPTION_KEY can only be set with complete VAPID configuration.",
+      });
+    }
+
     if (config.NODE_ENV !== "production") {
       return;
     }

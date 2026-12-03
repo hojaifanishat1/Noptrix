@@ -1476,10 +1476,13 @@ export default function AdminProductsPage() {
       : (product.categoryId?.name ?? "—");
 
   return (
-    <div className="space-y-6 p-4 md:p-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <div className="mx-auto w-full max-w-[1500px] space-y-6 p-4 sm:p-6 lg:p-8">
+      <header className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-gradient-to-r from-card to-primary/[0.035] p-5 shadow-sm sm:flex-row sm:items-center sm:p-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            Catalog / Product management
+          </p>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
             Products
           </h1>
           <p className="mt-1 text-sm text-gray-500">
@@ -1498,7 +1501,7 @@ export default function AdminProductsPage() {
             Create Product
           </button>
         )}
-      </div>
+      </header>
 
       {createdProduct && (
         <section className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
@@ -1575,17 +1578,17 @@ export default function AdminProductsPage() {
       )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm transition-colors hover:border-primary/25">
           <p className="text-sm text-gray-500">Total Products</p>
           <p className="mt-1 text-2xl font-bold">{total}</p>
         </div>
 
-        <div className="rounded-xl border bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm transition-colors hover:border-primary/25">
           <p className="text-sm text-gray-500">Loaded Products</p>
           <p className="mt-1 text-2xl font-bold">{products.length}</p>
         </div>
 
-        <div className="rounded-xl border bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm transition-colors hover:border-primary/25">
           <p className="text-sm text-gray-500">Featured on Page</p>
           <p className="mt-1 text-2xl font-bold">
             {products.filter((product) => product.featured).length}
@@ -1593,7 +1596,7 @@ export default function AdminProductsPage() {
         </div>
       </div>
 
-      <div className="space-y-3 rounded-xl border bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
+      <div className="space-y-3 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
         <div className="relative">
           <Search
             size={18}

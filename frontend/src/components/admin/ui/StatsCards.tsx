@@ -60,7 +60,7 @@ export function StatsCards({
   return (
     <div className={gridClassName}>
       {items.map(({ id, label, value, description, icon: Icon, trend }) => (
-        <Card key={id} className="p-5">
+        <Card key={id} className="min-w-0 p-5">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="text-sm font-medium text-muted-foreground">

@@ -50,6 +50,7 @@ import questionRoutes from "../modules/questions/question.routes";
 import ticketRoutes from "../modules/tickets/ticket.routes";
 import dashboardRoutes from "../modules/dashboard/dashboard.routes";
 import notificationTemplateRoutes from "../modules/notifications/notification-template.routes";
+import notificationRoutes from "../modules/notifications/notification.routes";
 import currencyRoutes from "../modules/currencies/currency.routes";
 import settingsRoutes from "../modules/settings/settings.routes";
 import codRoutes from "../modules/cod/cod.routes";
@@ -556,6 +557,7 @@ router.use("/announcements", communicationRoutes);
 router.use("/questions", questionRoutes);
 
 router.use("/notifications", communicationRoutes);
+router.use("/notifications/center", notificationRoutes);
 
 router.use("/support", supportRoutes);
 

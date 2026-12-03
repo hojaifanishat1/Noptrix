@@ -6,6 +6,10 @@ import {
   initializeLiveChatSocket,
   disconnectLiveChatSockets,
 } from "./modules/live-chat/live-chat.socket";
+import {
+  disconnectNotificationSockets,
+  initializeNotificationSocket,
+} from "./modules/notifications/notification.socket";
 import { initializeTrackingSocket } from "./modules/tracking/tracking.socket";
 
 import { env } from "./config/env";
@@ -60,6 +64,7 @@ import {
 const server = http.createServer(app);
 
 initializeLiveChatSocket(server);
+initializeNotificationSocket();
 initializeTrackingSocket();
 
 /*
@@ -84,6 +89,7 @@ const gracefulShutdown = async (signal: string): Promise<void> => {
   isShuttingDown = true;
 
   disconnectLiveChatSockets();
+  disconnectNotificationSockets();
 
   logger.info(
     {

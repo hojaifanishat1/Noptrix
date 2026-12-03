@@ -25,6 +25,7 @@ import { useAuthStore } from "@/stores/auth.store";
 
 import AdminAccountMenu from "./AdminAccountMenu";
 import AdminSidebarThemeSettings from "./AdminSidebarThemeSettings";
+import AdminNotificationBell from "./AdminNotificationBell";
 
 interface AdminHeaderProps {
   readonly sidebarCollapsed: boolean;
@@ -171,6 +172,7 @@ export default function AdminHeader({
         )}
 
         <AdminSidebarThemeSettings collapsed placement="header" />
+        <AdminNotificationBell />
         <AdminAccountMenu onNavigate={onCloseMobileMenu} />
       </div>
     </header>

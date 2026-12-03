@@ -27,7 +27,7 @@ export function FilterToolbar({
 }: FilterToolbarProps) {
   return (
     <div
-      className={`flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:flex-wrap sm:items-end ${className}`}
+      className={`flex flex-col gap-3 rounded-xl border border-border bg-card p-3 sm:flex-row sm:flex-wrap sm:items-end sm:p-4 ${className}`}
     >
       {onSearchChange && (
         <label className="min-w-0 flex-1 sm:min-w-56">

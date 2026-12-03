@@ -6,6 +6,8 @@ import InventoryModel from "./inventory.model";
 import WarehouseModel from "../warehouses/warehouse.model";
 import { PurchaseModel } from "../purchases/purchase.model";
 import { PurchaseReturnModel } from "../purchase-returns/purchaseReturn.model";
+import { notifyAuthorizedAdministrators } from "../notifications/notification-events.service";
+import { NOTIFICATION_TYPES } from "../notifications/notification.types";
 import type { InventoryListFilters, InventoryStatus } from "./inventory.types";
 
 function assertObjectId(id: string): void {
@@ -397,11 +399,24 @@ export async function adjustInventory(id: string, quantityChange: number) {
   }
 
   const session = await mongoose.startSession();
+  let lowStockTransition:
+    | {
+        readonly inventoryId: Types.ObjectId;
+        readonly productId: Types.ObjectId;
+        readonly availableQuantity: number;
+        readonly status: "LOW_STOCK" | "OUT_OF_STOCK";
+        readonly updatedAt: Date;
+      }
+    | undefined;
 
   try {
     let updatedItemId: Types.ObjectId | undefined;
 
     await session.withTransaction(async () => {
+      const previousItem = await InventoryModel.findById(id)
+        .session(session)
+        .lean()
+        .exec();
       const item = await InventoryModel.findOneAndUpdate(
         {
           _id: id,
@@ -421,12 +436,61 @@ export async function adjustInventory(id: string, quantityChange: number) {
         throw ApiError.conflict("Insufficient stock for this adjustment.");
       }
 
+      if (previousItem) {
+        const previousStatus = statusFor(
+          previousItem.quantity,
+          previousItem.reservedQuantity,
+          previousItem.lowStockThreshold,
+        );
+        const nextStatus = statusFor(
+          item.quantity,
+          item.reservedQuantity,
+          item.lowStockThreshold,
+        );
+        if (previousStatus === "IN_STOCK" && nextStatus !== "IN_STOCK") {
+          lowStockTransition = {
+            inventoryId: item._id,
+            productId: item.productId,
+            availableQuantity: item.quantity - item.reservedQuantity,
+            status: nextStatus,
+            updatedAt: item.updatedAt,
+          };
+        }
+      }
+
       await syncInventoryStockQuantity(item.productId, item.variantId, session);
       updatedItemId = item._id;
     });
 
     if (!updatedItemId) {
       throw ApiError.conflict("Inventory adjustment did not complete.");
+    }
+
+    if (lowStockTransition) {
+      const product = await ProductModel.findById(lowStockTransition.productId)
+        .select("name")
+        .lean()
+        .exec();
+      await notifyAuthorizedAdministrators(["inventory.read"], {
+        type: NOTIFICATION_TYPES.LOW_STOCK,
+        priority:
+          lowStockTransition.status === "OUT_OF_STOCK" ? "high" : "normal",
+        title:
+          lowStockTransition.status === "OUT_OF_STOCK"
+            ? "Product is out of stock"
+            : "Low stock alert",
+        message: `${product?.name ?? "Inventory item"} has ${lowStockTransition.availableQuantity} available unit${lowStockTransition.availableQuantity === 1 ? "" : "s"}.`,
+        entityType: "inventory",
+        entityId: lowStockTransition.inventoryId.toString(),
+        targetUrl: "/admin/low-stock",
+        metadata: {
+          entityId: lowStockTransition.inventoryId.toString(),
+          automationEventId: `inventory-adjust:${lowStockTransition.inventoryId.toString()}:${lowStockTransition.updatedAt.getTime()}`,
+          status: lowStockTransition.status,
+          previousStatus: "IN_STOCK",
+          actionUrl: "/admin/low-stock",
+        },
+      });
     }
 
     return getInventory(updatedItemId.toHexString());

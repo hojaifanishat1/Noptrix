@@ -15,6 +15,18 @@ export const USER_STATUSES = {
 
 export type UserStatus = (typeof USER_STATUSES)[keyof typeof USER_STATUSES];
 
+export interface IUserNotificationPreferences {
+  inApp: boolean;
+  browserPush: boolean;
+  sound: boolean;
+  orderAlerts: boolean;
+  productAlerts: boolean;
+  messageAlerts: boolean;
+  paymentAlerts: boolean;
+  inventoryAlerts: boolean;
+  systemAlerts: boolean;
+}
+
 /*
 |--------------------------------------------------------------------------
 | User Interface
@@ -33,6 +45,8 @@ export interface IUser {
   avatarUrl?: string;
 
   avatarPublicId?: string;
+
+  notificationPreferences: IUserNotificationPreferences;
 
   password: string;
 
@@ -135,6 +149,18 @@ const userSchema = new Schema<IUserDocument>(
       type: String,
 
       trim: true,
+    },
+
+    notificationPreferences: {
+      inApp: { type: Boolean, default: true },
+      browserPush: { type: Boolean, default: false },
+      sound: { type: Boolean, default: false },
+      orderAlerts: { type: Boolean, default: true },
+      productAlerts: { type: Boolean, default: true },
+      messageAlerts: { type: Boolean, default: true },
+      paymentAlerts: { type: Boolean, default: true },
+      inventoryAlerts: { type: Boolean, default: true },
+      systemAlerts: { type: Boolean, default: true },
     },
 
     password: {

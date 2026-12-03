@@ -16,6 +16,7 @@ import {
 } from "../modules/notifications/notification.types";
 
 import { updateNotificationDelivery } from "../modules/notifications/notification.service";
+import { sendBrowserPushNotification } from "../modules/notifications/notification-push.service";
 
 import {
   dispatchNotification,
@@ -204,7 +205,14 @@ const toServiceNotification = (
     },
 
     channels: notification.channels
-      .filter((channel) => channel !== NOTIFICATION_CHANNELS.IN_APP)
+      .filter(
+        (channel) =>
+          channel !== NOTIFICATION_CHANNELS.IN_APP &&
+          !(
+            channel === NOTIFICATION_CHANNELS.PUSH &&
+            notification.metadata?.browserPushDelivery === true
+          ),
+      )
       .map(toServiceChannel),
 
     metadata: notification.metadata,
@@ -275,7 +283,10 @@ const processNotificationCreated = async (
 
   const domainNotification = toServiceNotification(notification);
 
-  const dispatched = await dispatchNotification(domainNotification);
+  const dispatched =
+    domainNotification.channels.length > 0
+      ? await dispatchNotification(domainNotification)
+      : { deliveries: [] };
 
   for (const delivery of dispatched.deliveries) {
     const persistedChannel = notification.channels.find(
@@ -301,6 +312,48 @@ const processNotificationCreated = async (
       errorCode: delivery.errorCode,
       errorMessage: delivery.errorMessage,
       providerMessageId: delivery.providerMessageId,
+    });
+  }
+
+  if (
+    notification.metadata?.browserPushDelivery === true &&
+    notification.channels.includes(NOTIFICATION_CHANNELS.PUSH)
+  ) {
+    const result = await sendBrowserPushNotification(
+      notification.recipientId.toString(),
+      {
+        id: notification._id.toString(),
+        title: notification.title,
+        message: notification.message,
+        targetUrl:
+          notification.targetUrl ??
+          (typeof notification.metadata.targetUrl === "string"
+            ? notification.metadata.targetUrl
+            : typeof notification.metadata.actionUrl === "string"
+              ? notification.metadata.actionUrl
+              : undefined),
+        priority: notification.priority,
+      },
+    );
+    const status =
+      result.sent > 0
+        ? NOTIFICATION_DELIVERY_STATUSES.SENT
+        : result.failed > 0
+          ? NOTIFICATION_DELIVERY_STATUSES.FAILED
+          : NOTIFICATION_DELIVERY_STATUSES.SKIPPED;
+    await updateNotificationDelivery({
+      notificationId,
+      channel: NOTIFICATION_CHANNELS.PUSH,
+      status,
+      provider: "web-push",
+      errorCode:
+        status === NOTIFICATION_DELIVERY_STATUSES.FAILED
+          ? "WEB_PUSH_DELIVERY_FAILED"
+          : undefined,
+      errorMessage:
+        status === NOTIFICATION_DELIVERY_STATUSES.FAILED
+          ? "Browser push could not be delivered."
+          : undefined,
     });
   }
 };

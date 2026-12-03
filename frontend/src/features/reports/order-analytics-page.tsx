@@ -391,12 +391,17 @@ export default function OrderAnalyticsPage({
   ];
 
   return (
-    <main className="space-y-6 p-4 md:p-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+    <main className="mx-auto w-full max-w-[1500px] space-y-6 p-4 sm:p-6 lg:p-8">
+      <header className="flex flex-col gap-4 rounded-2xl border border-border bg-gradient-to-r from-card to-primary/[0.035] p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div className="flex items-center gap-3">
-          <BarChart3 className="h-8 w-8 text-blue-600" />
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <BarChart3 className="h-5 w-5" />
+          </span>
           <div>
-            <h1 className="text-2xl font-bold">
+            <p className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+              Reports / Commerce
+            </p>
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
               {config.title}
             </h1>
             <p className="text-sm text-gray-500">
@@ -412,7 +417,7 @@ export default function OrderAnalyticsPage({
               exportCSV(filteredOrders, config.filename)
             }
             disabled={loading || filteredOrders.length === 0}
-            className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-40"
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:opacity-90 disabled:opacity-40"
           >
             <Download size={16} />
             Export CSV
@@ -422,7 +427,7 @@ export default function OrderAnalyticsPage({
             type="button"
             onClick={() => void loadReport()}
             disabled={loading}
-            className="inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm disabled:opacity-50 dark:border-gray-700"
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-background px-4 py-2 text-sm font-medium text-foreground shadow-sm transition-colors hover:bg-muted disabled:opacity-50"
           >
             <RefreshCw
               size={16}
@@ -433,7 +438,7 @@ export default function OrderAnalyticsPage({
         </div>
       </header>
 
-      <section className="grid gap-3 rounded-xl border bg-white p-4 dark:border-gray-800 dark:bg-gray-900 md:grid-cols-3">
+      <section className="grid gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5 md:grid-cols-3">
         <label className="space-y-1 text-sm">
           <span>From date</span>
           <input
@@ -495,7 +500,7 @@ export default function OrderAnalyticsPage({
       )}
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <article className="rounded-xl border bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+        <article className="rounded-2xl border border-border bg-card p-5 shadow-sm transition-colors hover:border-primary/25">
           <div className="flex items-center justify-between text-gray-500">
             <span className="text-sm">Total Orders</span>
             <ShoppingCart size={19} />
@@ -508,7 +513,7 @@ export default function OrderAnalyticsPage({
           </p>
         </article>
 
-        <article className="rounded-xl border bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+        <article className="rounded-2xl border border-border bg-card p-5 shadow-sm transition-colors hover:border-primary/25">
           <div className="flex items-center justify-between text-gray-500">
             <span className="text-sm">Delivered Orders</span>
             <ShoppingCart size={19} />
@@ -521,7 +526,7 @@ export default function OrderAnalyticsPage({
           </p>
         </article>
 
-        <article className="rounded-xl border bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+        <article className="rounded-2xl border border-border bg-card p-5 shadow-sm transition-colors hover:border-primary/25">
           <div className="flex items-center justify-between text-gray-500">
             <span className="text-sm">Cancelled Orders</span>
             <AlertTriangle size={19} />
@@ -534,7 +539,7 @@ export default function OrderAnalyticsPage({
           </p>
         </article>
 
-        <article className="rounded-xl border bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+        <article className="rounded-2xl border border-border bg-card p-5 shadow-sm transition-colors hover:border-primary/25">
           <div className="flex items-center justify-between text-gray-500">
             <span className="text-sm">Currencies</span>
             <Wallet size={19} />
@@ -552,7 +557,7 @@ export default function OrderAnalyticsPage({
         {currencySummaries.map((item) => (
           <article
             key={item.currency}
-            className="rounded-xl border bg-white p-4 dark:border-gray-800 dark:bg-gray-900"
+            className="rounded-2xl border border-border bg-card p-5 shadow-sm"
           >
             <h2 className="font-semibold">
               {mode === "revenue"
@@ -624,7 +629,7 @@ export default function OrderAnalyticsPage({
 
 
 
-      <section className="rounded-xl border bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+      <section className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
         <h2 className="mb-4 font-semibold">Order Status Breakdown</h2>
 
         {statusSummary.length === 0 ? (

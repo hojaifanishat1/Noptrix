@@ -311,10 +311,13 @@ export default function AdminInventoryPage() {
   ).length;
 
   return (
-    <div className="space-y-6 p-4 md:p-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <div className="mx-auto w-full max-w-[1500px] space-y-6 p-4 sm:p-6 lg:p-8">
+      <header className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-gradient-to-r from-card to-primary/[0.035] p-5 shadow-sm sm:flex-row sm:items-center sm:p-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            Catalog / Stock control
+          </p>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
             Inventory Management
           </h1>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
@@ -327,7 +330,7 @@ export default function AdminInventoryPage() {
           onClick={() => void Promise.all([loadInventory(), loadWarehouses()])}
           disabled={loading || warehousesLoading}
           aria-label="Refresh inventory and warehouses"
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800"
+          className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-semibold text-foreground shadow-sm transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
         >
           <RefreshCw
             size={16}
@@ -335,7 +338,7 @@ export default function AdminInventoryPage() {
           />
           Refresh
         </button>
-      </div>
+      </header>
 
       {warehouseError && (
         <div
@@ -372,7 +375,7 @@ export default function AdminInventoryPage() {
       )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm transition-colors hover:border-primary/25">
           <div className="flex items-center justify-between">
             <span className="text-sm text-gray-500">Inventory records</span>
             <Package className="text-blue-500" size={20} />
@@ -382,7 +385,7 @@ export default function AdminInventoryPage() {
           </p>
         </div>
 
-        <div className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm transition-colors hover:border-primary/25">
           <div className="flex items-center justify-between">
             <span className="text-sm text-gray-500">
               Available units (page)
@@ -394,7 +397,7 @@ export default function AdminInventoryPage() {
           </p>
         </div>
 
-        <div className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm transition-colors hover:border-primary/25">
           <div className="flex items-center justify-between">
             <span className="text-sm text-gray-500">Low stock (page)</span>
             <AlertTriangle className="text-amber-500" size={20} />
@@ -404,7 +407,7 @@ export default function AdminInventoryPage() {
           </p>
         </div>
 
-        <div className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm transition-colors hover:border-primary/25">
           <div className="flex items-center justify-between">
             <span className="text-sm text-gray-500">Out of stock (page)</span>
             <AlertTriangle className="text-red-500" size={20} />
@@ -415,7 +418,7 @@ export default function AdminInventoryPage() {
         </div>
       </div>
 
-      <div className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+      <div className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
         {filters.productId && (
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-800 dark:bg-blue-950/30 dark:text-blue-300">
             <span>Showing inventory for product {filters.productId}</span>
@@ -503,7 +506,7 @@ export default function AdminInventoryPage() {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
         <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-800">
           <div>
             <h2 className="font-semibold text-gray-900 dark:text-white">

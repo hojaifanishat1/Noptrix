@@ -192,6 +192,12 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly AdminNavigationSection[] = [
     icon: MessageCircle,
     items: [
       {
+        id: "notifications",
+        label: "Notifications",
+        href: "/admin/notifications",
+        icon: Bell,
+      },
+      {
         id: "messages",
         label: "Messages",
         href: "/admin/communication/inbox",
