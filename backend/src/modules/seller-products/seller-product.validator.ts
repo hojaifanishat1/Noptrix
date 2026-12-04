@@ -56,6 +56,7 @@ const productFields = {
   lowStockThreshold: z.number().int().min(0).optional(),
   inventoryPolicy: z.enum(["DENY", "CONTINUE"]).optional(),
   requiresShipping: z.boolean().optional(),
+  requestedDeliveryMethodIds: z.array(objectId).max(20).optional(),
   shipping: shippingSchema.optional(),
   tags: z.array(z.string().trim().min(1).max(50)).max(100).optional(),
   attributes: z.record(z.string(), z.unknown()).optional(),
@@ -74,6 +75,17 @@ const createBody = z
         code: "custom",
         path: ["compareAtPrice"],
         message: "compareAtPrice must be greater than price",
+      });
+    }
+
+    if (
+      data.type === "DIGITAL" &&
+      (data.requestedDeliveryMethodIds?.length ?? 0) > 0
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["requestedDeliveryMethodIds"],
+        message: "Digital products cannot request physical delivery methods.",
       });
     }
 
@@ -100,6 +112,17 @@ const updateBody = z
         code: "custom",
         path: ["compareAtPrice"],
         message: "compareAtPrice must be greater than price",
+      });
+    }
+
+    if (
+      data.type === "DIGITAL" &&
+      (data.requestedDeliveryMethodIds?.length ?? 0) > 0
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["requestedDeliveryMethodIds"],
+        message: "Digital products cannot request physical delivery methods.",
       });
     }
 

@@ -1477,6 +1477,7 @@ export default function AdminProductsPage() {
 
   return (
     <div className="mx-auto w-full max-w-[1500px] space-y-6 p-4 sm:p-6 lg:p-8">
+      {!modalOpen && <>
       <header className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-gradient-to-r from-card to-primary/[0.035] p-5 shadow-sm sm:flex-row sm:items-center sm:p-6">
         <div>
           <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
@@ -2000,10 +2001,11 @@ export default function AdminProductsPage() {
         }}
       />
 
+      </>}
+
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-3">
-          <div className="my-6 w-full max-w-5xl rounded-2xl bg-white p-5 shadow-xl dark:bg-gray-900 md:p-7">
-            <div className="mb-6 flex items-center justify-between">
+        <section className="mx-auto w-full max-w-[1200px] space-y-6 rounded-2xl border border-border bg-card p-4 sm:p-6 lg:p-8">
+            <div className="flex items-center justify-between gap-3 border-b border-border pb-5">
               <div>
                 <h2 className="text-xl font-bold">
                   {editingId ? "Edit Product" : "Create Product"}
@@ -3531,8 +3533,7 @@ export default function AdminProductsPage() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+          </section>
       )}
     </div>
   );

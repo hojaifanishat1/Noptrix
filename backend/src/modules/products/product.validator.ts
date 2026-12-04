@@ -80,6 +80,7 @@ const productBaseSchema = z
     inventoryPolicy: z.enum(INVENTORY_POLICIES).optional(),
 
     requiresShipping: z.boolean().optional(),
+    deliveryMethodIds: z.array(z.string().regex(/^[a-f\d]{24}$/i, "Invalid delivery method ID")).max(20).optional(),
     shipping: shippingSchema.optional(),
 
     tags: z.array(z.string().trim().min(1).max(50)).max(100).optional(),

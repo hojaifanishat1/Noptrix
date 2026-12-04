@@ -7,6 +7,7 @@ import {
 import { NOTIFICATION_TYPES } from "../notifications/notification.types";
 import { Seller } from "../sellers/seller.model";
 import ProductModel from "../products/product.model";
+import { DeliveryMethodModel } from "../delivery-methods/delivery-method.model";
 import SellerProductModel from "./seller-product.model";
 import type {
   SellerProductCreateInput,
@@ -126,6 +127,40 @@ function assertPriceRules(input: Partial<SellerProductCreateInput>) {
   }
 }
 
+async function assertRequestedDeliveryMethodsActive(
+  ids?: string[],
+  productType?: string,
+): Promise<void> {
+  if (ids === undefined || ids.length === 0) return;
+
+  if (productType === "DIGITAL") {
+    throw ApiError.badRequest(
+      "Digital products cannot request physical delivery methods.",
+    );
+  }
+
+  const uniqueIds = [...new Set(ids)];
+
+  if (uniqueIds.length !== ids.length) {
+    throw ApiError.badRequest("Duplicate delivery method requests are not allowed.");
+  }
+
+  if (uniqueIds.some((id) => !Types.ObjectId.isValid(id))) {
+    throw ApiError.badRequest("One or more delivery method IDs are invalid.");
+  }
+
+  const count = await DeliveryMethodModel.countDocuments({
+    _id: { $in: uniqueIds },
+    status: "ACTIVE",
+  });
+
+  if (count !== uniqueIds.length) {
+    throw ApiError.badRequest(
+      "One or more requested delivery methods are unavailable or inactive.",
+    );
+  }
+}
+
 async function getOwnedProduct(sellerId: Types.ObjectId, productId: string) {
   if (!Types.ObjectId.isValid(productId)) {
     throw ApiError.badRequest("Invalid product ID.");
@@ -146,9 +181,14 @@ export async function createSellerProduct(
   input: SellerProductCreateInput,
 ) {
   const seller = await getActiveSeller(tokenSubject);
+  const { requestedDeliveryMethodIds, ...productInput } = input;
 
   assertPriceRules(input);
   await assertReferences(input);
+  await assertRequestedDeliveryMethodsActive(
+    requestedDeliveryMethodIds,
+    input.type,
+  );
 
   const name = input.name.trim();
   const slug = normalizeSlug(input.slug || name);
@@ -161,7 +201,8 @@ export async function createSellerProduct(
 
   try {
     const product = await ProductModel.create({
-      ...input,
+      ...productInput,
+      deliveryMethodIds: [],
       name,
       slug,
       sellerId: seller._id,
@@ -181,6 +222,13 @@ export async function createSellerProduct(
       productId: product._id,
       status: "PENDING",
       submittedAt: new Date(),
+      deliveryMethodRequests: (requestedDeliveryMethodIds ?? []).map(
+        (methodId) => ({
+          methodId: new Types.ObjectId(methodId),
+          status: "PENDING" as const,
+          requestedAt: new Date(),
+        }),
+      ),
     });
 
     await notifyAuthorizedAdministrators(["seller_products.read"], {
@@ -304,27 +352,34 @@ export async function updateSellerProduct(
 ) {
   const seller = await getActiveSeller(tokenSubject);
   const product = await getOwnedProduct(seller._id, productId);
+  const { requestedDeliveryMethodIds, ...productInput } = input;
+  const hasProductChanges = Object.keys(productInput).length > 0;
 
   const previousStatus = product.status;
 
   assertPriceRules({
-    price: input.price ?? product.price,
-    compareAtPrice: input.compareAtPrice ?? product.compareAtPrice,
-    type: input.type ?? product.type,
-    requiresShipping: input.requiresShipping ?? product.requiresShipping,
+    price: productInput.price ?? product.price,
+    compareAtPrice: productInput.compareAtPrice ?? product.compareAtPrice,
+    type: productInput.type ?? product.type,
+    requiresShipping: productInput.requiresShipping ?? product.requiresShipping,
   });
 
   await assertReferences({
-    categoryId: input.categoryId ?? String(product.categoryId),
+    categoryId: productInput.categoryId ?? String(product.categoryId),
     subcategoryId:
-      input.subcategoryId ??
+      productInput.subcategoryId ??
       (product.subcategoryId ? String(product.subcategoryId) : undefined),
     brandId:
-      input.brandId ?? (product.brandId ? String(product.brandId) : undefined),
-    collectionIds: input.collectionIds ?? product.collectionIds.map(String),
+      productInput.brandId ?? (product.brandId ? String(product.brandId) : undefined),
+    collectionIds: productInput.collectionIds ?? product.collectionIds.map(String),
   });
 
-  const changes: Record<string, unknown> = { ...input };
+  await assertRequestedDeliveryMethodsActive(
+    requestedDeliveryMethodIds,
+    productInput.type ?? product.type,
+  );
+
+  const changes: Record<string, unknown> = { ...productInput };
 
   if (input.name !== undefined) {
     changes.name = input.name.trim();
@@ -351,7 +406,37 @@ export async function updateSellerProduct(
       productId: product._id,
     });
 
-    if (submission && previousStatus === "ACTIVE") {
+    if (requestedDeliveryMethodIds !== undefined) {
+      if (!submission) {
+        throw ApiError.conflict(
+          "Seller submission is missing; delivery method request cannot be saved.",
+        );
+      }
+
+      const existingRequests = submission.deliveryMethodRequests ?? [];
+      const alreadyRequested = new Set(
+        existingRequests
+          .filter((request) =>
+            request.status === "PENDING" || request.status === "APPROVED"
+          )
+          .map((request) => String(request.methodId)),
+      );
+
+      const newRequests = requestedDeliveryMethodIds
+        .filter((methodId) => !alreadyRequested.has(methodId))
+        .map((methodId) => ({
+          methodId: new Types.ObjectId(methodId),
+          status: "PENDING" as const,
+          requestedAt: new Date(),
+        }));
+
+      if (newRequests.length > 0) {
+        submission.deliveryMethodRequests.push(...newRequests);
+        await submission.save();
+      }
+    }
+
+    if (submission && previousStatus === "ACTIVE" && hasProductChanges) {
       product.status = "DRAFT";
       submission.status = "PENDING";
       submission.submittedAt = new Date();
@@ -362,7 +447,7 @@ export async function updateSellerProduct(
     } else if (submission?.status === "REJECTED") {
       // Edits alone do not resubmit a rejected product.
       // Seller must call the explicit resubmit endpoint.
-    } else if (submission?.status === "PENDING") {
+    } else if (submission?.status === "PENDING" && hasProductChanges) {
       submission.submittedAt = new Date();
       await submission.save();
     }

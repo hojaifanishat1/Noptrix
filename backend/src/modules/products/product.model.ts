@@ -56,6 +56,7 @@ export interface Product {
   inventoryPolicy: InventoryPolicy;
 
   requiresShipping: boolean;
+  deliveryMethodIds: Types.ObjectId[];
   shipping: ProductShipping;
 
   tags: string[];
@@ -278,6 +279,11 @@ const productSchema = new Schema<Product>(
     requiresShipping: {
       type: Boolean,
       default: true,
+    },
+
+    deliveryMethodIds: {
+      type: [{ type: Schema.Types.ObjectId, ref: "DeliveryMethod" }],
+      default: [],
     },
 
     shipping: {

@@ -2,6 +2,7 @@ import mongoose, { Types } from "mongoose";
 
 import { ApiError } from "../../utils/ApiError";
 import ProductModel, { type ProductDocument } from "./product.model";
+import { DeliveryMethodModel } from "../delivery-methods/delivery-method.model";
 import ProductImageModel from "../product-images/image.model";
 import InventoryModel from "../inventory/inventory.model";
 import WarehouseModel from "../warehouses/warehouse.model";
@@ -71,6 +72,40 @@ function getModel(name: string) {
     return mongoose.model(name);
   } catch {
     throw ApiError.internal(`The ${name} model has not been registered.`);
+  }
+}
+
+async function assertDeliveryMethodsActive(
+  ids?: string[],
+  productType?: string,
+): Promise<void> {
+  if (!ids?.length) return;
+
+  if (productType === "DIGITAL") {
+    throw ApiError.badRequest(
+      "Digital products cannot use physical delivery methods.",
+    );
+  }
+
+  const uniqueIds = [...new Set(ids)];
+
+  if (uniqueIds.length !== ids.length) {
+    throw ApiError.badRequest("Duplicate delivery methods are not allowed.");
+  }
+
+  if (uniqueIds.some((id) => !Types.ObjectId.isValid(id))) {
+    throw ApiError.badRequest("One or more delivery method IDs are invalid.");
+  }
+
+  const count = await DeliveryMethodModel.countDocuments({
+    _id: { $in: uniqueIds },
+    status: "ACTIVE",
+  });
+
+  if (count !== uniqueIds.length) {
+    throw ApiError.badRequest(
+      "One or more selected delivery methods are unavailable or inactive.",
+    );
   }
 }
 
@@ -177,6 +212,7 @@ export async function createProduct(input: ProductInput, actorId?: string) {
     );
   }
   validateProductRules(input);
+  await assertDeliveryMethodsActive(input.deliveryMethodIds, input.type);
   await assertReferencesExist(input);
 
   const payload: Record<string, unknown> = {
@@ -641,6 +677,10 @@ export async function updateProduct(
     type: productInput.type ?? product.type,
     requiresShipping: productInput.requiresShipping ?? product.requiresShipping,
   });
+  await assertDeliveryMethodsActive(
+    productInput.deliveryMethodIds,
+    productInput.type ?? product.type,
+  );
 
   const nextCategoryId = productInput.categoryId ?? String(product.categoryId);
 

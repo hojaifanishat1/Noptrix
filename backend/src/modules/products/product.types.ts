@@ -79,6 +79,7 @@ export interface ProductInput {
   inventoryWarehouseId?: string;
 
   requiresShipping?: boolean;
+  deliveryMethodIds?: string[];
   shipping?: ProductShipping;
 
   tags?: string[];

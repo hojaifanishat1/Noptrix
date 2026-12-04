@@ -20,6 +20,7 @@ export interface SellerProductCreateInput {
   lowStockThreshold?: number;
   inventoryPolicy?: "DENY" | "CONTINUE";
   requiresShipping?: boolean;
+  requestedDeliveryMethodIds?: string[];
   shipping?: {
     required?: boolean;
     weight?: number;

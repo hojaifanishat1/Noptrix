@@ -16,6 +16,15 @@ export const SELLER_PRODUCT_STATUSES = [
 
 export type SellerProductStatus = (typeof SELLER_PRODUCT_STATUSES)[number];
 
+export interface SellerDeliveryMethodRequest {
+  methodId: Types.ObjectId;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  requestedAt: Date;
+  reviewedAt?: Date;
+  reviewedBy?: Types.ObjectId;
+  rejectionReason?: string;
+}
+
 export interface SellerProduct {
   sellerId: Types.ObjectId;
   productId: Types.ObjectId;
@@ -26,6 +35,7 @@ export interface SellerProduct {
   reviewedAt?: Date;
   reviewedBy?: Types.ObjectId;
   rejectionReason?: string;
+  deliveryMethodRequests?: SellerDeliveryMethodRequest[];
   notes?: string;
 
   createdAt: Date;
@@ -77,6 +87,43 @@ const sellerProductSchema = new Schema<SellerProduct>(
       type: String,
       trim: true,
       maxlength: 2000,
+    },
+
+    deliveryMethodRequests: {
+      type: [
+        new Schema<SellerDeliveryMethodRequest>(
+          {
+            methodId: {
+              type: Schema.Types.ObjectId,
+              ref: "DeliveryMethod",
+              required: true,
+            },
+            status: {
+              type: String,
+              enum: ["PENDING", "APPROVED", "REJECTED"],
+              required: true,
+              default: "PENDING",
+            },
+            requestedAt: {
+              type: Date,
+              required: true,
+              default: Date.now,
+            },
+            reviewedAt: Date,
+            reviewedBy: {
+              type: Schema.Types.ObjectId,
+              ref: "User",
+            },
+            rejectionReason: {
+              type: String,
+              trim: true,
+              maxlength: 2000,
+            },
+          },
+          { _id: true },
+        ),
+      ],
+      default: [],
     },
 
     notes: {
