@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+
+import SellerPanelShell from "@/components/seller/SellerPanelShell";
 import { SellerAuthProvider } from "@/providers/SellerAuthProvider";
 
 export default function SellerPanelLayout({
@@ -6,5 +8,9 @@ export default function SellerPanelLayout({
 }: {
   children: ReactNode;
 }) {
-  return <SellerAuthProvider>{children}</SellerAuthProvider>;
+  return (
+    <SellerAuthProvider>
+      <SellerPanelShell>{children}</SellerPanelShell>
+    </SellerAuthProvider>
+  );
 }

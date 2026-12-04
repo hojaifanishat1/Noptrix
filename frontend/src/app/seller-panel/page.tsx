@@ -1,86 +1,155 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { LogOut, Store, ShieldCheck } from "lucide-react";
+import {
+  ArrowUpRight,
+  BadgeCheck,
+  Building2,
+  Mail,
+  Package,
+  ShieldCheck,
+  Store,
+} from "lucide-react";
 
-import { sellerAuthApi } from "@/services/api/seller-auth.api";
 import { useSellerAuthStore } from "@/stores/seller-auth.store";
 
 export default function SellerDashboardPage() {
-  const router = useRouter();
-
   const seller = useSellerAuthStore((state) => state.seller);
-  const clearSeller = useSellerAuthStore((state) => state.clearSeller);
-
-  async function handleLogout() {
-    try {
-      await sellerAuthApi.logout();
-    } finally {
-      clearSeller();
-      router.replace("/seller/login");
-    }
-  }
 
   if (!seller) return null;
 
   return (
-    <main className="min-h-screen bg-slate-950 px-4 py-10 text-white sm:px-8">
-      <div className="mx-auto max-w-6xl">
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-6">
+    <div className="space-y-8">
+      <section className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-violet-300">
+            Seller overview
+          </p>
+          <h1 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+            Welcome, {seller.businessName}
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">
+            Your business workspace is ready. Manage your seller account and
+            keep track of your store from one place.
+          </p>
+        </div>
+
+        <div className="inline-flex w-fit items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-2 text-xs font-semibold text-emerald-300">
+          <BadgeCheck className="h-4 w-4" />
+          Account {seller.status.toLowerCase()}
+        </div>
+      </section>
+
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <article className="rounded-2xl border border-white/10 bg-white/[0.035] p-5">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium text-slate-400">Seller code</span>
+            <span className="rounded-xl bg-violet-400/10 p-2.5 text-violet-300">
+              <Store className="h-5 w-5" />
+            </span>
+          </div>
+          <p className="mt-4 break-all text-2xl font-bold tracking-tight text-white">
+            {seller.sellerCode}
+          </p>
+          <p className="mt-1 text-xs text-slate-500">Your unique seller identifier</p>
+        </article>
+
+        <article className="rounded-2xl border border-white/10 bg-white/[0.035] p-5">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium text-slate-400">Business type</span>
+            <span className="rounded-xl bg-sky-400/10 p-2.5 text-sky-300">
+              <Building2 className="h-5 w-5" />
+            </span>
+          </div>
+          <p className="mt-4 text-2xl font-bold tracking-tight text-white">
+            {seller.type === "BUSINESS" ? "Business" : "Individual"}
+          </p>
+          <p className="mt-1 text-xs text-slate-500">Registered seller account type</p>
+        </article>
+
+        <article className="rounded-2xl border border-white/10 bg-white/[0.035] p-5 sm:col-span-2 xl:col-span-1">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium text-slate-400">Account security</span>
+            <span className="rounded-xl bg-emerald-400/10 p-2.5 text-emerald-300">
+              <ShieldCheck className="h-5 w-5" />
+            </span>
+          </div>
+          <p className="mt-4 text-2xl font-bold tracking-tight text-white">
+            Verified session
+          </p>
+          <p className="mt-1 text-xs text-slate-500">Protected seller workspace</p>
+        </article>
+      </section>
+
+      <section className="grid gap-5 xl:grid-cols-[1.4fr_0.8fr]">
+        <article className="rounded-2xl border border-white/10 bg-white/[0.035] p-6">
           <div className="flex items-center gap-3">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-400 text-slate-950">
-              <Store className="h-6 w-6" />
+            <span className="rounded-xl bg-violet-400/10 p-2.5 text-violet-300">
+              <Package className="h-5 w-5" />
             </span>
             <div>
-              <h1 className="text-xl font-black tracking-wider">NOPTRIX</h1>
-              <p className="text-xs text-slate-400">SELLER PANEL</p>
+              <h2 className="font-semibold text-white">Your store workspace</h2>
+              <p className="mt-1 text-xs text-slate-500">
+                Seller tools will appear here as each module is connected.
+              </p>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-slate-300 transition hover:border-red-400/40 hover:text-red-300"
-          >
-            <LogOut className="h-4 w-4" />
-            Logout
-          </button>
-        </header>
-
-        <section className="mt-10">
-          <p className="text-sm font-medium text-violet-300">
-            SELLER DASHBOARD
-          </p>
-
-          <h2 className="mt-2 text-3xl font-extrabold">
-            Welcome, {seller.businessName}
-          </h2>
-
-          <p className="mt-3 text-sm text-slate-400">
-            Manage your NOPTRIX seller business from here.
-          </p>
-        </section>
-
-        <section className="mt-8 grid gap-5 sm:grid-cols-2">
-          <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-6">
-            <p className="text-sm text-slate-400">Seller code</p>
-            <p className="mt-2 text-xl font-bold">{seller.sellerCode}</p>
+          <div className="mt-6 rounded-xl border border-dashed border-white/10 bg-slate-900/50 p-5">
+            <p className="text-sm font-semibold text-slate-200">
+              Store management setup
+            </p>
+            <p className="mt-2 text-sm leading-6 text-slate-400">
+              Product management, order processing, inventory and payout
+              screens are being added in stages. No sample sales or order
+              figures are displayed here.
+            </p>
           </div>
+        </article>
 
-          <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-6">
-            <p className="text-sm text-slate-400">Account status</p>
-            <div className="mt-2 flex items-center gap-2 text-emerald-300">
-              <ShieldCheck className="h-5 w-5" />
-              <span className="font-bold">{seller.status}</span>
+        <article className="rounded-2xl border border-white/10 bg-white/[0.035] p-6">
+          <div className="flex items-center gap-3">
+            <span className="rounded-xl bg-sky-400/10 p-2.5 text-sky-300">
+              <Mail className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="font-semibold text-white">Seller information</h2>
+              <p className="mt-1 text-xs text-slate-500">Your registered account details</p>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-6 sm:col-span-2">
-            <p className="text-sm text-slate-400">Seller email</p>
-            <p className="mt-2 font-semibold">{seller.email}</p>
-          </div>
-        </section>
-      </div>
-    </main>
+          <dl className="mt-6 space-y-4">
+            <div>
+              <dt className="text-xs text-slate-500">Business name</dt>
+              <dd className="mt-1 break-words text-sm font-medium text-slate-200">
+                {seller.businessName}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-slate-500">Email address</dt>
+              <dd className="mt-1 break-all text-sm font-medium text-slate-200">
+                {seller.email}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-slate-500">Phone</dt>
+              <dd className="mt-1 text-sm font-medium text-slate-200">
+                {seller.phone || "Not provided"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-slate-500">Account status</dt>
+              <dd className="mt-1 text-sm font-semibold text-emerald-300">
+                {seller.status}
+              </dd>
+            </div>
+          </dl>
+        </article>
+      </section>
+
+      <p className="flex items-center gap-2 text-xs text-slate-500">
+        <ArrowUpRight className="h-3.5 w-3.5" />
+        Seller data shown here comes from your authenticated account profile.
+      </p>
+    </div>
   );
 }
