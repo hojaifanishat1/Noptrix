@@ -1,4 +1,4 @@
-import { PipelineStage, Types } from "mongoose";
+import { ClientSession, PipelineStage, Types } from "mongoose";
 
 import {
   JobApplication,
@@ -13,7 +13,12 @@ import {
   UpdateJobApplicationStatusInput,
 } from "./application.validator";
 
-import { Vacancy } from "../job-vacancies/vacancy.model";
+import {
+  Vacancy,
+  VACANCY_TYPES,
+  type VacancyType,
+} from "../job-vacancies/vacancy.model";
+import { createAuditLog } from "../audit-logs/audit-log.service";
 
 import { ApiError } from "../../utils/ApiError";
 
@@ -88,15 +93,37 @@ const canTransitionApplicationStatus = (
 export const createJobApplication = async (
   applicantId: string,
   input: CreateJobApplicationInput,
+  restrictedInvitationId?: Types.ObjectId,
+  session?: ClientSession,
 ) => {
   const applicantObjectId = validateObjectId(applicantId, "applicantId");
 
   const vacancyObjectId = validateObjectId(input.vacancyId, "vacancyId");
 
-  const vacancy = await Vacancy.findById(vacancyObjectId);
+  const vacancyQuery = Vacancy.findById(vacancyObjectId);
+  if (session) vacancyQuery.session(session);
+  const vacancy = await vacancyQuery.exec();
 
   if (!vacancy) {
     throw ApiError.notFound("Job vacancy not found.");
+  }
+
+  const isRestrictedVacancy =
+    vacancy.vacancyType === VACANCY_TYPES.ADMINISTRATOR ||
+    vacancy.vacancyType === VACANCY_TYPES.SUPER_ADMINISTRATOR;
+
+  if (isRestrictedVacancy && !restrictedInvitationId) {
+    throw ApiError.forbidden(
+      "A valid private application invitation is required for this vacancy.",
+      { code: "RESTRICTED_APPLICATION_INVITATION_REQUIRED" },
+    );
+  }
+
+  if (!isRestrictedVacancy && restrictedInvitationId) {
+    throw ApiError.badRequest(
+      "Private application invitations are only valid for restricted vacancies.",
+      { code: "RESTRICTED_INVITATION_CATEGORY_MISMATCH" },
+    );
   }
 
   if (vacancy.status !== "OPEN") {
@@ -112,20 +139,24 @@ export const createJobApplication = async (
     throw ApiError.badRequest("The application deadline has passed.");
   }
 
-  const existingApplication = await JobApplication.findOne({
+  const existingApplicationQuery = JobApplication.findOne({
     vacancyId: vacancyObjectId,
     applicantId: applicantObjectId,
   }).lean();
+  if (session) existingApplicationQuery.session(session);
+  const existingApplication = await existingApplicationQuery.exec();
 
   if (existingApplication) {
     throw ApiError.conflict("You have already applied for this vacancy.");
   }
 
   try {
-    return await JobApplication.create({
+    const applicationData = {
       vacancyId: vacancyObjectId,
 
       applicantId: applicantObjectId,
+
+      ...(restrictedInvitationId ? { restrictedInvitationId } : {}),
 
       name: input.name.trim(),
 
@@ -137,10 +168,19 @@ export const createJobApplication = async (
 
       coverLetter: input.coverLetter?.trim(),
 
-      status: "SUBMITTED",
+      status: JOB_APPLICATION_STATUSES[0],
 
       appliedAt: new Date(),
-    });
+    };
+
+    if (session) {
+      const [application] = await JobApplication.create([applicationData], {
+        session,
+      });
+      return application;
+    }
+
+    return await JobApplication.create(applicationData);
   } catch (error: unknown) {
     /*
             |--------------------------------------------------------------------------
@@ -269,6 +309,7 @@ export const getMyJobApplications = async (
 
 export const getAllJobApplications = async (
   query: JobApplicationQueryInput,
+  accessibleVacancyTypes: readonly VacancyType[],
 ) => {
   const page = query.page ?? 1;
 
@@ -280,9 +321,37 @@ export const getAllJobApplications = async (
     filter.status = query.status;
   }
 
-  if (query.vacancyId) {
-    filter.vacancyId = validateObjectId(query.vacancyId, "vacancyId");
+  const requestedTypes = query.vacancyType
+    ? [query.vacancyType]
+    : [...accessibleVacancyTypes];
+  if (
+    query.vacancyType &&
+    !accessibleVacancyTypes.includes(query.vacancyType)
+  ) {
+    throw ApiError.forbidden(
+      "You do not have permission to access this application category.",
+      { code: "APPLICATION_CATEGORY_FORBIDDEN" },
+    );
   }
+
+  const vacancyIds = await Vacancy.distinct("_id", {
+    vacancyType: {
+      $in: [
+        ...requestedTypes,
+        ...(requestedTypes.includes(VACANCY_TYPES.GENERAL) ? [null] : []),
+      ],
+    },
+  }).exec();
+
+  const vacancyConditions: Record<string, unknown>[] = [
+    { vacancyId: { $in: vacancyIds } },
+  ];
+  if (query.vacancyId) {
+    vacancyConditions.push({
+      vacancyId: validateObjectId(query.vacancyId, "vacancyId"),
+    });
+  }
+  filter.$and = vacancyConditions;
 
   if (query.applicantId) {
     filter.applicantId = validateObjectId(query.applicantId, "applicantId");
@@ -356,6 +425,7 @@ export const updateJobApplicationStatus = async (
   applicationId: string,
   reviewerId: string,
   input: UpdateJobApplicationStatusInput,
+  reviewerRole?: string,
 ) => {
   const applicationObjectId = validateObjectId(applicationId, "applicationId");
 
@@ -497,6 +567,35 @@ export const updateJobApplicationStatus = async (
   }
 
   await application.save();
+
+  if (statusChanged) {
+    const vacancy = await Vacancy.findById(application.vacancyId)
+      .select("vacancyType")
+      .lean()
+      .exec();
+    if (
+      vacancy?.vacancyType === VACANCY_TYPES.ADMINISTRATOR ||
+      vacancy?.vacancyType === VACANCY_TYPES.SUPER_ADMINISTRATOR
+    ) {
+      await createAuditLog({
+        actorId: reviewerId,
+        actorType: reviewerRole === "OWNER" ? "OWNER" : "ADMIN",
+        actorRole: reviewerRole,
+        action: nextStatus === "SELECTED" ? "APPROVED" : "STATUS_CHANGED",
+        resource: "job-application",
+        resourceId: application._id.toString(),
+        description:
+          nextStatus === "SELECTED"
+            ? "Restricted recruitment application approved."
+            : "Restricted recruitment application status changed.",
+        metadata: {
+          vacancyType: vacancy.vacancyType,
+          previousStatus,
+          nextStatus,
+        },
+      });
+    }
+  }
 
   /*
         |--------------------------------------------------------------------------
@@ -972,13 +1071,27 @@ export const withdrawJobApplication = async (
 |--------------------------------------------------------------------------
 */
 
-export const getVacancyApplicationSummary = async (vacancyId: string) => {
+export const getVacancyApplicationSummary = async (
+  vacancyId: string,
+  isOwner = false,
+) => {
   const vacancyObjectId = validateObjectId(vacancyId, "vacancyId");
 
   const vacancy = await Vacancy.findById(vacancyObjectId).lean();
 
   if (!vacancy) {
     throw ApiError.notFound("Job vacancy not found.");
+  }
+
+  if (
+    !isOwner &&
+    (vacancy.vacancyType === VACANCY_TYPES.ADMINISTRATOR ||
+      vacancy.vacancyType === VACANCY_TYPES.SUPER_ADMINISTRATOR)
+  ) {
+    throw ApiError.forbidden(
+      "Restricted vacancy application summaries are Owner-only.",
+      { code: "RESTRICTED_APPLICATION_OWNER_ONLY" },
+    );
   }
 
   const summary = await JobApplication.aggregate([
@@ -1056,6 +1169,7 @@ const createEmptyApplicationStatusCounts = (): Record<
 
 export const getRecruitmentReports = async (
   query: RecruitmentReportsQueryInput,
+  accessibleVacancyTypes: readonly VacancyType[],
 ) => {
   const appliedAt: { $gte?: Date; $lte?: Date } = {};
   if (query.from) appliedAt.$gte = new Date(query.from);
@@ -1125,7 +1239,23 @@ export const getRecruitmentReports = async (
       ],
     },
   };
-  const pipeline: PipelineStage[] = [];
+  const accessibleVacancyIds = await Vacancy.distinct("_id", {
+    vacancyType: {
+      $in: [
+        ...accessibleVacancyTypes,
+        ...(accessibleVacancyTypes.includes(VACANCY_TYPES.GENERAL)
+          ? [null]
+          : []),
+      ],
+    },
+  }).exec();
+  const pipeline: PipelineStage[] = [
+    {
+      $match: {
+        vacancyId: { $in: accessibleVacancyIds },
+      },
+    },
+  ];
   if (Object.keys(appliedAt).length > 0) {
     pipeline.push({ $match: { appliedAt } });
   }

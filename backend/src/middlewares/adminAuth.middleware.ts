@@ -1,5 +1,7 @@
 import { Request, Response, NextFunction, RequestHandler } from "express";
 
+import { Admin } from "../modules/admins/admin.model";
+import { UserMenuPermissionOverride } from "../modules/user-permission-overrides/user-menu-permission-override.model";
 import { verifyAccessToken, type AccessTokenPayload } from "../utils/token";
 
 /*
@@ -48,6 +50,7 @@ declare global {
   namespace Express {
     interface Request {
       adminAuth?: AdminAuthContext;
+      menuPermissionDenials?: readonly string[];
     }
   }
 }
@@ -192,7 +195,7 @@ export const buildAdminAuthContext = (
 |--------------------------------------------------------------------------
 */
 
-export const adminAuth: RequestHandler = (
+export const adminAuth: RequestHandler = async (
   req: Request,
   res: Response,
   next: NextFunction,
@@ -208,54 +211,10 @@ export const adminAuth: RequestHandler = (
     return;
   }
 
+  let payload: AccessTokenPayload;
+
   try {
-    const payload = verifyAccessToken(token);
-
-    /*
-        |--------------------------------------------------------------------------
-        | Access Token Validation
-        |--------------------------------------------------------------------------
-        */
-
-    if (payload.tokenType !== "access") {
-      res.status(401).json({
-        success: false,
-        message: "Invalid admin authentication token.",
-      });
-
-      return;
-    }
-
-    /*
-        |--------------------------------------------------------------------------
-        | Administrative Role Validation
-        |--------------------------------------------------------------------------
-        |
-        | Normal customer/user tokens should not contain
-        | an administrative role.
-        |
-        */
-
-    const role = normalizeAdminRole(payload.role);
-
-    if (!role) {
-      res.status(403).json({
-        success: false,
-        message: "Administrative role is required.",
-      });
-
-      return;
-    }
-
-    /*
-        |--------------------------------------------------------------------------
-        | Build Administrative Context
-        |--------------------------------------------------------------------------
-        */
-
-    req.adminAuth = buildAdminAuthContext(payload);
-
-    next();
+    payload = verifyAccessToken(token);
   } catch {
     res.status(401).json({
       success: false,
@@ -264,6 +223,66 @@ export const adminAuth: RequestHandler = (
 
     return;
   }
+
+  /*
+      |--------------------------------------------------------------------------
+      | Access Token Validation
+      |--------------------------------------------------------------------------
+      */
+
+  if (payload.tokenType !== "access") {
+    res.status(401).json({
+      success: false,
+      message: "Invalid admin authentication token.",
+    });
+
+    return;
+  }
+
+  /*
+      |--------------------------------------------------------------------------
+      | Administrative Role Validation
+      |--------------------------------------------------------------------------
+      */
+
+  const role = normalizeAdminRole(payload.role);
+
+  if (!role) {
+    res.status(403).json({
+      success: false,
+      message: "Administrative role is required.",
+    });
+
+    return;
+  }
+
+  req.adminAuth = buildAdminAuthContext(payload);
+
+  if (role !== "OWNER") {
+    try {
+      const admin = await Admin.findById(payload.sub)
+        .select("userId")
+        .lean()
+        .exec();
+
+      if (admin) {
+        req.menuPermissionDenials = Object.freeze(
+          await UserMenuPermissionOverride.distinct("permissionKey", {
+            userId: admin.userId,
+            effect: "DENY",
+            permissionKey: { $exists: true },
+          }).exec(),
+        );
+      } else {
+        req.menuPermissionDenials = Object.freeze([]);
+      }
+    } catch (error) {
+      next(error);
+      return;
+    }
+  }
+
+  next();
 };
 
 /*

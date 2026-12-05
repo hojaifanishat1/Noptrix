@@ -40,7 +40,7 @@ const createPermissionSchema = z.object({
     .min(2, "Permission resource must be at least 2 characters.")
     .max(100, "Permission resource cannot exceed 100 characters.")
     .regex(
-      /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/,
+      /^[a-z0-9]+(?:[-_][a-z0-9]+)*(?:\.[a-z0-9]+(?:[-_][a-z0-9]+)*)*$/,
       "Permission resource contains invalid characters.",
     ),
 
@@ -51,7 +51,7 @@ const createPermissionSchema = z.object({
     .trim()
     .toLowerCase()
     .regex(
-      /^[a-z0-9]+(?:[-_][a-z0-9]+)*\.[a-z]+$/,
+      /^[a-z0-9]+(?:[-_][a-z0-9]+)*(?:\.[a-z0-9]+(?:[-_][a-z0-9]+)*)*\.[a-z]+$/,
       "Permission key must follow the format resource.action.",
     ),
 
@@ -73,7 +73,7 @@ const updatePermissionSchema = z
       .min(2, "Permission resource must be at least 2 characters.")
       .max(100, "Permission resource cannot exceed 100 characters.")
       .regex(
-        /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/,
+        /^[a-z0-9]+(?:[-_][a-z0-9]+)*(?:\.[a-z0-9]+(?:[-_][a-z0-9]+)*)*$/,
         "Permission resource contains invalid characters.",
       )
       .optional(),
@@ -87,7 +87,7 @@ const updatePermissionSchema = z
       .trim()
       .toLowerCase()
       .regex(
-        /^[a-z0-9]+(?:[-_][a-z0-9]+)*\.[a-z]+$/,
+        /^[a-z0-9]+(?:[-_][a-z0-9]+)*(?:\.[a-z0-9]+(?:[-_][a-z0-9]+)*)*\.[a-z]+$/,
         "Permission key must follow the format resource.action.",
       )
       .optional(),

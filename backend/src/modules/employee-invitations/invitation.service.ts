@@ -11,6 +11,7 @@ import {
 } from "./invitation.model";
 
 import { JobApplication } from "../job-applications/application.model";
+import { Vacancy, VACANCY_TYPES } from "../job-vacancies/vacancy.model";
 
 import { User } from "../users/user.model";
 
@@ -141,6 +142,22 @@ const getSelectedApplication = async (applicationId: Types.ObjectId) => {
       {
         code: "APPLICATION_NOT_SELECTED",
       },
+    );
+  }
+
+  const vacancy = await Vacancy.findById(application.vacancyId)
+    .select("vacancyType")
+    .lean()
+    .exec();
+
+  if (
+    application.restrictedInvitationId ||
+    !vacancy ||
+    (vacancy.vacancyType ?? VACANCY_TYPES.GENERAL) !== VACANCY_TYPES.GENERAL
+  ) {
+    throw ApiError.forbidden(
+      "Employee invitations are only available for GENERAL applications.",
+      { code: "EMPLOYEE_INVITATION_CATEGORY_FORBIDDEN" },
     );
   }
 

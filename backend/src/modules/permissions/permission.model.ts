@@ -133,7 +133,7 @@ const permissionSchema = new Schema<IPermissionDocument>(
       minlength: [2, "Permission resource must be at least 2 characters."],
       maxlength: [100, "Permission resource cannot exceed 100 characters."],
       match: [
-        /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/,
+        /^[a-z0-9]+(?:[-_][a-z0-9]+)*(?:\.[a-z0-9]+(?:[-_][a-z0-9]+)*)*$/,
         "Permission resource contains invalid characters.",
       ],
     },
@@ -155,7 +155,7 @@ const permissionSchema = new Schema<IPermissionDocument>(
       minlength: [4, "Permission key is too short."],
       maxlength: [200, "Permission key cannot exceed 200 characters."],
       match: [
-        /^[a-z0-9]+(?:[-_][a-z0-9]+)*\.[a-z]+$/,
+        /^[a-z0-9]+(?:[-_][a-z0-9]+)*(?:\.[a-z0-9]+(?:[-_][a-z0-9]+)*)*\.[a-z]+$/,
         "Permission key must follow the format resource.action.",
       ],
     },

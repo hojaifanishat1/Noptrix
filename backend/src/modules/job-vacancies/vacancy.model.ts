@@ -9,6 +9,8 @@ import { Document, Model, Schema, Types, model } from "mongoose";
 export const VACANCY_TYPES = {
   GENERAL: "GENERAL",
   RIDER: "RIDER",
+  ADMINISTRATOR: "ADMINISTRATOR",
+  SUPER_ADMINISTRATOR: "SUPER_ADMINISTRATOR",
 } as const;
 
 export type VacancyType =

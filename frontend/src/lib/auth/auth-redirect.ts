@@ -69,7 +69,8 @@ export const getPostAuthRedirect = (
 
     if (
         !next ||
-        !next.startsWith("/jobs/") ||
+        (!next.startsWith("/jobs/") &&
+            !next.startsWith("/admin-appointment/")) ||
         next.startsWith("//") ||
         next.includes("\\")
     ) {
@@ -83,7 +84,8 @@ export const getPostAuthRedirect = (
 
     if (
         target.origin !== window.location.origin ||
-        !target.pathname.startsWith("/jobs/")
+        (!target.pathname.startsWith("/jobs/") &&
+            !target.pathname.startsWith("/admin-appointment/"))
     ) {
         return fallbackRoute;
     }

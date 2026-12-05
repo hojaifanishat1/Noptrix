@@ -27,10 +27,14 @@ import {
 } from "react";
 
 import { jobVacanciesApi } from "@/services/api/job-vacancies.api";
+import { useAuthStore } from "@/stores/auth.store";
+import { hasAnyPermission } from "@/lib/permissions/permission";
 
 import {
     JOB_EMPLOYMENT_TYPES,
     JOB_SALARY_TYPES,
+    JOB_VACANCY_TYPES,
+    JOB_VACANCY_TYPE_LABELS,
     type CreateJobVacancyInput,
     type JobVacancy,
 } from "./job-vacancy.types";
@@ -477,6 +481,7 @@ export default function JobVacancyForm({
     initialVacancy,
 }: JobVacancyFormProps) {
     const router = useRouter();
+    const user = useAuthStore((state) => state.user);
 
     const isEditMode = Boolean(vacancyId);
 
@@ -499,6 +504,40 @@ export default function JobVacancyForm({
     const [isDirty, setIsDirty] = useState(false);
     const [slugManuallyEdited, setSlugManuallyEdited] =
         useState(isEditMode);
+    const canManageAdministratorVacancies =
+        user?.role?.trim().toUpperCase() === "SUPER-ADMIN" &&
+        user.permissions?.some(
+            (permission) =>
+                permission.trim().toLowerCase() ===
+                "hr.vacancies.administrator.manage",
+        ) === true;
+    const canManageGeneralVacancies =
+        hasAnyPermission(user, [
+            "job_vacancies.create",
+            "job_vacancies.update",
+            "job_vacancies.manage",
+        ]);
+    const availableVacancyTypes = useMemo(
+        () =>
+            Object.values(JOB_VACANCY_TYPES).filter(
+                (type) =>
+                    user?.accountType === "OWNER" ||
+                    (type === JOB_VACANCY_TYPES.ADMINISTRATOR &&
+                        canManageAdministratorVacancies) ||
+                    ((type === JOB_VACANCY_TYPES.GENERAL ||
+                        type === JOB_VACANCY_TYPES.RIDER) &&
+                        canManageGeneralVacancies),
+            ),
+        [
+            canManageAdministratorVacancies,
+            canManageGeneralVacancies,
+            user?.accountType,
+        ],
+    );
+    const selectedVacancyType =
+        availableVacancyTypes.includes(form.vacancyType)
+            ? form.vacancyType
+            : (availableVacancyTypes[0] ?? form.vacancyType);
 
     const updateField = <K extends keyof CreateJobVacancyInput>(
         field: K,
@@ -735,6 +774,7 @@ export default function JobVacancyForm({
     const buildPayload = (): CreateJobVacancyInput => {
         const payload: CreateJobVacancyInput = {
             ...form,
+            vacancyType: selectedVacancyType,
             title: form.title.trim(),
             slug: normalizeSlug(form.slug),
             department: form.department.trim(),
@@ -1073,9 +1113,18 @@ export default function JobVacancyForm({
                             />
 
                             <div className="grid gap-5 p-5 sm:grid-cols-2 sm:p-6">
-                                <Field label="Vacancy type" required>
+                                <Field
+                                    label="Vacancy type"
+                                    required
+                                    hint={
+                                        isEditMode
+                                            ? "A vacancy's recruitment category cannot be changed after creation."
+                                            : undefined
+                                    }
+                                >
                                     <Select
-                                        value={form.vacancyType}
+                                        value={selectedVacancyType}
+                                        disabled={isEditMode}
                                         onChange={(event) =>
                                             updateField(
                                                 "vacancyType",
@@ -1083,8 +1132,11 @@ export default function JobVacancyForm({
                                             )
                                         }
                                     >
-                                        <option value="GENERAL">General</option>
-                                        <option value="RIDER">Rider</option>
+                                        {availableVacancyTypes.map((type) => (
+                                            <option key={type} value={type}>
+                                                {JOB_VACANCY_TYPE_LABELS[type]}
+                                            </option>
+                                        ))}
                                     </Select>
                                 </Field>
 
@@ -1565,15 +1617,26 @@ export default function JobVacancyForm({
                                     </p>
                                 </div>
 
-                                <div className="mt-5 rounded-xl bg-gray-50 p-3">
-                                    <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-gray-400">
-                                        Public URL
-                                    </p>
-
-                                    <p className="mt-1 break-all text-xs font-medium text-gray-700">
-                                        {publicUrl}
-                                    </p>
-                                </div>
+                                {selectedVacancyType === "ADMINISTRATOR" ||
+                                selectedVacancyType === "SUPER_ADMINISTRATOR" ? (
+                                    <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3">
+                                        <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-amber-800">
+                                            Private recruitment
+                                        </p>
+                                        <p className="mt-1 text-xs text-amber-900">
+                                            This vacancy is not listed publicly. The Owner must send individual application invitations.
+                                        </p>
+                                    </div>
+                                ) : (
+                                    <div className="mt-5 rounded-xl bg-gray-50 p-3">
+                                        <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-gray-400">
+                                            Public URL
+                                        </p>
+                                        <p className="mt-1 break-all text-xs font-medium text-gray-700">
+                                            {publicUrl}
+                                        </p>
+                                    </div>
+                                )}
                             </div>
                         </Card>
 

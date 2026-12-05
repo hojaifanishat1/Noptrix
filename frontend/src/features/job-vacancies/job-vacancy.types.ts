@@ -9,6 +9,22 @@ export const JOB_VACANCY_STATUSES = {
 export type JobVacancyStatus =
     (typeof JOB_VACANCY_STATUSES)[keyof typeof JOB_VACANCY_STATUSES];
 
+export const JOB_VACANCY_TYPES = {
+    GENERAL: "GENERAL",
+    RIDER: "RIDER",
+    ADMINISTRATOR: "ADMINISTRATOR",
+    SUPER_ADMINISTRATOR: "SUPER_ADMINISTRATOR",
+} as const;
+
+export type JobVacancyType =
+    (typeof JOB_VACANCY_TYPES)[keyof typeof JOB_VACANCY_TYPES];
+
+export const JOB_VACANCY_TYPE_LABELS: Record<JobVacancyType, string> = {
+    GENERAL: "General",
+    RIDER: "Rider",
+    ADMINISTRATOR: "Administrator",
+    SUPER_ADMINISTRATOR: "Super Administrator",
+};
 
 export const JOB_EMPLOYMENT_TYPES = {
     FULL_TIME: "FULL_TIME",
@@ -36,7 +52,7 @@ export type JobSalaryType =
 export interface JobVacancy {
     id: string;
 
-    vacancyType?: "GENERAL" | "RIDER";
+    vacancyType?: JobVacancyType;
 
     title: string;
 
@@ -120,7 +136,7 @@ export const normalizeJobVacancy = (
 
 
 export interface CreateJobVacancyInput {
-    vacancyType: "GENERAL" | "RIDER";
+    vacancyType: JobVacancyType;
 
     title: string;
 
@@ -161,7 +177,7 @@ export interface CreateJobVacancyInput {
 
 
 export interface UpdateJobVacancyInput {
-    vacancyType?: "GENERAL" | "RIDER";
+    vacancyType?: JobVacancyType;
 
     title?: string;
 
@@ -214,6 +230,8 @@ export interface JobVacancyListParams {
     search?: string;
 
     status?: JobVacancyStatus;
+
+    vacancyType?: JobVacancyType;
 
     department?: string;
 

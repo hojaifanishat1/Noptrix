@@ -46,10 +46,12 @@ import {
 import { Session } from "../sessions/session.model";
 
 import { loadRolePermissions } from "../../middlewares/permission.middleware";
+import { UserMenuPermissionOverride } from "../user-permission-overrides/user-menu-permission-override.model";
 
 import {
   AdminLoginInput,
   AdminTokenPair,
+  AdminMenuPermissionOverride,
   AdminAuthenticationResult,
   AdminLoginResult,
   AdminRefreshResult,
@@ -211,6 +213,7 @@ const generateAdminAccessToken = (
   permissions: readonly string[],
 
   sessionId: string,
+  menuPermissionOverrides: readonly AdminMenuPermissionOverride[] = [],
 ): string => {
   const normalizedRole = normalizeAdminRole(role);
 
@@ -220,6 +223,8 @@ const generateAdminAccessToken = (
     role: normalizedRole,
 
     permissions: normalizedPermissions,
+
+    menuPermissionOverrides,
 
     sessionId,
 
@@ -295,6 +300,7 @@ const buildAdminAuthUser = (
   roleSlug: string,
 
   permissions: readonly string[],
+  menuPermissionOverrides: readonly AdminMenuPermissionOverride[] = [],
 ): AdminAuthenticationResult["user"] => {
   return {
     id: user._id.toString(),
@@ -314,6 +320,8 @@ const buildAdminAuthUser = (
     secretVerified: false,
 
     permissions: [...normalizePermissionClaims(permissions)],
+
+    menuPermissionOverrides: [...menuPermissionOverrides],
 
     avatarUrl: user.avatarUrl,
   };
@@ -531,6 +539,13 @@ const createAdminLoginSession = async (
   const permissions = normalizePermissionClaims(
     await loadRolePermissions(role._id.toString()),
   );
+  const menuPermissionOverrides = await UserMenuPermissionOverride.find({
+    userId: user._id,
+  })
+    .select("menuId permissionKey effect")
+    .sort({ menuId: 1 })
+    .lean()
+    .exec();
 
   /*
    * Generate refresh token.
@@ -594,6 +609,7 @@ const createAdminLoginSession = async (
     permissions,
 
     session._id.toString(),
+    menuPermissionOverrides,
   );
 
   /*
@@ -627,6 +643,7 @@ const createAdminLoginSession = async (
     role.slug,
 
     permissions,
+    menuPermissionOverrides,
   );
 
   return {
@@ -926,6 +943,13 @@ export const refreshAdminAccessToken = async (
   const permissions = normalizePermissionClaims(
     await loadRolePermissions(role._id.toString()),
   );
+  const menuPermissionOverrides = await UserMenuPermissionOverride.find({
+    userId: user._id,
+  })
+    .select("menuId permissionKey effect")
+    .sort({ menuId: 1 })
+    .lean()
+    .exec();
 
   /*
    * Generate rotated refresh token.
@@ -999,6 +1023,7 @@ export const refreshAdminAccessToken = async (
     permissions,
 
     newSession._id.toString(),
+    menuPermissionOverrides,
   );
 
   /*
@@ -1011,6 +1036,7 @@ export const refreshAdminAccessToken = async (
     role.slug,
 
     permissions,
+    menuPermissionOverrides,
   );
 
   return {

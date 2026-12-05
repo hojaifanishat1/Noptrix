@@ -51,6 +51,12 @@ export interface AuthUser {
 
     permissions?: string[];
 
+    menuPermissionOverrides?: {
+        menuId: string;
+        permissionKey?: string;
+        effect: "ALLOW" | "DENY";
+    }[];
+
     avatarUrl?: string;
 }
 

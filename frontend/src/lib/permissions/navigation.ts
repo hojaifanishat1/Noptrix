@@ -32,6 +32,14 @@ export const canViewNavigationItem = (
     return false;
   }
 
+  const individualOverride = user?.menuPermissionOverrides?.find(
+    (override) => override.menuId === item.id,
+  );
+
+  if (individualOverride) {
+    return individualOverride.effect === "ALLOW";
+  }
+
   /*
    * Items without a permission requirement
    * remain available to authenticated admins.

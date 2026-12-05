@@ -9,29 +9,23 @@ import {
 
 import {
   AlertCircle,
-  Check,
   CheckCircle2,
   LoaderCircle,
   RefreshCw,
   Search,
   ShieldCheck,
   Users,
-  Save,
-  Clock3,
 } from "lucide-react";
 
+import Link from "next/link";
+
 import { adminsApi } from "@/services/api/admins.api";
-import { permissionsApi } from "@/services/api/permissions.api";
-import { rolePermissionsApi } from "@/services/api/role-permissions.api";
 
 import type {
   Admin,
   AdminRole,
   AdminUser,
 } from "@/types/admin";
-
-import type { Permission } from "@/types/permission";
-import type { RolePermission } from "@/types/role-permission";
 
 function getId(value: unknown): string {
   if (typeof value === "string") {
@@ -60,10 +54,6 @@ function getRole(admin: Admin): AdminRole | null {
   return typeof admin.roleId === "object" && admin.roleId !== null
     ? admin.roleId
     : null;
-}
-
-function getPermissionId(item: RolePermission): string {
-  return getId(item.permissionId);
 }
 
 function getInitials(name: string): string {
@@ -136,40 +126,21 @@ function statusClass(status: string): string {
 
 export default function AdminsPage() {
   const [admins, setAdmins] = useState<Admin[]>([]);
-  const [permissions, setPermissions] = useState<Permission[]>([]);
 
   const [selectedAdminId, setSelectedAdminId] = useState("");
   const [search, setSearch] = useState("");
 
-  const [assignedIds, setAssignedIds] = useState<string[]>([]);
-  const [draftIds, setDraftIds] = useState<string[]>([]);
-
   const [loading, setLoading] = useState(true);
-  const [permissionsLoading, setPermissionsLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [permissionLoadFailed, setPermissionLoadFailed] = useState(false);
 
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
 
   const loadData = useCallback(async () => {
     setLoading(true);
     setError("");
-    setNotice("");
 
     try {
-      const [adminList, permissionList] = await Promise.all([
-        adminsApi.getAll(),
-        permissionsApi.getAll(),
-      ]);
-
+      const adminList = await adminsApi.getAll();
       setAdmins(adminList);
-
-      setPermissions(
-        permissionList.filter(
-          (permission) => permission.status === "ACTIVE",
-        ),
-      );
 
       setSelectedAdminId((current) => {
         if (
@@ -189,8 +160,39 @@ export default function AdminsPage() {
   }, []);
 
   useEffect(() => {
-    void loadData();
-  }, [loadData]);
+    let active = true;
+
+    void adminsApi
+      .getAll()
+      .then((adminList) => {
+        if (!active) {
+          return;
+        }
+
+        setAdmins(adminList);
+        setSelectedAdminId((current) => {
+          if (current && adminList.some((admin) => getId(admin) === current)) {
+            return current;
+          }
+
+          return adminList.length ? getId(adminList[0]) : "";
+        });
+      })
+      .catch((err: unknown) => {
+        if (active) {
+          setError(getErrorMessage(err));
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const selectedAdmin = useMemo(
     () =>
@@ -199,49 +201,6 @@ export default function AdminsPage() {
       ) ?? null,
     [admins, selectedAdminId],
   );
-
-  const selectedRoleId = selectedAdmin
-    ? getId(selectedAdmin.roleId)
-    : "";
-
-  const loadRolePermissions = useCallback(
-    async (roleId: string) => {
-      setAssignedIds([]);
-      setDraftIds([]);
-      setPermissionLoadFailed(false);
-      setNotice("");
-
-      if (!roleId) {
-        setPermissionsLoading(false);
-        return;
-      }
-
-      setPermissionsLoading(true);
-      setError("");
-
-      try {
-        const relationships =
-          await rolePermissionsApi.getRolePermissions(roleId);
-
-        const ids = relationships
-          .map(getPermissionId)
-          .filter(Boolean);
-
-        setAssignedIds(ids);
-        setDraftIds(ids);
-      } catch (err: unknown) {
-        setPermissionLoadFailed(true);
-        setError(getErrorMessage(err));
-      } finally {
-        setPermissionsLoading(false);
-      }
-    },
-    [],
-  );
-
-  useEffect(() => {
-    void loadRolePermissions(selectedRoleId);
-  }, [selectedAdminId, selectedRoleId, loadRolePermissions]);
 
   const filteredAdmins = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -259,125 +218,6 @@ export default function AdminsPage() {
       );
     });
   }, [admins, search]);
-
-  const permissionGroups = useMemo(() => {
-    const groups = new Map<string, Permission[]>();
-
-    for (const permission of permissions) {
-      const resource = permission.resource || "other";
-      const group = groups.get(resource) ?? [];
-
-      group.push(permission);
-      groups.set(resource, group);
-    }
-
-    return [...groups.entries()].sort(([a], [b]) =>
-      a.localeCompare(b),
-    );
-  }, [permissions]);
-
-  const dirty = useMemo(() => {
-    if (assignedIds.length !== draftIds.length) {
-      return true;
-    }
-
-    const original = new Set(assignedIds);
-
-    return draftIds.some((id) => !original.has(id));
-  }, [assignedIds, draftIds]);
-
-  function togglePermission(
-    permissionId: string,
-    checked: boolean,
-  ) {
-    setDraftIds((current) => {
-      if (checked) {
-        return current.includes(permissionId)
-          ? current
-          : [...current, permissionId];
-      }
-
-      return current.filter((id) => id !== permissionId);
-    });
-
-    setNotice("");
-  }
-
-  function toggleResource(
-    resourcePermissions: Permission[],
-    checked: boolean,
-  ) {
-    const resourceIds = resourcePermissions.map(
-      (permission) => permission.id,
-    );
-
-    setDraftIds((current) => {
-      if (checked) {
-        return [...new Set([...current, ...resourceIds])];
-      }
-
-      return current.filter((id) => !resourceIds.includes(id));
-    });
-
-    setNotice("");
-  }
-
-  async function savePermissions() {
-    if (
-      !selectedAdmin ||
-      !selectedRoleId ||
-      !dirty ||
-      saving ||
-      permissionsLoading ||
-      permissionLoadFailed
-    ) {
-      return;
-    }
-
-    const original = new Set(assignedIds);
-    const draft = new Set(draftIds);
-
-    const toAssign = [...draft].filter(
-      (id) => !original.has(id),
-    );
-
-    const toRemove = [...original].filter(
-      (id) => !draft.has(id),
-    );
-
-    setSaving(true);
-    setError("");
-    setNotice("");
-
-    try {
-      // Use existing Owner-only APIs. Only changed permissions
-      // are sent, avoiding unnecessary duplicate assignments.
-      if (toAssign.length > 0) {
-        await rolePermissionsApi.bulkAssign({
-          roleId: selectedRoleId,
-          permissionIds: toAssign,
-        });
-      }
-
-      if (toRemove.length > 0) {
-        await rolePermissionsApi.bulkRemove({
-          roleId: selectedRoleId,
-          permissionIds: toRemove,
-        });
-      }
-
-      await loadRolePermissions(selectedRoleId);
-      setNotice("Role permissions saved successfully.");
-    } catch (err: unknown) {
-      setError(getErrorMessage(err));
-
-      // Reload the server state because a bulk operation may
-      // have succeeded before a subsequent operation failed.
-      await loadRolePermissions(selectedRoleId);
-    } finally {
-      setSaving(false);
-    }
-  }
 
   const activeAdminCount = admins.filter(
     (admin) => admin.status === "ACTIVE",
@@ -398,8 +238,7 @@ export default function AdminsPage() {
             </h1>
 
             <p className="mt-2 max-w-2xl text-sm text-slate-500">
-              View administrator accounts and manage permissions
-              assigned to their roles.
+              View administrator accounts and manage individual access.
             </p>
           </div>
 
@@ -423,16 +262,6 @@ export default function AdminsPage() {
           >
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
             <p className="break-words">{error}</p>
-          </div>
-        )}
-
-        {notice && (
-          <div
-            role="status"
-            className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
-          >
-            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />
-            <p>{notice}</p>
           </div>
         )}
 
@@ -485,7 +314,7 @@ export default function AdminsPage() {
             <div className="border-b border-slate-200 p-5">
               <h2 className="text-lg font-bold">Admin list</h2>
               <p className="mt-1 text-sm text-slate-500">
-                Select an admin to view their role permissions.
+                Select an administrator to manage individual menu access.
               </p>
 
               <div className="relative mt-4">
@@ -532,7 +361,6 @@ export default function AdminsPage() {
                       onClick={() => {
                         setSelectedAdminId(id);
                         setError("");
-                        setNotice("");
                       }}
                       className={`flex w-full items-start gap-3 p-4 text-left transition ${
                         isSelected
@@ -590,41 +418,14 @@ export default function AdminsPage() {
 
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div className="border-b border-slate-200 p-5">
-              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <ShieldCheck className="h-5 w-5 text-blue-600" />
-                    <h2 className="text-lg font-bold">
-                      Permission assignment
-                    </h2>
-                  </div>
-
-                  <p className="mt-1 text-sm text-slate-500">
-                    Configure the selected admin&apos;s role.
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => void savePermissions()}
-                  disabled={
-                    !selectedAdmin ||
-                    !selectedRoleId ||
-                    !dirty ||
-                    saving ||
-                    permissionsLoading ||
-                    permissionLoadFailed
-                  }
-                  className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  {saving ? (
-                    <LoaderCircle className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Save className="h-4 w-4" />
-                  )}
-                  {saving ? "Saving..." : "Save permissions"}
-                </button>
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="h-5 w-5 text-blue-600" />
+                <h2 className="text-lg font-bold">Individual Access</h2>
               </div>
+              <p className="mt-1 text-sm text-slate-500">
+                Customize this account without changing access for other users
+                in the same role.
+              </p>
             </div>
 
             {!selectedAdmin ? (
@@ -634,175 +435,36 @@ export default function AdminsPage() {
                   Select an admin
                 </p>
                 <p className="mt-1 max-w-sm text-sm text-slate-500">
-                  Choose an account from the list to manage its role permissions.
+                  Choose an account to open its individual menu permissions.
                 </p>
               </div>
             ) : (
-              <>
-                <div className="border-b border-slate-100 bg-slate-50 p-4">
-                  <p className="text-sm font-semibold">
-                    {getUser(selectedAdmin)?.name || "Unnamed admin"}
-                  </p>
-
-                  <p className="mt-1 break-all text-xs text-slate-500">
-                    {getUser(selectedAdmin)?.email || "Email unavailable"}
-                  </p>
-
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <span className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold">
-                      Role: {getRole(selectedAdmin)?.name || "Unavailable"}
-                    </span>
-
-                    <span className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-500">
-                      {draftIds.length} permissions selected
-                    </span>
-                  </div>
-
-                  <div className="mt-3 flex items-start gap-2 text-xs leading-5 text-amber-800">
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                    Permissions belong to the role, so changes also affect
-                    other admins assigned to this same role.
-                  </div>
-                </div>
-
-                {permissionsLoading ? (
-                  <div className="flex min-h-56 items-center justify-center gap-2 text-sm text-slate-500">
-                    <LoaderCircle className="h-5 w-5 animate-spin" />
-                    Loading permissions...
-                  </div>
-                ) : permissionLoadFailed ? (
-                  <div className="p-5">
-                    <p className="text-sm text-red-700">
-                      Permissions could not be loaded. Refresh the page or
-                      select this admin again before making changes.
-                    </p>
-                  </div>
-                ) : permissions.length === 0 ? (
-                  <div className="p-6 text-center">
-                    <p className="font-semibold">No active permissions</p>
-                    <p className="mt-1 text-sm text-slate-500">
-                      There are no active permissions available to assign.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="divide-y divide-slate-100">
-                    {permissionGroups.map(([resource, items]) => {
-                      const selectedInGroup = items.filter(
-                        (item) => draftIds.includes(item.id),
-                      ).length;
-
-                      const allSelected =
-                        items.length > 0 &&
-                        selectedInGroup === items.length;
-
-                      return (
-                        <section key={resource} className="p-4 sm:p-5">
-                          <div className="mb-3 flex items-center justify-between gap-3">
-                            <div className="min-w-0">
-                              <h3 className="break-words text-sm font-bold capitalize">
-                                {resource.replace(/[-_]/g, " ")}
-                              </h3>
-                              <p className="mt-0.5 text-xs text-slate-500">
-                                {selectedInGroup} of {items.length} selected
-                              </p>
-                            </div>
-
-                            <button
-                              type="button"
-                              onClick={() =>
-                                toggleResource(items, !allSelected)
-                              }
-                              className="shrink-0 rounded-md border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100"
-                            >
-                              {allSelected ? "Clear all" : "Select all"}
-                            </button>
-                          </div>
-
-                          <div className="grid gap-2 sm:grid-cols-2">
-                            {items.map((permission) => {
-                              const checked = draftIds.includes(
-                                permission.id,
-                              );
-
-                              return (
-                                <label
-                                  key={permission.id}
-                                  className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition ${
-                                    checked
-                                      ? "border-blue-200 bg-blue-50/60"
-                                      : "border-slate-200 bg-white hover:bg-slate-50"
-                                  }`}
-                                >
-                                  <input
-                                    type="checkbox"
-                                    checked={checked}
-                                    onChange={(event) =>
-                                      togglePermission(
-                                        permission.id,
-                                        event.target.checked,
-                                      )
-                                    }
-                                    className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 accent-blue-600"
-                                  />
-
-                                  <span className="min-w-0 flex-1">
-                                    <span className="block break-words text-sm font-medium text-slate-800">
-                                      {permission.action}
-                                    </span>
-
-                                    <span className="mt-1 block break-all text-xs text-slate-500">
-                                      {permission.key}
-                                    </span>
-
-                                    {permission.description && (
-                                      <span className="mt-1 block text-xs leading-5 text-slate-500">
-                                        {permission.description}
-                                      </span>
-                                    )}
-                                  </span>
-
-                                  {checked && (
-                                    <Check className="h-4 w-4 shrink-0 text-blue-600" />
-                                  )}
-                                </label>
-                              );
-                            })}
-                          </div>
-                        </section>
-                      );
-                    })}
-                  </div>
-                )}
-
-                <div className="flex flex-col justify-between gap-3 border-t border-slate-200 bg-slate-50 p-4 sm:flex-row sm:items-center">
-                  <div className="text-xs text-slate-500">
-                    {dirty
-                      ? "You have unsaved permission changes."
-                      : "All changes are saved."}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setDraftIds(assignedIds)}
-                    disabled={!dirty || saving || permissionsLoading}
-                    className="min-h-9 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    Discard changes
-                  </button>
-                </div>
-              </>
+              <div className="p-5">
+                <p className="text-sm font-semibold">
+                  {getUser(selectedAdmin)?.name || "Unnamed administrator"}
+                </p>
+                <p className="mt-1 break-all text-sm text-slate-500">
+                  {getUser(selectedAdmin)?.email || "Email unavailable"}
+                </p>
+                <p className="mt-3 inline-flex rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold">
+                  Role: {getRole(selectedAdmin)?.name || "Unavailable"}
+                </p>
+                <p className="mt-4 text-sm leading-6 text-slate-500">
+                  Sidebar access overrides apply only to this account. CRUD and
+                  action permissions continue to come from its role.
+                </p>
+                <Link
+                  href={`/owner/role-permissions?tab=users&type=ADMIN&userId=${encodeURIComponent(
+                    getId(selectedAdmin),
+                  )}`}
+                  className="mt-5 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700"
+                >
+                  Manage User Permissions
+                </Link>
+              </div>
             )}
           </div>
         </section>
-
-        <footer className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-500">
-          <Clock3 className="mt-0.5 h-5 w-5 shrink-0" />
-          <p className="leading-6">
-            Admin invitations are managed separately on the Admin Invitations
-            page. This page is for existing admin accounts and role permission
-            assignments only.
-          </p>
-        </footer>
       </div>
     </main>
   );

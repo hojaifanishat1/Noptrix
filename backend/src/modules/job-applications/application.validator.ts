@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { VACANCY_TYPES } from "../job-vacancies/vacancy.model";
 
 /*
 |--------------------------------------------------------------------------
@@ -188,6 +189,8 @@ export const jobApplicationQuerySchema = z
     status: z.enum(JOB_APPLICATION_STATUSES).optional(),
 
     vacancyId: objectIdSchema.optional(),
+
+    vacancyType: z.enum(VACANCY_TYPES).optional(),
 
     applicantId: objectIdSchema.optional(),
 

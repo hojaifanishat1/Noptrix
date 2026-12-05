@@ -104,7 +104,7 @@ export const createVacancySchema = z
       )
       .optional(),
 
-    vacancyType: z.enum(Object.values(VACANCY_TYPES) as [string, ...string[]]).default("GENERAL"),
+    vacancyType: z.enum(VACANCY_TYPES).default(VACANCY_TYPES.GENERAL),
 
     employmentType: z.enum(
       Object.values(VACANCY_EMPLOYMENT_TYPES) as [string, ...string[]],
@@ -268,7 +268,7 @@ export const updateVacancySchema = z
 
     skills: z.array(z.string().trim().min(1).max(100)).optional(),
 
-    vacancyType: z.enum(Object.values(VACANCY_TYPES) as [string, ...string[]]).optional(),
+    vacancyType: z.enum(VACANCY_TYPES).optional(),
 
     employmentType: z
       .enum(Object.values(VACANCY_EMPLOYMENT_TYPES) as [string, ...string[]])
@@ -371,7 +371,7 @@ export const updateVacancyStatusSchema = z.object({
 */
 
 export const vacancyQuerySchema = z.object({
-  vacancyType: z.enum(Object.values(VACANCY_TYPES) as [string, ...string[]]).optional(),
+  vacancyType: z.enum(VACANCY_TYPES).optional(),
 
   status: z
     .enum(Object.values(VACANCY_STATUSES) as [string, ...string[]])

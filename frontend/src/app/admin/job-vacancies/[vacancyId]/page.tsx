@@ -15,6 +15,7 @@ import {
     ExternalLink,
     FileText,
     Globe2,
+    Mail,
     MapPin,
     PauseCircle,
     RefreshCw,
@@ -32,6 +33,10 @@ import {
 import {
     jobVacanciesApi,
 } from "@/services/api/job-vacancies.api";
+import {
+    restrictedApplicationInvitationsApi,
+    type RestrictedApplicationInvitation,
+} from "@/services/api/restricted-application-invitations.api";
 
 import {
     JOB_EMPLOYMENT_TYPES,
@@ -421,6 +426,27 @@ export default function JobVacancyDetailPage() {
 
     const [showMetadata, setShowMetadata] =
         useState(false);
+    const [candidateEmail, setCandidateEmail] =
+        useState("");
+    const [invitations, setInvitations] =
+        useState<RestrictedApplicationInvitation[]>([]);
+    const [invitationLoading, setInvitationLoading] =
+        useState(false);
+    const [invitationSubmitting, setInvitationSubmitting] =
+        useState(false);
+    const [invitationError, setInvitationError] =
+        useState("");
+    const [invitationNotice, setInvitationNotice] =
+        useState("");
+
+    const isOwner = user?.accountType === "OWNER";
+    const canManageAdministratorVacancies =
+        user?.role?.trim().toUpperCase() === "SUPER-ADMIN" &&
+        user.permissions?.some(
+            (permission) =>
+                permission.trim().toLowerCase() ===
+                "hr.vacancies.administrator.manage",
+        ) === true;
 
     const canUpdate =
         hasAnyPermission(user, [
@@ -438,6 +464,44 @@ export default function JobVacancyDetailPage() {
         hasAnyPermission(user, [
             "job_vacancies.manage",
         ]);
+
+    const isRestrictedVacancy =
+        vacancy?.vacancyType === "ADMINISTRATOR" ||
+        vacancy?.vacancyType === "SUPER_ADMINISTRATOR";
+    const canUpdateCurrentVacancy =
+        isOwner ||
+        (vacancy?.vacancyType === "ADMINISTRATOR" &&
+            canManageAdministratorVacancies) ||
+        (!isRestrictedVacancy && canUpdate);
+    const canDeleteCurrentVacancy =
+        isOwner ||
+        (vacancy?.vacancyType === "ADMINISTRATOR" &&
+            canManageAdministratorVacancies) ||
+        (!isRestrictedVacancy && canDelete);
+
+    const loadInvitations = useCallback(
+        async (targetVacancyId: string) => {
+            if (!isOwner) return;
+            try {
+                setInvitationLoading(true);
+                setInvitationError("");
+                const result =
+                    await restrictedApplicationInvitationsApi.list(
+                        targetVacancyId,
+                    );
+                setInvitations(result);
+            } catch (requestError) {
+                setInvitationError(
+                    requestError instanceof Error
+                        ? requestError.message
+                        : "Unable to load private application invitations.",
+                );
+            } finally {
+                setInvitationLoading(false);
+            }
+        },
+        [isOwner],
+    );
 
     const loadVacancy =
         useCallback(
@@ -460,6 +524,15 @@ export default function JobVacancyDetailPage() {
                         );
 
                     setVacancy(data);
+                    if (
+                        isOwner &&
+                        (data.vacancyType === "ADMINISTRATOR" ||
+                            data.vacancyType === "SUPER_ADMINISTRATOR")
+                    ) {
+                        await loadInvitations(data.id);
+                    } else {
+                        setInvitations([]);
+                    }
                 } catch (requestError) {
                     const message =
                         requestError instanceof Error
@@ -472,12 +545,58 @@ export default function JobVacancyDetailPage() {
                     setLoading(false);
                 }
             },
-            [vacancyId],
+            [isOwner, loadInvitations, vacancyId],
         );
 
     useEffect(() => {
         void loadVacancy();
     }, [loadVacancy]);
+
+    const sendApplicationInvitation = async (
+        event: React.FormEvent<HTMLFormElement>,
+    ) => {
+        event.preventDefault();
+        if (!vacancy) return;
+        try {
+            setInvitationSubmitting(true);
+            setInvitationError("");
+            setInvitationNotice("");
+            const result = await restrictedApplicationInvitationsApi.create({
+                vacancyId: vacancy.id,
+                email: candidateEmail.trim(),
+            });
+            setCandidateEmail("");
+            setInvitationNotice(
+                `Invitation emailed to ${result.email}. It expires ${formatDateTime(result.expiresAt)}.`,
+            );
+            await loadInvitations(vacancy.id);
+        } catch (requestError) {
+            setInvitationError(
+                requestError instanceof Error
+                    ? requestError.message
+                    : "Unable to send private application invitation.",
+            );
+        } finally {
+            setInvitationSubmitting(false);
+        }
+    };
+
+    const revokeApplicationInvitation = async (
+        invitationId: string,
+    ) => {
+        if (!vacancy) return;
+        try {
+            setInvitationError("");
+            await restrictedApplicationInvitationsApi.revoke(invitationId);
+            await loadInvitations(vacancy.id);
+        } catch (requestError) {
+            setInvitationError(
+                requestError instanceof Error
+                    ? requestError.message
+                    : "Unable to revoke invitation.",
+            );
+        }
+    };
 
     const publicUrl = useMemo(
         () =>
@@ -702,7 +821,7 @@ export default function JobVacancyDetailPage() {
                             Refresh
                         </Button>
 
-                        {canUpdate && (
+                        {canUpdateCurrentVacancy && (
                             <Button
                                 type="button"
                                 variant="outline"
@@ -961,7 +1080,7 @@ export default function JobVacancyDetailPage() {
                         }
                     >
                         <div className="space-y-2">
-                            {canUpdate &&
+                            {canUpdateCurrentVacancy &&
                                 canPublish && (
                                     <Button
                                         type="button"
@@ -983,7 +1102,7 @@ export default function JobVacancyDetailPage() {
                                     </Button>
                                 )}
 
-                            {canUpdate &&
+                            {canUpdateCurrentVacancy &&
                                 canPause && (
                                     <Button
                                         type="button"
@@ -1003,7 +1122,7 @@ export default function JobVacancyDetailPage() {
                                     </Button>
                                 )}
 
-                            {canUpdate &&
+                            {canUpdateCurrentVacancy &&
                                 canClose && (
                                     <Button
                                         type="button"
@@ -1023,7 +1142,7 @@ export default function JobVacancyDetailPage() {
                                     </Button>
                                 )}
 
-                            {canUpdate &&
+                            {canUpdateCurrentVacancy &&
                                 canCancel && (
                                     <Button
                                         type="button"
@@ -1043,7 +1162,7 @@ export default function JobVacancyDetailPage() {
                                     </Button>
                                 )}
 
-                            {canDelete && (
+                            {canDeleteCurrentVacancy && (
                                 <Button
                                     type="button"
                                     variant="outline"
@@ -1063,8 +1182,8 @@ export default function JobVacancyDetailPage() {
                             )}
                         </div>
 
-                        {!canUpdate &&
-                            !canDelete && (
+                        {!canUpdateCurrentVacancy &&
+                            !canDeleteCurrentVacancy && (
                                 <p className="text-sm text-gray-500">
                                     You have view-only access to
                                     this vacancy.
@@ -1072,43 +1191,135 @@ export default function JobVacancyDetailPage() {
                             )}
                     </Section>
 
-                    <Section
-                        title="Public Vacancy"
-                        icon={
-                            <Globe2 className="h-4 w-4" />
-                        }
-                    >
-                        <div className="space-y-3">
-                            <div className="break-all rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs text-gray-600">
-                                {publicUrl}
+                    {isRestrictedVacancy ? (
+                        <Section
+                            title="Private Application Invitations"
+                            icon={<Mail className="h-4 w-4" />}
+                        >
+                            {isOwner ? (
+                                <div className="space-y-4">
+                                    <p className="text-sm leading-6 text-gray-600">
+                                        This vacancy is private and is never listed publicly. Send an expiring application link to a specific candidate.
+                                    </p>
+                                    {vacancy.status === JOB_VACANCY_STATUSES.OPEN ? (
+                                        <form
+                                            onSubmit={(event) => void sendApplicationInvitation(event)}
+                                            className="space-y-3"
+                                        >
+                                            <label
+                                                htmlFor="private-candidate-email"
+                                                className="block text-xs font-semibold text-gray-700"
+                                            >
+                                                Candidate email
+                                            </label>
+                                            <input
+                                                id="private-candidate-email"
+                                                type="email"
+                                                required
+                                                value={candidateEmail}
+                                                onChange={(event) => setCandidateEmail(event.target.value)}
+                                                className="h-10 w-full rounded-lg border border-gray-300 px-3 text-sm outline-none focus:border-gray-500 focus:ring-2 focus:ring-gray-100"
+                                                placeholder="candidate@example.com"
+                                            />
+                                            <Button
+                                                type="submit"
+                                                disabled={invitationSubmitting}
+                                                className="w-full"
+                                            >
+                                                <Mail className="mr-2 h-4 w-4" />
+                                                {invitationSubmitting ? "Sending..." : "Send Private Invitation"}
+                                            </Button>
+                                        </form>
+                                    ) : (
+                                        <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                                            Publish this vacancy before sending application invitations.
+                                        </p>
+                                    )}
+                                    {invitationNotice && (
+                                        <p role="status" className="text-sm text-emerald-700">
+                                            {invitationNotice}
+                                        </p>
+                                    )}
+                                    {invitationError && (
+                                        <p role="alert" className="text-sm text-red-700">
+                                            {invitationError}
+                                        </p>
+                                    )}
+                                    <div className="space-y-2 border-t border-gray-100 pt-4">
+                                        <div className="flex items-center justify-between">
+                                            <h3 className="text-sm font-semibold text-gray-900">Sent invitations</h3>
+                                            <button
+                                                type="button"
+                                                onClick={() => void loadInvitations(vacancy.id)}
+                                                disabled={invitationLoading}
+                                                className="text-xs font-semibold text-gray-600 hover:text-gray-900 disabled:opacity-50"
+                                            >
+                                                {invitationLoading ? "Loading..." : "Refresh"}
+                                            </button>
+                                        </div>
+                                        {invitations.length === 0 && !invitationLoading ? (
+                                            <p className="text-xs text-gray-500">No invitations sent.</p>
+                                        ) : invitations.map((invitation) => (
+                                            <div
+                                                key={invitation._id}
+                                                className="flex items-center justify-between gap-3 rounded-lg border border-gray-200 p-3"
+                                            >
+                                                <div className="min-w-0">
+                                                    <p className="truncate text-sm font-medium text-gray-800">{invitation.email}</p>
+                                                    <p className="mt-1 text-xs text-gray-500">
+                                                        {invitation.status} · expires {formatDateTime(invitation.expiresAt)}
+                                                    </p>
+                                                </div>
+                                                {invitation.status === "PENDING" && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => void revokeApplicationInvitation(invitation._id)}
+                                                        className="shrink-0 text-xs font-semibold text-red-600 hover:text-red-700"
+                                                    >
+                                                        Revoke
+                                                    </button>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            ) : (
+                                <p className="text-sm text-gray-600">
+                                    Private recruitment is managed by the Owner.
+                                </p>
+                            )}
+                        </Section>
+                    ) : (
+                        <Section
+                            title="Public Vacancy"
+                            icon={<Globe2 className="h-4 w-4" />}
+                        >
+                            <div className="space-y-3">
+                                <div className="break-all rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs text-gray-600">
+                                    {publicUrl}
+                                </div>
+                                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={() => void copyPublicUrl()}
+                                    >
+                                        <Copy className="mr-2 h-4 w-4" />
+                                        {copied ? "Copied" : "Copy Link"}
+                                    </Button>
+                                    <a
+                                        href={publicUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex h-10 items-center justify-center rounded-md border border-gray-200 bg-white px-4 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+                                    >
+                                        <ExternalLink className="mr-2 h-4 w-4" />
+                                        Open Public Page
+                                    </a>
+                                </div>
                             </div>
-
-                            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={() =>
-                                        void copyPublicUrl()
-                                    }
-                                >
-                                    <Copy className="mr-2 h-4 w-4" />
-                                    {copied
-                                        ? "Copied"
-                                        : "Copy Link"}
-                                </Button>
-
-                                <a
-                                    href={publicUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex h-10 items-center justify-center rounded-md border border-gray-200 bg-white px-4 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
-                                >
-                                    <ExternalLink className="mr-2 h-4 w-4" />
-                                    Open Public Page
-                                </a>
-                            </div>
-                        </div>
-                    </Section>
+                        </Section>
+                    )}
 
                     <Section
                         title="Job Information"

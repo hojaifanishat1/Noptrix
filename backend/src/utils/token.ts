@@ -50,6 +50,12 @@ export interface AccessTokenPayload extends JwtPayload {
 
   readonly permissions?: readonly string[];
 
+  readonly menuPermissionOverrides?: readonly {
+    readonly menuId: string;
+    readonly permissionKey?: string;
+    readonly effect: "ALLOW" | "DENY";
+  }[];
+
   readonly sessionId?: string;
 
   readonly secretVerified?: boolean;

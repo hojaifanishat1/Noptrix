@@ -7,6 +7,8 @@ import { ApiError } from "../../utils/ApiError";
 import { ApiResponse } from "../../utils/ApiResponse";
 
 import { Admin } from "../admins/admin.model";
+import { JobApplication } from "./application.model";
+import { Vacancy, VACANCY_TYPES } from "../job-vacancies/vacancy.model";
 
 import { getAuthenticatedUserId } from "../../middlewares/userAuth.middleware";
 
@@ -112,6 +114,35 @@ const getManagementActorUserId = async (req: Request): Promise<string> => {
   return admin.userId.toString();
 };
 
+const assertRestrictedApplicationOwner = async (
+  req: Request,
+  applicationId: string,
+): Promise<void> => {
+  const record = await JobApplication.findById(applicationId)
+    .select("vacancyId restrictedInvitationId")
+    .lean()
+    .exec();
+  if (!record) {
+    throw ApiError.notFound("Job application not found.");
+  }
+
+  const vacancy = await Vacancy.findById(record.vacancyId)
+    .select("vacancyType")
+    .lean()
+    .exec();
+  if (
+    (record.restrictedInvitationId ||
+      vacancy?.vacancyType === VACANCY_TYPES.ADMINISTRATOR ||
+      vacancy?.vacancyType === VACANCY_TYPES.SUPER_ADMINISTRATOR) &&
+    getAuthenticatedAdminRole(req) !== "OWNER"
+  ) {
+    throw ApiError.forbidden(
+      "Restricted recruitment applications are Owner-only.",
+      { code: "RESTRICTED_APPLICATION_OWNER_ONLY" },
+    );
+  }
+};
+
 /*
 |--------------------------------------------------------------------------
 | Applicant Controllers
@@ -211,7 +242,14 @@ export const withdrawJobApplicationController = asyncHandler(
 
 export const getAllJobApplicationsController = asyncHandler(
   async (req: Request, res: Response): Promise<void> => {
-    const result = await getAllJobApplications(req.query as never);
+    const isOwner = getAuthenticatedAdminRole(req) === "OWNER";
+    const accessibleVacancyTypes = isOwner
+      ? Object.values(VACANCY_TYPES)
+      : [VACANCY_TYPES.GENERAL, VACANCY_TYPES.RIDER];
+    const result = await getAllJobApplications(
+      req.query as never,
+      accessibleVacancyTypes,
+    );
 
     res
       .status(200)
@@ -232,6 +270,7 @@ export const getJobApplicationController = asyncHandler(
     );
 
     const application = await getJobApplicationById(applicationId);
+    await assertRestrictedApplicationOwner(req, applicationId);
 
     res
       .status(200)
@@ -253,10 +292,13 @@ export const updateJobApplicationStatusController = asyncHandler(
       "application ID",
     );
 
+    await assertRestrictedApplicationOwner(req, applicationId);
+
     const application = await updateJobApplicationStatus(
       applicationId,
       reviewerId,
       req.body,
+      getAuthenticatedAdminRole(req),
     );
 
     res
@@ -299,7 +341,10 @@ export const getVacancyApplicationSummaryController = asyncHandler(
   async (req: Request, res: Response): Promise<void> => {
     const vacancyId = getStringParam(req.params.vacancyId, "vacancy ID");
 
-    const summary = await getVacancyApplicationSummary(vacancyId);
+    const summary = await getVacancyApplicationSummary(
+      vacancyId,
+      getAuthenticatedAdminRole(req) === "OWNER",
+    );
 
     res
       .status(200)
@@ -314,7 +359,14 @@ export const getVacancyApplicationSummaryController = asyncHandler(
 
 export const getRecruitmentReportsController = asyncHandler(
   async (req: Request, res: Response): Promise<void> => {
-    const report = await getRecruitmentReports(req.query as never);
+    const isOwner = getAuthenticatedAdminRole(req) === "OWNER";
+    const accessibleVacancyTypes = isOwner
+      ? Object.values(VACANCY_TYPES)
+      : [VACANCY_TYPES.GENERAL, VACANCY_TYPES.RIDER];
+    const report = await getRecruitmentReports(
+      req.query as never,
+      accessibleVacancyTypes,
+    );
 
     res
       .status(200)

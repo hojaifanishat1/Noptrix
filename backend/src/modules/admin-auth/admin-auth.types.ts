@@ -1,4 +1,11 @@
 import type { AdminLoginInput } from "./admin-auth.validator";
+import type { UserMenuPermissionEffect } from "../user-permission-overrides/user-menu-permission-override.model";
+
+export interface AdminMenuPermissionOverride {
+  readonly menuId: string;
+  readonly permissionKey?: string;
+  readonly effect: UserMenuPermissionEffect;
+}
 
 /*
 |--------------------------------------------------------------------------
@@ -21,6 +28,8 @@ export interface AdminAuthUser {
   readonly secretVerified?: boolean;
 
   readonly permissions?: readonly string[];
+
+  readonly menuPermissionOverrides?: readonly AdminMenuPermissionOverride[];
 
   readonly avatarUrl?: string;
 }

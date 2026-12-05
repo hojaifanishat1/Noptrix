@@ -27,6 +27,7 @@ export type JobApplicationStatus = (typeof JOB_APPLICATION_STATUSES)[number];
 export interface IJobApplication extends Document {
   vacancyId: Types.ObjectId;
   applicantId: Types.ObjectId;
+  restrictedInvitationId?: Types.ObjectId;
 
   name: string;
   email: string;
@@ -83,6 +84,12 @@ const jobApplicationSchema = new Schema<IJobApplication>(
       type: Schema.Types.ObjectId,
       ref: "User",
       required: true,
+      index: true,
+    },
+
+    restrictedInvitationId: {
+      type: Schema.Types.ObjectId,
+      ref: "RestrictedApplicationInvitation",
       index: true,
     },
 
@@ -247,6 +254,10 @@ jobApplicationSchema.index({
 
 jobApplicationSchema.index({ riderId: 1 }, { sparse: true });
 jobApplicationSchema.index({ riderInvitationId: 1 }, { sparse: true });
+jobApplicationSchema.index(
+  { restrictedInvitationId: 1 },
+  { unique: true, sparse: true },
+);
 jobApplicationSchema.index({
   status: 1,
   riderConversionRequestedAt: 1,

@@ -11,7 +11,10 @@ import customerRoutes from "../modules/customers/customer.routes";
 import employeeRoutes from "../modules/employees/employee.routes";
 import employeeAuthRoutes from "../modules/employee-auth/employee-auth.routes";
 import employeeInvitationRoutes from "../modules/employee-invitations/invitation.routes";
+import restrictedApplicationInvitationRoutes from "../modules/restricted-application-invitations/restricted-application-invitation.routes";
+import adminAppointmentRoutes from "../modules/admin-appointments/admin-appointment.routes";
 import adminInvitationRoutes from "../modules/admin-invitations/admin-invitation.routes";
+import userMenuPermissionOverrideRoutes from "../modules/user-permission-overrides/user-menu-permission-override.routes";
 import { ownerAuthRouter } from "../modules/owner-auth/owner-auth.routes";
 import { ownerRouter } from "../modules/owners/owner.routes";
 import adminAuthRouter from "../modules/admin-auth/admin-auth.routes";
@@ -222,6 +225,7 @@ router.use("/roles", roleRoutes);
 router.use("/permissions", permissionRoutes);
 
 router.use("/role-permissions", rolepermissionRoutes);
+router.use("/user-permissions", userMenuPermissionOverrideRoutes);
 /*
 |--------------------------------------------------------------------------
 | Employee & Hiring Routes
@@ -241,7 +245,12 @@ router.use("/employees", employeeRoutes);
 
 router.use("/job-vacancies", vacancyRoutes);
 
+router.use(
+  "/job-applications/restricted-invitations",
+  restrictedApplicationInvitationRoutes,
+);
 router.use("/job-applications", jobApplicationRoutes);
+router.use("/admin-appointments", adminAppointmentRoutes);
 
 router.use("/employee-invitations", employeeInvitationRoutes);
 router.use("/rider-invitations", riderInvitationRoutes);

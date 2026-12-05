@@ -327,7 +327,7 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly AdminNavigationSection[] = [
       },
       {
         id: "role-permissions",
-        label: "Role Permissions",
+        label: "Permission Management",
         href: "/owner/role-permissions",
         icon: SlidersHorizontal,
         ownerOnly: true,

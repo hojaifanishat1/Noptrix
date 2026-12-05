@@ -5,7 +5,8 @@ import {
   type AdminNavigationSection,
 } from "@/components/navigation/admin-navigation";
 
-import { hasPermission } from "./permission";
+import { canViewNavigationItem } from "./navigation";
+import { hasPermission, isOwner } from "./permission";
 
 /*
 |--------------------------------------------------------------------------
@@ -138,7 +139,7 @@ export function canAccessAdminRoute(
     |
     */
 
-  if (user.accountType === "OWNER") {
+  if (isOwner(user)) {
     return true;
   }
 
@@ -152,11 +153,25 @@ export function canAccessAdminRoute(
     return false;
   }
 
-  if (
-    pathname === "/admin/communication/inbox" ||
-    pathname.startsWith("/admin/communication/inbox/")
-  ) {
-    return true;
+  const matchingNavigationItems = ADMIN_NAVIGATION_SECTIONS.flatMap(
+    (section) =>
+      section.items
+        .filter(
+          (item) =>
+            pathname === item.href || pathname.startsWith(`${item.href}/`),
+        )
+        .map((item) => ({ section, item })),
+  );
+
+  if (matchingNavigationItems.length > 0) {
+    const match = matchingNavigationItems.reduce((best, current) =>
+      current.item.href.length > best.item.href.length ? current : best,
+    );
+
+    return (
+      match.section.ownerOnly !== true &&
+      canViewNavigationItem(user, match.item)
+    );
   }
 
   /*

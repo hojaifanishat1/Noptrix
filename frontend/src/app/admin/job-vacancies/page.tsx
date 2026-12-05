@@ -34,9 +34,12 @@ import { jobVacanciesApi } from "@/services/api/job-vacancies.api";
 import {
     JOB_EMPLOYMENT_TYPES,
     JOB_VACANCY_STATUSES,
+    JOB_VACANCY_TYPES,
+    JOB_VACANCY_TYPE_LABELS,
     type JobEmploymentType,
     type JobVacancy,
     type JobVacancyStatus,
+    type JobVacancyType,
 } from "@/features/job-vacancies/job-vacancy.types";
 import {
     hasAnyPermission,
@@ -394,6 +397,9 @@ export default function JobVacanciesPage() {
     const [status, setStatus] =
         useState<JobVacancyStatus | "">("");
 
+    const [vacancyType, setVacancyType] =
+        useState<JobVacancyType | "">("");
+
     const [employmentType, setEmploymentType] =
         useState<JobEmploymentType | "">("");
 
@@ -457,6 +463,42 @@ export default function JobVacanciesPage() {
             ],
         );
 
+    const canManageAdministratorVacancies =
+        user?.role?.trim().toUpperCase() === "SUPER-ADMIN" &&
+        user.permissions?.some(
+            (permission) =>
+                permission.trim().toLowerCase() ===
+                "hr.vacancies.administrator.manage",
+        ) === true;
+    const canCreateRestricted =
+        isOwner || canManageAdministratorVacancies;
+    const availableVacancyFilters = Object.values(JOB_VACANCY_TYPES).filter(
+        (type) =>
+            isOwner ||
+            (type === JOB_VACANCY_TYPES.ADMINISTRATOR &&
+                canManageAdministratorVacancies) ||
+            ((type === JOB_VACANCY_TYPES.GENERAL ||
+                type === JOB_VACANCY_TYPES.RIDER) &&
+                hasAnyPermission(user, [
+                    "job_vacancies.read",
+                    "job_vacancies.manage",
+                ])),
+    );
+    const canManageVacancy = (
+        vacancy: JobVacancy,
+        action: "update" | "delete",
+    ): boolean => {
+        const type = vacancy.vacancyType ?? "GENERAL";
+        if (isOwner) return true;
+        if (type === "ADMINISTRATOR") {
+            return canManageAdministratorVacancies;
+        }
+        if (type === "SUPER_ADMINISTRATOR") {
+            return false;
+        }
+        return action === "delete" ? canDelete : canUpdate;
+    };
+
     const loadVacancies = useCallback(
         async (refresh = false) => {
             try {
@@ -466,6 +508,7 @@ export default function JobVacanciesPage() {
                         limit: PAGE_SIZE,
                         search: search || undefined,
                         status: status || undefined,
+                        vacancyType: vacancyType || undefined,
                         employmentType:
                             employmentType ||
                             undefined,
@@ -492,6 +535,7 @@ export default function JobVacanciesPage() {
             page,
             search,
             status,
+            vacancyType,
         ],
     );
 
@@ -517,6 +561,7 @@ export default function JobVacanciesPage() {
         page,
         search,
         status,
+        vacancyType,
         employmentType,
         isRemote,
     ]);
@@ -529,6 +574,7 @@ export default function JobVacanciesPage() {
     const hasFilters =
         Boolean(search) ||
         Boolean(status) ||
+        Boolean(vacancyType) ||
         Boolean(employmentType) ||
         isRemote !== undefined;
 
@@ -536,6 +582,7 @@ export default function JobVacanciesPage() {
         setSearchInput("");
         setSearch("");
         setStatus("");
+        setVacancyType("");
         setEmploymentType("");
         setIsRemote(undefined);
         setPage(1);
@@ -610,6 +657,13 @@ export default function JobVacanciesPage() {
     const copyShareLink = async (
         vacancy: JobVacancy,
     ) => {
+        if (
+            vacancy.vacancyType === "ADMINISTRATOR" ||
+            vacancy.vacancyType === "SUPER_ADMINISTRATOR"
+        ) {
+            return;
+        }
+
         try {
             const url = `${window.location.origin}/jobs/${encodeURIComponent(vacancy.slug)}`;
 
@@ -634,6 +688,13 @@ export default function JobVacanciesPage() {
     const openPublicVacancy = (
         vacancy: JobVacancy,
     ) => {
+        if (
+            vacancy.vacancyType === "ADMINISTRATOR" ||
+            vacancy.vacancyType === "SUPER_ADMINISTRATOR"
+        ) {
+            return;
+        }
+
         window.open(
             `/jobs/${encodeURIComponent(vacancy.slug)}`,
             "_blank",
@@ -712,7 +773,7 @@ export default function JobVacanciesPage() {
                             Refresh
                         </button>
 
-                        {canCreate || isOwner ? (
+                        {canCreate || canCreateRestricted ? (
                             <Link
                                 href="/admin/job-vacancies/create"
                                 className="inline-flex h-10 items-center gap-2 rounded-xl bg-slate-900 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-800"
@@ -786,6 +847,27 @@ export default function JobVacanciesPage() {
                                     ))}
                                 </select>
 
+                                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                            </div>
+
+                            <div className="relative min-w-[180px]">
+                                <select
+                                    value={vacancyType}
+                                    onChange={(event) => {
+                                        setVacancyType(
+                                            event.target.value as JobVacancyType | "",
+                                        );
+                                        setPage(1);
+                                    }}
+                                    className="h-10 w-full appearance-none rounded-xl border border-gray-200 bg-white px-3.5 pr-9 text-xs font-medium text-gray-700 outline-none focus:border-slate-400 focus:ring-4 focus:ring-slate-100"
+                                >
+                                    <option value="">All recruitment categories</option>
+                                    {availableVacancyFilters.map((type) => (
+                                        <option key={type} value={type}>
+                                            {JOB_VACANCY_TYPE_LABELS[type]}
+                                        </option>
+                                    ))}
+                                </select>
                                 <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
                             </div>
 
@@ -969,6 +1051,9 @@ export default function JobVacanciesPage() {
                         >
                           {vacancy.title}
                         </Link>
+                        <span className="mt-1 inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                          {JOB_VACANCY_TYPE_LABELS[vacancy.vacancyType ?? "GENERAL"]}
+                        </span>
                         <div className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] text-gray-400">
                           <span>{vacancy.jobTitle}</span>
                           <span>•</span>
@@ -1047,7 +1132,9 @@ export default function JobVacanciesPage() {
                     key: "share",
                     header: "Share",
                     cell: (vacancy) =>
-                      vacancy.status === JOB_VACANCY_STATUSES.OPEN ? (
+                      vacancy.status === JOB_VACANCY_STATUSES.OPEN &&
+                      vacancy.vacancyType !== "ADMINISTRATOR" &&
+                      vacancy.vacancyType !== "SUPER_ADMINISTRATOR" ? (
                         <div className="flex items-center gap-1">
                           <button
                             type="button"
@@ -1076,7 +1163,12 @@ export default function JobVacanciesPage() {
                           </button>
                         </div>
                       ) : (
-                        <span className="text-xs text-gray-300">—</span>
+                        <span className="text-xs text-gray-400">
+                          {vacancy.vacancyType === "ADMINISTRATOR" ||
+                          vacancy.vacancyType === "SUPER_ADMINISTRATOR"
+                            ? "Private"
+                            : "—"}
+                        </span>
                       ),
                   },
                   {
@@ -1093,7 +1185,7 @@ export default function JobVacanciesPage() {
                           >
                             <ArrowUpRight className="h-4 w-4" />
                           </Link>
-                          {(canUpdate || isOwner) && canEditVacancy(vacancy) ? (
+                          {canManageVacancy(vacancy, "update") && canEditVacancy(vacancy) ? (
                             <Link
                               href={`/admin/job-vacancies/${vacancy.id}/edit`}
                               className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-800"
@@ -1117,7 +1209,7 @@ export default function JobVacanciesPage() {
                             </button>
                             {openMenuId === vacancy.id ? (
                               <div className="absolute right-0 top-9 z-30 w-52 overflow-hidden rounded-xl border border-gray-200 bg-white p-1.5 shadow-xl">
-                                {canUpdate && canPauseVacancy(vacancy) ? (
+                                {canManageVacancy(vacancy, "update") && canPauseVacancy(vacancy) ? (
                                   <button
                                     type="button"
                                     onClick={() => openAction("pause", vacancy)}
@@ -1127,7 +1219,7 @@ export default function JobVacanciesPage() {
                                     Pause vacancy
                                   </button>
                                 ) : null}
-                                {canUpdate && canReopenVacancy(vacancy) ? (
+                                {canManageVacancy(vacancy, "update") && canReopenVacancy(vacancy) ? (
                                   <button
                                     type="button"
                                     onClick={() =>
@@ -1139,7 +1231,7 @@ export default function JobVacanciesPage() {
                                     Reopen vacancy
                                   </button>
                                 ) : null}
-                                {canUpdate && canCloseVacancy(vacancy) ? (
+                                {canManageVacancy(vacancy, "update") && canCloseVacancy(vacancy) ? (
                                   <button
                                     type="button"
                                     onClick={() => openAction("close", vacancy)}
@@ -1149,7 +1241,7 @@ export default function JobVacanciesPage() {
                                     Close vacancy
                                   </button>
                                 ) : null}
-                                {canUpdate && canCancelVacancy(vacancy) ? (
+                                {canManageVacancy(vacancy, "update") && canCancelVacancy(vacancy) ? (
                                   <button
                                     type="button"
                                     onClick={() =>
@@ -1161,7 +1253,7 @@ export default function JobVacanciesPage() {
                                     Cancel vacancy
                                   </button>
                                 ) : null}
-                                {canDelete && canDeleteVacancy(vacancy) ? (
+                                {canManageVacancy(vacancy, "delete") && canDeleteVacancy(vacancy) ? (
                                   <button
                                     type="button"
                                     onClick={() =>
@@ -1337,8 +1429,10 @@ export default function JobVacanciesPage() {
                                                                 View
                                                             </Link>
 
-                                                            {(canUpdate ||
-                                                                isOwner) &&
+                                                            {canManageVacancy(
+                                                                vacancy,
+                                                                "update",
+                                                            ) &&
                                                             canEditVacancy(
                                                                 vacancy,
                                                             ) ? (
@@ -1352,7 +1446,9 @@ export default function JobVacanciesPage() {
                                                             ) : null}
 
                                                             {vacancy.status ===
-                                                            JOB_VACANCY_STATUSES.OPEN ? (
+                                                                JOB_VACANCY_STATUSES.OPEN &&
+                                                            vacancy.vacancyType !== "ADMINISTRATOR" &&
+                                                            vacancy.vacancyType !== "SUPER_ADMINISTRATOR" ? (
                                                                 <button
                                                                     type="button"
                                                                     onClick={() =>
@@ -1368,6 +1464,11 @@ export default function JobVacanciesPage() {
                                                                         ? "Copied"
                                                                         : "Share"}
                                                                 </button>
+                                                            ) : vacancy.vacancyType === "ADMINISTRATOR" ||
+                                                              vacancy.vacancyType === "SUPER_ADMINISTRATOR" ? (
+                                                                <span className="inline-flex h-8 items-center rounded-lg border border-amber-200 bg-amber-50 px-2.5 text-[11px] font-semibold text-amber-800">
+                                                                    Private
+                                                                </span>
                                                             ) : null}
 
                                                             <button

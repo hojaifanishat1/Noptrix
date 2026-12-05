@@ -1,3 +1,5 @@
+import type { ClientSession } from "mongoose";
+
 import { AuditLog, type IAuditLog } from "./audit-log.model";
 import type { ListAuditLogsQuery } from "./audit-log.validator";
 
@@ -55,12 +57,22 @@ function sanitizeMetadata(
   return output;
 }
 
-export async function createAuditLog(input: CreateAuditLogInput) {
-  return AuditLog.create({
+export async function createAuditLog(
+  input: CreateAuditLogInput,
+  session?: ClientSession,
+) {
+  const document = {
     ...input,
     metadata: sanitizeMetadata(input.metadata),
     success: input.success ?? true,
-  });
+  };
+
+  if (session) {
+    const [auditLog] = await AuditLog.create([document], { session });
+    return auditLog;
+  }
+
+  return AuditLog.create(document);
 }
 
 export async function listAuditLogs(query: ListAuditLogsQuery) {

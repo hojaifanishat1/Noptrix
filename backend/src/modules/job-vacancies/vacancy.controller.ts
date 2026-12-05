@@ -24,6 +24,12 @@ import {
   closeVacancy,
   deleteVacancy,
 } from "./vacancy.service";
+import {
+  assertVacancyTypeAccess,
+  assertVacancyTypeQueryAccess,
+  getAccessibleVacancyTypes,
+} from "./vacancy.authorization";
+import { VACANCY_TYPES, type VacancyType } from "./vacancy.model";
 
 /*
 |--------------------------------------------------------------------------
@@ -42,6 +48,14 @@ const getRouteParam = (
   }
 
   return value.trim();
+};
+
+const getRequestedVacancyType = (req: Request): VacancyType => {
+  const requestedType: unknown = req.body?.vacancyType;
+  const validTypes = Object.values(VACANCY_TYPES);
+
+  return validTypes.find((type) => type === requestedType) ??
+    VACANCY_TYPES.GENERAL;
 };
 
 /*
@@ -130,6 +144,11 @@ const getAuthenticatedActorUserId = async (req: Request): Promise<string> => {
 
 export const createVacancyController = asyncHandler(
   async (req: Request, res: Response) => {
+    assertVacancyTypeAccess(
+      req,
+      getRequestedVacancyType(req),
+      "create",
+    );
     const actorUserId = await getAuthenticatedActorUserId(req);
 
     const vacancy = await createVacancy(actorUserId, req.body);
@@ -153,6 +172,7 @@ export const getVacancyController = asyncHandler(
     const vacancyId = getRouteParam(req.params.vacancyId, "Vacancy ID");
 
     const vacancy = await getVacancyById(vacancyId);
+    assertVacancyTypeAccess(req, vacancy.vacancyType, "read");
 
     res.status(200).json({
       success: true,
@@ -192,7 +212,12 @@ export const getVacancyBySlugController = asyncHandler(
 
 export const getVacanciesController = asyncHandler(
   async (req: Request, res: Response) => {
-    const result = await getVacancies(req.query as never);
+    const accessibleTypes = assertVacancyTypeQueryAccess(
+      req,
+      req.query.vacancyType,
+      "read",
+    );
+    const result = await getVacancies(req.query as never, accessibleTypes);
 
     res.status(200).json({
       success: true,
@@ -230,11 +255,17 @@ export const getPublicVacanciesController = asyncHandler(
 
 export const updateVacancyController = asyncHandler(
   async (req: Request, res: Response) => {
+    const accessibleTypes = getAccessibleVacancyTypes(req, "update");
     const actorUserId = await getAuthenticatedActorUserId(req);
 
     const vacancyId = getRouteParam(req.params.vacancyId, "Vacancy ID");
 
-    const vacancy = await updateVacancy(vacancyId, actorUserId, req.body);
+    const vacancy = await updateVacancy(
+      vacancyId,
+      actorUserId,
+      req.body,
+      accessibleTypes,
+    );
 
     res.status(200).json({
       success: true,
@@ -252,11 +283,17 @@ export const updateVacancyController = asyncHandler(
 
 export const updateVacancyStatusController = asyncHandler(
   async (req: Request, res: Response) => {
+    const accessibleTypes = getAccessibleVacancyTypes(req, "update");
     const actorUserId = await getAuthenticatedActorUserId(req);
 
     const vacancyId = getRouteParam(req.params.vacancyId, "Vacancy ID");
 
-    const vacancy = await updateVacancyStatus(vacancyId, actorUserId, req.body);
+    const vacancy = await updateVacancyStatus(
+      vacancyId,
+      actorUserId,
+      req.body,
+      accessibleTypes,
+    );
 
     res.status(200).json({
       success: true,
@@ -274,11 +311,12 @@ export const updateVacancyStatusController = asyncHandler(
 
 export const publishVacancyController = asyncHandler(
   async (req: Request, res: Response) => {
+    const accessibleTypes = getAccessibleVacancyTypes(req, "update");
     const actorUserId = await getAuthenticatedActorUserId(req);
 
     const vacancyId = getRouteParam(req.params.vacancyId, "Vacancy ID");
 
-    const vacancy = await publishVacancy(vacancyId, actorUserId);
+    const vacancy = await publishVacancy(vacancyId, actorUserId, accessibleTypes);
 
     res.status(200).json({
       success: true,
@@ -296,11 +334,12 @@ export const publishVacancyController = asyncHandler(
 
 export const pauseVacancyController = asyncHandler(
   async (req: Request, res: Response) => {
+    const accessibleTypes = getAccessibleVacancyTypes(req, "update");
     const actorUserId = await getAuthenticatedActorUserId(req);
 
     const vacancyId = getRouteParam(req.params.vacancyId, "Vacancy ID");
 
-    const vacancy = await pauseVacancy(vacancyId, actorUserId);
+    const vacancy = await pauseVacancy(vacancyId, actorUserId, accessibleTypes);
 
     res.status(200).json({
       success: true,
@@ -318,11 +357,12 @@ export const pauseVacancyController = asyncHandler(
 
 export const closeVacancyController = asyncHandler(
   async (req: Request, res: Response) => {
+    const accessibleTypes = getAccessibleVacancyTypes(req, "update");
     const actorUserId = await getAuthenticatedActorUserId(req);
 
     const vacancyId = getRouteParam(req.params.vacancyId, "Vacancy ID");
 
-    const vacancy = await closeVacancy(vacancyId, actorUserId);
+    const vacancy = await closeVacancy(vacancyId, actorUserId, accessibleTypes);
 
     res.status(200).json({
       success: true,
@@ -340,11 +380,12 @@ export const closeVacancyController = asyncHandler(
 
 export const deleteVacancyController = asyncHandler(
   async (req: Request, res: Response) => {
+    const accessibleTypes = getAccessibleVacancyTypes(req, "delete");
     const actorUserId = await getAuthenticatedActorUserId(req);
 
     const vacancyId = getRouteParam(req.params.vacancyId, "Vacancy ID");
 
-    const result = await deleteVacancy(vacancyId, actorUserId);
+    const result = await deleteVacancy(vacancyId, actorUserId, accessibleTypes);
 
     res.status(200).json({
       success: true,

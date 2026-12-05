@@ -187,6 +187,27 @@ const getRequestPermissions = (req: Request): string[] => {
   return normalizePermissions(req.permissions ?? []);
 };
 
+const isMenuPermissionDenied = (
+  req: Request,
+  requiredPermission: string,
+): boolean => {
+  const normalized = normalizePermission(requiredPermission);
+  const deniedKeys = req.menuPermissionDenials ?? [];
+
+  if (!normalized || deniedKeys.length === 0) {
+    return false;
+  }
+
+  const segments = normalized.split(".");
+  const candidates = [normalized];
+
+  if (segments.length > 1) {
+    candidates.push(`${segments.slice(0, -1).join(".")}.read`);
+  }
+
+  return candidates.some((key) => deniedKeys.includes(key));
+};
+
 /*
 |--------------------------------------------------------------------------
 | Attach Permissions
@@ -275,8 +296,10 @@ export const requirePermission = (
 
     const userPermissions = getRequestPermissions(req);
 
-    const hasPermission = normalizedRequiredPermissions.some((permission) =>
-      userPermissions.includes(permission),
+    const hasPermission = normalizedRequiredPermissions.some(
+      (permission) =>
+        !isMenuPermissionDenied(req, permission) &&
+        userPermissions.includes(permission),
     );
 
     if (!hasPermission) {
@@ -332,7 +355,9 @@ export const requireAllPermissions = (
     const userPermissions = getRequestPermissions(req);
 
     const hasAllPermissions = normalizedRequiredPermissions.every(
-      (permission) => userPermissions.includes(permission),
+      (permission) =>
+        !isMenuPermissionDenied(req, permission) &&
+        userPermissions.includes(permission),
     );
 
     if (!hasAllPermissions) {
@@ -371,6 +396,10 @@ export const hasPermission = (req: Request, permission: string): boolean => {
     return true;
   }
 
+  if (isMenuPermissionDenied(req, permission)) {
+    return false;
+  }
+
   const userPermissions = getRequestPermissions(req);
 
   return userPermissions.includes(normalizedPermission);
@@ -404,8 +433,10 @@ export const hasAnyPermission = (
     return false;
   }
 
-  return normalizedPermissions.some((permission) =>
-    userPermissions.includes(permission),
+  return normalizedPermissions.some(
+    (permission) =>
+      !isMenuPermissionDenied(req, permission) &&
+      userPermissions.includes(permission),
   );
 };
 
@@ -437,8 +468,10 @@ export const hasAllPermissions = (
     return false;
   }
 
-  return normalizedPermissions.every((permission) =>
-    userPermissions.includes(permission),
+  return normalizedPermissions.every(
+    (permission) =>
+      !isMenuPermissionDenied(req, permission) &&
+      userPermissions.includes(permission),
   );
 };
 
@@ -540,6 +573,7 @@ export const hasPermissionMatch = (
   const userPermissions = getRequestPermissions(req);
 
   return userPermissions.some((grantedPermission) =>
+    !isMenuPermissionDenied(req, required) &&
     matchesPermission(grantedPermission, required),
   );
 };
@@ -636,7 +670,9 @@ export const requireAllPermissionMatches = (
     }
 
     const hasAllPermissions = normalizedRequiredPermissions.every(
-      (requiredPermission) => hasPermissionMatch(req, requiredPermission),
+      (requiredPermission) =>
+        !isMenuPermissionDenied(req, requiredPermission) &&
+        hasPermissionMatch(req, requiredPermission),
     );
 
     if (!hasAllPermissions) {

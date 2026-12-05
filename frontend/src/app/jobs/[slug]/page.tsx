@@ -31,6 +31,9 @@ import type {
 import {
     normalizeJobVacancy,
 } from "@/features/job-vacancies/job-vacancy.types";
+import {
+    JOB_VACANCY_TYPE_LABELS,
+} from "@/features/job-vacancies/job-vacancy.types";
 
 import type {
     ApiResponse,
@@ -352,6 +355,9 @@ export default async function PublicJobPage({
                         <div className="mb-5 flex flex-wrap items-center gap-2">
                             <span className="inline-flex items-center rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-gray-600">
                                 {vacancy.department}
+                            </span>
+                            <span className="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+                                {JOB_VACANCY_TYPE_LABELS[vacancy.vacancyType ?? "GENERAL"]}
                             </span>
 
                             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">

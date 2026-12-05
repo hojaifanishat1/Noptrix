@@ -122,6 +122,11 @@ const permissions = [
   ["job_vacancies", "delete", "job_vacancies.delete"],
 
   ["job_vacancies", "manage", "job_vacancies.manage"],
+  [
+    "hr.vacancies.administrator",
+    "manage",
+    "hr.vacancies.administrator.manage",
+  ],
 
   /*
     |--------------------------------------------------------------------------

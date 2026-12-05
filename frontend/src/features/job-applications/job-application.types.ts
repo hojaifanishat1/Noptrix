@@ -26,7 +26,11 @@ export interface JobApplicationVacancy {
 
     status?: string;
 
-    vacancyType?: "GENERAL" | "RIDER";
+    vacancyType?:
+        | "GENERAL"
+        | "RIDER"
+        | "ADMINISTRATOR"
+        | "SUPER_ADMINISTRATOR";
 }
 
 
@@ -147,6 +151,11 @@ export interface JobApplicationListParams {
 
     vacancyId?: string;
 
+    vacancyType?:
+        | "GENERAL"
+        | "RIDER"
+        | "ADMINISTRATOR"
+        | "SUPER_ADMINISTRATOR";
     applicantId?: string;
 
     riderConversionRequested?: boolean;

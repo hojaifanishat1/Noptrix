@@ -7,7 +7,10 @@ import {
   adminSecretVerified,
 } from "../../middlewares/adminAuth.middleware";
 
-import { requirePermissionMatch } from "../../middlewares/permission.middleware";
+import {
+  loadAuthenticatedPermissions,
+  requirePermissionMatch,
+} from "../../middlewares/permission.middleware";
 
 import { validate } from "../../middlewares/validation.middleware";
 
@@ -85,7 +88,11 @@ router.post(
 |--------------------------------------------------------------------------
 */
 
-const managementAuth = [adminAuth, adminSecretVerified];
+const managementAuth = [
+  adminAuth,
+  adminSecretVerified,
+  loadAuthenticatedPermissions,
+];
 
 /*
 |--------------------------------------------------------------------------

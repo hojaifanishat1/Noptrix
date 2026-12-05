@@ -36,6 +36,7 @@ import {
 
 import { jobApplicationsApi } from "@/services/api/job-applications.api";
 import { ridersApi } from "@/services/api/riders.api";
+import { adminAppointmentsApi } from "@/services/api/admin-appointments.api";
 import { useAuthStore } from "@/stores/auth.store";
 import JobApplicationReviewForm from "@/features/job-applications/job-application-review-form";
 import { jobVacanciesApi } from "@/services/api/job-vacancies.api";
@@ -43,6 +44,11 @@ import { DataTable } from "@/components/tables";
 
 import type {
     JobVacancy,
+} from "@/features/job-vacancies/job-vacancy.types";
+import {
+    JOB_VACANCY_TYPES,
+    JOB_VACANCY_TYPE_LABELS,
+    type JobVacancyType,
 } from "@/features/job-vacancies/job-vacancy.types";
 
 import {
@@ -310,6 +316,18 @@ function getVacancyTitle(
     return "Job vacancy";
 }
 
+function getApplicationVacancyType(
+    application: JobApplication,
+): JobVacancyType {
+    if (
+        typeof application.vacancyId === "object" &&
+        application.vacancyId?.vacancyType
+    ) {
+        return application.vacancyId.vacancyType;
+    }
+    return JOB_VACANCY_TYPES.GENERAL;
+}
+
 
 function getStatusCount(
     applications: JobApplication[],
@@ -332,6 +350,9 @@ export default function JobApplicationsPage() {
     const router = useRouter();
     const user = useAuthStore((state) => state.user);
     const isOwner = user?.accountType === "OWNER";
+    const availableApplicationVacancyTypes = isOwner
+        ? Object.values(JOB_VACANCY_TYPES)
+        : [JOB_VACANCY_TYPES.GENERAL, JOB_VACANCY_TYPES.RIDER];
 
     const [applications, setApplications] =
         useState<JobApplication[]>([]);
@@ -350,6 +371,9 @@ export default function JobApplicationsPage() {
 
     const [vacancyId, setVacancyId] =
         useState("");
+
+    const [vacancyType, setVacancyType] =
+        useState<JobVacancyType | "">("");
 
     const [page, setPage] =
         useState(1);
@@ -391,14 +415,16 @@ export default function JobApplicationsPage() {
         Boolean(
             search ||
             status ||
-            vacancyId,
+            vacancyId ||
+            vacancyType,
         );
 
 
     const activeFilterCount =
         Number(Boolean(search)) +
         Number(Boolean(status)) +
-        Number(Boolean(vacancyId));
+        Number(Boolean(vacancyId)) +
+        Number(Boolean(vacancyType));
 
 
     const selectedVacancy =
@@ -478,6 +504,9 @@ export default function JobApplicationsPage() {
                                 vacancyId:
                                     vacancyId ||
                                     undefined,
+                                vacancyType:
+                                    vacancyType ||
+                                    undefined,
                             },
                         );
 
@@ -526,6 +555,7 @@ export default function JobApplicationsPage() {
                 search,
                 status,
                 vacancyId,
+                vacancyType,
             ],
         );
 
@@ -774,6 +804,53 @@ export default function JobApplicationsPage() {
             [isOwner, loadApplications, updatingId],
         );
 
+    const manageAdministratorAppointment =
+        useCallback(
+            async (applicationId: string) => {
+                if (!isOwner || updatingId) return;
+                setUpdatingId(applicationId);
+                setError("");
+                try {
+                    const appointment =
+                        await adminAppointmentsApi.getByApplication(applicationId);
+                    if (
+                        !appointment ||
+                        appointment.status === "REVOKED" ||
+                        appointment.status === "EXPIRED"
+                    ) {
+                        const created =
+                            await adminAppointmentsApi.create(applicationId);
+                        window.alert(
+                            `Private appointment invitation sent to the selected candidate. Expires ${new Date(created.expiresAt).toLocaleString()}.`,
+                        );
+                    } else if (appointment.status === "ACCEPTED") {
+                        if (
+                            window.confirm(
+                                "The candidate accepted this appointment. Activate the account and assign the vacancy-matched role?",
+                            )
+                        ) {
+                            await adminAppointmentsApi.activate(appointment._id);
+                            window.alert(
+                                "The Owner activated the appointment. The protected role has been assigned.",
+                            );
+                        }
+                    } else if (appointment.status === "INVITED") {
+                        window.alert(
+                            `Appointment invitation is pending. Expires ${new Date(appointment.expiresAt).toLocaleString()}.`,
+                        );
+                    } else {
+                        window.alert("This appointment has already been activated.");
+                    }
+                    await loadApplications();
+                } catch (requestError) {
+                    setError(getErrorMessage(requestError));
+                } finally {
+                    setUpdatingId(null);
+                }
+            },
+            [isOwner, loadApplications, updatingId],
+        );
+
 
     /*
     |--------------------------------------------------------------------------
@@ -810,6 +887,7 @@ export default function JobApplicationsPage() {
             setSearch("");
             setStatus("");
             setVacancyId("");
+            setVacancyType("");
             setPage(1);
             setExpandedId(null);
             setLoading(true);
@@ -1136,6 +1214,36 @@ export default function JobApplicationsPage() {
 
                         {/* Vacancy */}
 
+                        <div className="w-full xl:w-60">
+                            <label
+                                htmlFor="application-category"
+                                className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-gray-500"
+                            >
+                                Recruitment category
+                            </label>
+
+                            <select
+                                id="application-category"
+                                value={vacancyType}
+                                onChange={(event) => {
+                                    setVacancyType(event.target.value as JobVacancyType | "");
+                                    setPage(1);
+                                    setExpandedId(null);
+                                    setLoading(true);
+                                }}
+                                className="w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none transition focus:border-gray-500 focus:ring-2 focus:ring-gray-100"
+                            >
+                                <option value="">All categories</option>
+                                {availableApplicationVacancyTypes.map((type) => (
+                                    <option key={type} value={type}>
+                                        {JOB_VACANCY_TYPE_LABELS[type]}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+
+                        {/* Vacancy */}
+
                         <div className="w-full xl:w-72">
                             <label
                                 htmlFor="application-vacancy"
@@ -1178,7 +1286,7 @@ export default function JobApplicationsPage() {
                                         >
                                             {
                                                 vacancy.title
-                                            }
+                                            } — {JOB_VACANCY_TYPE_LABELS[vacancy.vacancyType ?? "GENERAL"]}
                                         </option>
                                     ),
                                 )}
@@ -1249,6 +1357,17 @@ export default function JobApplicationsPage() {
                                             "",
                                         )
                                     }
+                                />
+                            )}
+                            {vacancyType && (
+                                <FilterChip
+                                    label={`Category: ${JOB_VACANCY_TYPE_LABELS[vacancyType]}`}
+                                    onRemove={() => {
+                                        setVacancyType("");
+                                        setPage(1);
+                                        setExpandedId(null);
+                                        setLoading(true);
+                                    }}
                                 />
                             )}
                         </div>
@@ -1353,6 +1472,7 @@ export default function JobApplicationsPage() {
                         goToEmployeeInvitation(router, application._id)
                       }
                       onConvertToRider={convertApplicationToRider}
+                      onAdminAppointment={manageAdministratorAppointment}
                       isOwner={isOwner}
                     />
                   ),
@@ -1438,6 +1558,9 @@ export default function JobApplicationsPage() {
                                     }
                                     onConvertToRider={
                                         convertApplicationToRider
+                                    }
+                                    onAdminAppointment={
+                                        manageAdministratorAppointment
                                     }
                                     isOwner={isOwner}
                                 />
@@ -1636,6 +1759,7 @@ interface ApplicationRowProps {
     ) => void;
 
     onConvertToRider: (applicationId: string) => Promise<void>;
+        onAdminAppointment: (applicationId: string) => Promise<void>;
     isOwner: boolean;
 }
 
@@ -1650,6 +1774,7 @@ function ApplicationRow({
     onUpdateStatus,
     onCreateEmployeeInvitation,
     onConvertToRider,
+    onAdminAppointment,
     isOwner,
 }: ApplicationRowProps) {
     const vacancyTitle =
@@ -1657,10 +1782,11 @@ function ApplicationRow({
             application,
         );
 
-    const isRiderVacancy =
-        application.vacancyId !== null &&
-        typeof application.vacancyId === "object" &&
-        application.vacancyId.vacancyType === "RIDER";
+    const vacancyType = getApplicationVacancyType(application);
+    const isRiderVacancy = vacancyType === JOB_VACANCY_TYPES.RIDER;
+    const isRestrictedAdminVacancy =
+        vacancyType === JOB_VACANCY_TYPES.ADMINISTRATOR ||
+        vacancyType === JOB_VACANCY_TYPES.SUPER_ADMINISTRATOR;
 
     return (
         <div className="group">
@@ -1704,6 +1830,9 @@ function ApplicationRow({
                                 vacancyTitle
                             }
                         </p>
+                        <span className="mt-1 inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                            {JOB_VACANCY_TYPE_LABELS[vacancyType]}
+                        </span>
 
                         {application.phone && (
                             <a
@@ -1778,6 +1907,22 @@ function ApplicationRow({
                                               ? "Send Rider Invitation"
                                               : "Request Rider Invitation"}
                                     </button>
+                                )
+                            ) : isRestrictedAdminVacancy ? (
+                                isOwner ? (
+                                    <button
+                                        type="button"
+                                        disabled={isUpdating}
+                                        onClick={() => void onAdminAppointment(application._id)}
+                                        className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-gray-900 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-gray-800 disabled:opacity-50"
+                                    >
+                                        <UserPlus size={14} />
+                                        {isUpdating ? "Processing..." : "Manage Appointment"}
+                                    </button>
+                                ) : (
+                                    <span className="inline-flex w-full items-center justify-center rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
+                                        Owner-only appointment
+                                    </span>
                                 )
                             ) : (
                                 <button
@@ -1876,6 +2021,7 @@ interface MobileApplicationCardProps {
     ) => void;
 
     onConvertToRider: (applicationId: string) => Promise<void>;
+    onAdminAppointment: (applicationId: string) => Promise<void>;
     isOwner: boolean;
 
     isExpanded: boolean;
@@ -1901,6 +2047,7 @@ function MobileApplicationCard({
     onUpdateStatus,
     onCreateEmployeeInvitation,
     onConvertToRider,
+    onAdminAppointment,
     isOwner,
 }: MobileApplicationCardProps) {
     const vacancyTitle =
@@ -1908,10 +2055,11 @@ function MobileApplicationCard({
             application,
         );
 
-    const isRiderVacancy =
-        application.vacancyId !== null &&
-        typeof application.vacancyId === "object" &&
-        application.vacancyId.vacancyType === "RIDER";
+    const vacancyType = getApplicationVacancyType(application);
+    const isRiderVacancy = vacancyType === JOB_VACANCY_TYPES.RIDER;
+    const isRestrictedAdminVacancy =
+        vacancyType === JOB_VACANCY_TYPES.ADMINISTRATOR ||
+        vacancyType === JOB_VACANCY_TYPES.SUPER_ADMINISTRATOR;
 
     return (
         <article className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
@@ -1966,6 +2114,9 @@ function MobileApplicationCard({
                                 vacancyTitle
                             }
                         </p>
+                        <span className="mt-1 inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                            {JOB_VACANCY_TYPE_LABELS[vacancyType]}
+                        </span>
                     </div>
 
                     <div>
@@ -2007,6 +2158,22 @@ function MobileApplicationCard({
                                               ? "Send Rider Invitation"
                                               : "Request Rider Invitation"}
                                 </button>
+                            )
+                        ) : isRestrictedAdminVacancy ? (
+                            isOwner ? (
+                                <button
+                                    type="button"
+                                    disabled={isUpdating}
+                                    onClick={() => void onAdminAppointment(application._id)}
+                                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gray-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-gray-800 disabled:opacity-50"
+                                >
+                                    <UserPlus size={16} />
+                                    {isUpdating ? "Processing..." : "Manage Appointment"}
+                                </button>
+                            ) : (
+                                <span className="inline-flex w-full items-center justify-center rounded-xl bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-800">
+                                    Owner-only appointment
+                                </span>
                             )
                         ) : (
                             <button

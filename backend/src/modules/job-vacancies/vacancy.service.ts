@@ -341,6 +341,14 @@ export const getVacancyBySlug = async (slug: string) => {
 
   const vacancy = await Vacancy.findOne({
     slug: normalizedSlug,
+    status: VACANCY_STATUSES.OPEN,
+    vacancyType: {
+      $in: [VACANCY_TYPES.GENERAL, VACANCY_TYPES.RIDER, null],
+    },
+    $or: [
+      { applicationDeadline: { $exists: false } },
+      { applicationDeadline: { $gt: new Date() } },
+    ],
   }).lean();
 
   if (!vacancy) {
@@ -356,7 +364,10 @@ export const getVacancyBySlug = async (slug: string) => {
 |--------------------------------------------------------------------------
 */
 
-export const getVacancies = async (query: VacancyQueryInput) => {
+export const getVacancies = async (
+  query: VacancyQueryInput,
+  accessibleTypes: readonly VacancyType[],
+) => {
   const page = query.page ?? 1;
 
   const limit = query.limit ?? 20;
@@ -374,12 +385,16 @@ export const getVacancies = async (query: VacancyQueryInput) => {
     };
   }
 
-  if (query.vacancyType) {
-    filter.vacancyType =
-      query.vacancyType === VACANCY_TYPES.GENERAL
-        ? { $in: [VACANCY_TYPES.GENERAL, null] }
-        : query.vacancyType;
-  }
+  filter.vacancyType = query.vacancyType
+    ? query.vacancyType === VACANCY_TYPES.GENERAL
+      ? { $in: [VACANCY_TYPES.GENERAL, null] }
+      : query.vacancyType
+    : {
+        $in: [
+          ...accessibleTypes,
+          ...(accessibleTypes.includes(VACANCY_TYPES.GENERAL) ? [null] : []),
+        ],
+      };
 
   if (query.employmentType) {
     filter.employmentType = query.employmentType;
@@ -470,12 +485,14 @@ export const getPublicVacancies = async (query: VacancyQueryInput) => {
     };
   }
 
-  if (query.vacancyType) {
-    filter.vacancyType =
-      query.vacancyType === VACANCY_TYPES.GENERAL
-        ? { $in: [VACANCY_TYPES.GENERAL, null] }
-        : query.vacancyType;
-  }
+  const publicTypeConstraint: Record<string, unknown> = {
+    $in: [VACANCY_TYPES.GENERAL, VACANCY_TYPES.RIDER, null],
+  };
+  const requestedTypeConstraint = query.vacancyType
+    ? query.vacancyType === VACANCY_TYPES.GENERAL
+      ? { $in: [VACANCY_TYPES.GENERAL, null] }
+      : query.vacancyType
+    : undefined;
 
   if (query.employmentType) {
     filter.employmentType = query.employmentType;
@@ -525,6 +542,10 @@ export const getPublicVacancies = async (query: VacancyQueryInput) => {
         */
 
   filter.$and = [
+    { vacancyType: publicTypeConstraint },
+    ...(requestedTypeConstraint
+      ? [{ vacancyType: requestedTypeConstraint }]
+      : []),
     {
       $or: [
         { applicationDeadline: { $exists: false } },
@@ -571,6 +592,7 @@ export const updateVacancy = async (
   vacancyId: string,
   updaterId: string,
   input: UpdateVacancyInput,
+  accessibleTypes: readonly VacancyType[],
 ) => {
   const vacancyObjectId = validateObjectId(vacancyId, "vacancy ID");
 
@@ -580,6 +602,23 @@ export const updateVacancy = async (
 
   if (!vacancy) {
     throw ApiError.notFound("Job vacancy not found.");
+  }
+
+  if (!accessibleTypes.includes(vacancy.vacancyType ?? VACANCY_TYPES.GENERAL)) {
+    throw ApiError.forbidden(
+      "You do not have permission to update this vacancy category.",
+      { code: "VACANCY_CATEGORY_FORBIDDEN" },
+    );
+  }
+
+  if (
+    input.vacancyType !== undefined &&
+    input.vacancyType !== (vacancy.vacancyType ?? VACANCY_TYPES.GENERAL)
+  ) {
+    throw ApiError.badRequest(
+      "Vacancy category cannot be changed after creation.",
+      { code: "VACANCY_CATEGORY_IMMUTABLE" },
+    );
   }
 
   if (
@@ -770,6 +809,7 @@ export const updateVacancyStatus = async (
   vacancyId: string,
   updaterId: string,
   input: UpdateVacancyStatusInput,
+  accessibleTypes: readonly VacancyType[],
 ) => {
   const vacancyObjectId = validateObjectId(vacancyId, "vacancy ID");
 
@@ -779,6 +819,13 @@ export const updateVacancyStatus = async (
 
   if (!vacancy) {
     throw ApiError.notFound("Job vacancy not found.");
+  }
+
+  if (!accessibleTypes.includes(vacancy.vacancyType ?? VACANCY_TYPES.GENERAL)) {
+    throw ApiError.forbidden(
+      "You do not have permission to update this vacancy category.",
+      { code: "VACANCY_CATEGORY_FORBIDDEN" },
+    );
   }
 
   const nextStatus = input.status as VacancyStatus;
@@ -845,10 +892,19 @@ export const updateVacancyStatus = async (
 |--------------------------------------------------------------------------
 */
 
-export const publishVacancy = async (vacancyId: string, updaterId: string) =>
-  updateVacancyStatus(vacancyId, updaterId, {
-    status: VACANCY_STATUSES.OPEN,
-  });
+export const publishVacancy = async (
+  vacancyId: string,
+  updaterId: string,
+  accessibleTypes: readonly VacancyType[],
+) =>
+  updateVacancyStatus(
+    vacancyId,
+    updaterId,
+    {
+      status: VACANCY_STATUSES.OPEN,
+    },
+    accessibleTypes,
+  );
 
 /*
 |--------------------------------------------------------------------------
@@ -856,10 +912,19 @@ export const publishVacancy = async (vacancyId: string, updaterId: string) =>
 |--------------------------------------------------------------------------
 */
 
-export const pauseVacancy = async (vacancyId: string, updaterId: string) =>
-  updateVacancyStatus(vacancyId, updaterId, {
-    status: VACANCY_STATUSES.PAUSED,
-  });
+export const pauseVacancy = async (
+  vacancyId: string,
+  updaterId: string,
+  accessibleTypes: readonly VacancyType[],
+) =>
+  updateVacancyStatus(
+    vacancyId,
+    updaterId,
+    {
+      status: VACANCY_STATUSES.PAUSED,
+    },
+    accessibleTypes,
+  );
 
 /*
 |--------------------------------------------------------------------------
@@ -867,10 +932,19 @@ export const pauseVacancy = async (vacancyId: string, updaterId: string) =>
 |--------------------------------------------------------------------------
 */
 
-export const closeVacancy = async (vacancyId: string, updaterId: string) =>
-  updateVacancyStatus(vacancyId, updaterId, {
-    status: VACANCY_STATUSES.CLOSED,
-  });
+export const closeVacancy = async (
+  vacancyId: string,
+  updaterId: string,
+  accessibleTypes: readonly VacancyType[],
+) =>
+  updateVacancyStatus(
+    vacancyId,
+    updaterId,
+    {
+      status: VACANCY_STATUSES.CLOSED,
+    },
+    accessibleTypes,
+  );
 
 /*
 |--------------------------------------------------------------------------
@@ -881,7 +955,11 @@ export const closeVacancy = async (vacancyId: string, updaterId: string) =>
 |--------------------------------------------------------------------------
 */
 
-export const deleteVacancy = async (vacancyId: string, updaterId: string) => {
+export const deleteVacancy = async (
+  vacancyId: string,
+  updaterId: string,
+  accessibleTypes: readonly VacancyType[],
+) => {
   const vacancyObjectId = validateObjectId(vacancyId, "vacancy ID");
 
   const updaterObjectId = validateObjectId(updaterId, "updater ID");
@@ -890,6 +968,13 @@ export const deleteVacancy = async (vacancyId: string, updaterId: string) => {
 
   if (!vacancy) {
     throw ApiError.notFound("Job vacancy not found.");
+  }
+
+  if (!accessibleTypes.includes(vacancy.vacancyType ?? VACANCY_TYPES.GENERAL)) {
+    throw ApiError.forbidden(
+      "You do not have permission to delete this vacancy category.",
+      { code: "VACANCY_CATEGORY_FORBIDDEN" },
+    );
   }
 
   /*

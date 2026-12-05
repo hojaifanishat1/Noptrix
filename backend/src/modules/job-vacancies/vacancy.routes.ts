@@ -5,7 +5,7 @@ import {
   adminSecretVerified,
 } from "../../middlewares/adminAuth.middleware";
 
-import { requirePermissionMatch } from "../../middlewares/permission.middleware";
+import { loadAuthenticatedPermissions } from "../../middlewares/permission.middleware";
 
 import { validate } from "../../middlewares/validation.middleware";
 
@@ -53,7 +53,11 @@ router.get("/public/:slug", getVacancyBySlugController);
 |--------------------------------------------------------------------------
 */
 
-const managementAuth = [adminAuth, adminSecretVerified];
+const managementAuth = [
+  adminAuth,
+  adminSecretVerified,
+  loadAuthenticatedPermissions,
+];
 
 /*
 |--------------------------------------------------------------------------
@@ -64,7 +68,6 @@ const managementAuth = [adminAuth, adminSecretVerified];
 router.post(
   "/",
   ...managementAuth,
-  requirePermissionMatch("job_vacancies.create", "job_vacancies.manage"),
   validate(createVacancySchema, "body"),
   createVacancyController,
 );
@@ -78,7 +81,6 @@ router.post(
 router.get(
   "/",
   ...managementAuth,
-  requirePermissionMatch("job_vacancies.read", "job_vacancies.manage"),
   validate(vacancyQuerySchema, "query"),
   getVacanciesController,
 );
@@ -92,7 +94,6 @@ router.get(
 router.patch(
   "/:vacancyId/status",
   ...managementAuth,
-  requirePermissionMatch("job_vacancies.update", "job_vacancies.manage"),
   validate(vacancyIdParamSchema, "params"),
   validate(updateVacancyStatusSchema, "body"),
   updateVacancyStatusController,
@@ -107,7 +108,6 @@ router.patch(
 router.post(
   "/:vacancyId/publish",
   ...managementAuth,
-  requirePermissionMatch("job_vacancies.update", "job_vacancies.manage"),
   validate(vacancyIdParamSchema, "params"),
   publishVacancyController,
 );
@@ -121,7 +121,6 @@ router.post(
 router.post(
   "/:vacancyId/pause",
   ...managementAuth,
-  requirePermissionMatch("job_vacancies.update", "job_vacancies.manage"),
   validate(vacancyIdParamSchema, "params"),
   pauseVacancyController,
 );
@@ -135,7 +134,6 @@ router.post(
 router.post(
   "/:vacancyId/close",
   ...managementAuth,
-  requirePermissionMatch("job_vacancies.update", "job_vacancies.manage"),
   validate(vacancyIdParamSchema, "params"),
   closeVacancyController,
 );
@@ -149,7 +147,6 @@ router.post(
 router.delete(
   "/:vacancyId",
   ...managementAuth,
-  requirePermissionMatch("job_vacancies.delete", "job_vacancies.manage"),
   validate(vacancyIdParamSchema, "params"),
   deleteVacancyController,
 );
@@ -163,7 +160,6 @@ router.delete(
 router.patch(
   "/:vacancyId",
   ...managementAuth,
-  requirePermissionMatch("job_vacancies.update", "job_vacancies.manage"),
   validate(vacancyIdParamSchema, "params"),
   validate(updateVacancySchema, "body"),
   updateVacancyController,
@@ -178,7 +174,6 @@ router.patch(
 router.get(
   "/:vacancyId",
   ...managementAuth,
-  requirePermissionMatch("job_vacancies.read", "job_vacancies.manage"),
   validate(vacancyIdParamSchema, "params"),
   getVacancyController,
 );

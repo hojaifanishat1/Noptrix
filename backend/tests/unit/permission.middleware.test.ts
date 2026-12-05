@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { requirePermission } from "../../src/middlewares/permission.middleware";
 
 describe("requirePermission", () => {
-  it("allows authenticated owners through the permission check", async () => {
+  it("allows owners through user-specific menu denials", async () => {
     const app = express();
     app.get(
       "/protected",
@@ -17,9 +17,10 @@ describe("requirePermission", () => {
           secretVerified: true,
           claims: {},
         };
+        req.menuPermissionDenials = ["orders.read"];
         next();
       },
-      requirePermission("orders.read"),
+      requirePermission("orders.create"),
       (_req, res) => res.sendStatus(204),
     );
 
@@ -38,5 +39,54 @@ describe("requirePermission", () => {
 
     expect(response.status).toBe(401);
     expect(response.body.message).toBe("Authentication required.");
+  });
+
+  it("denies role-granted actions when the user has a menu denial", async () => {
+    const app = express();
+    app.get(
+      "/protected",
+      (req, _res, next) => {
+        req.adminAuth = {
+          adminId: "admin-id",
+          role: "ADMIN",
+          permissions: ["orders.create"],
+          secretVerified: true,
+          claims: {},
+        };
+        req.permissions = ["orders.create"];
+        req.menuPermissionDenials = ["orders.read"];
+        next();
+      },
+      requirePermission("orders.create"),
+      (_req, res) => res.sendStatus(204),
+    );
+
+    const response = await request(app).get("/protected");
+
+    expect(response.status).toBe(403);
+  });
+
+  it("does not grant an action when only the read permission is assigned", async () => {
+    const app = express();
+    app.get(
+      "/protected",
+      (req, _res, next) => {
+        req.adminAuth = {
+          adminId: "admin-id",
+          role: "ADMIN",
+          permissions: ["orders.read"],
+          secretVerified: true,
+          claims: {},
+        };
+        req.permissions = ["orders.read"];
+        next();
+      },
+      requirePermission("orders.create"),
+      (_req, res) => res.sendStatus(204),
+    );
+
+    const response = await request(app).get("/protected");
+
+    expect(response.status).toBe(403);
   });
 });
