@@ -15,6 +15,9 @@ import {
   resubmitSellerProductController,
   listPendingSellerProductsController,
   reviewSellerProductController,
+  listActiveSellerDeliveryMethodsController,
+  listPendingSellerDeliveryMethodRequestsController,
+  reviewSellerDeliveryMethodRequestController,
 } from "./seller-product.controller";
 import {
   sellerProductCreateSchema,
@@ -24,6 +27,8 @@ import {
   sellerProductUpdateBodySchema,
   sellerProductReviewParamsSchema,
   sellerProductReviewBodySchema,
+  sellerDeliveryMethodRequestReviewParamsSchema,
+  sellerDeliveryMethodRequestReviewBodySchema,
 } from "./seller-product.validator";
 
 const router = Router();
@@ -46,9 +51,28 @@ router.patch(
   reviewSellerProductController,
 );
 
+router.get(
+  "/admin/delivery-method-requests",
+  ownerOrAdminAuth,
+  listPendingSellerDeliveryMethodRequestsController,
+);
+
+router.patch(
+  "/admin/:id/delivery-method-requests/:requestId/review",
+  ownerOrAdminAuth,
+  validate(sellerDeliveryMethodRequestReviewParamsSchema, "params"),
+  validate(sellerDeliveryMethodRequestReviewBodySchema, "body"),
+  reviewSellerDeliveryMethodRequestController,
+);
+
 /* All remaining endpoints require seller authentication. */
 router.use(sellerAuth);
 router.use(requireSellerOnboardingCompleted);
+
+router.get(
+  "/delivery-method-options",
+  listActiveSellerDeliveryMethodsController,
+);
 
 router.get(
   "/",

@@ -51,6 +51,7 @@ export interface Product {
   subcategoryId?: ProductReference | string;
   brandId?: ProductReference | string;
   collectionIds?: Array<ProductReference | string>;
+  deliveryMethodIds?: Array<ProductReference | string>;
   price: number;
   compareAtPrice?: number;
   costPrice?: number;
@@ -90,6 +91,7 @@ export interface ProductInput {
   subcategoryId?: string;
   brandId?: string;
   collectionIds?: string[];
+  deliveryMethodIds?: string[];
   tagIds?: string[];
   price: number;
   compareAtPrice?: number;

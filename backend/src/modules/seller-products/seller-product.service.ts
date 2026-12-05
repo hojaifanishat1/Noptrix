@@ -431,6 +431,7 @@ export async function updateSellerProduct(
         }));
 
       if (newRequests.length > 0) {
+        submission.deliveryMethodRequests ??= [];
         submission.deliveryMethodRequests.push(...newRequests);
         await submission.save();
       }
@@ -595,6 +596,119 @@ export async function reviewSellerProduct(
       actionUrl: "/seller-panel/products",
     },
   });
+
+  return { product, submission };
+}
+
+
+/**
+ * Sellers may only view active delivery methods.
+ * They cannot create, update, or activate delivery methods.
+ */
+export async function listActiveSellerDeliveryMethods() {
+  return DeliveryMethodModel.find({ status: "ACTIVE" })
+    .select(
+      "_id code name description estimatedMinMinutes estimatedMaxMinutes maximumDistanceKm requiresLiveRider requiresAreaCoverage",
+    )
+    .sort({ priority: -1, name: 1 })
+    .lean();
+}
+
+export async function listPendingSellerDeliveryMethodRequests() {
+  return SellerProductModel.find({
+    deliveryMethodRequests: {
+      $elemMatch: { status: "PENDING" },
+    },
+  })
+    .sort({ submittedAt: 1 })
+    .populate("sellerId")
+    .populate("productId")
+    .lean();
+}
+
+export async function reviewSellerDeliveryMethodRequest(
+  submissionId: string,
+  requestId: string,
+  decision: "APPROVED" | "REJECTED",
+  reviewerId: string,
+  rejectionReason?: string,
+) {
+  if (
+    !Types.ObjectId.isValid(submissionId) ||
+    !Types.ObjectId.isValid(requestId)
+  ) {
+    throw ApiError.badRequest("Invalid submission or request ID.");
+  }
+
+  if (decision === "REJECTED" && !rejectionReason?.trim()) {
+    throw ApiError.badRequest("A rejection reason is required.");
+  }
+
+  const submission = await SellerProductModel.findById(submissionId);
+  if (!submission) {
+    throw ApiError.notFound("Seller submission not found.");
+  }
+
+  const requests = submission.deliveryMethodRequests ?? [];
+  const request = requests.find(
+    (item) =>
+      String(
+        (item as typeof item & { _id?: Types.ObjectId })._id ?? "",
+      ) === requestId,
+  );
+
+  if (!request) {
+    throw ApiError.notFound("Delivery method request not found.");
+  }
+
+  if (request.status !== "PENDING") {
+    throw ApiError.conflict("This delivery method request was already reviewed.");
+  }
+
+  const product = await ProductModel.findById(submission.productId);
+  if (!product) {
+    throw ApiError.notFound("Submitted product not found.");
+  }
+
+  if (decision === "APPROVED") {
+    const method = await DeliveryMethodModel.findOne({
+      _id: request.methodId,
+      status: "ACTIVE",
+    });
+
+    if (!method) {
+      throw ApiError.conflict(
+        "This delivery method is no longer active.",
+      );
+    }
+
+    if (product.type === "DIGITAL") {
+      throw ApiError.badRequest(
+        "Digital products cannot use physical delivery methods.",
+      );
+    }
+
+    const currentIds = (product.deliveryMethodIds ?? []).map(String);
+
+    if (!currentIds.includes(String(request.methodId))) {
+      product.deliveryMethodIds.push(
+        new Types.ObjectId(String(request.methodId)),
+      );
+      await product.save();
+    }
+  }
+
+  request.status = decision;
+  request.reviewedAt = new Date();
+
+  if (Types.ObjectId.isValid(reviewerId)) {
+    request.reviewedBy = new Types.ObjectId(reviewerId);
+  }
+
+  request.rejectionReason =
+    decision === "REJECTED" ? rejectionReason!.trim() : undefined;
+
+  await submission.save();
 
   return { product, submission };
 }

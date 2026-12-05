@@ -373,7 +373,7 @@ const getNotificationCategory = (
 };
 
 const isImportantNotificationType = (type: NotificationType): boolean =>
-  [
+  ([
     NOTIFICATION_TYPES.ORDER_CREATED,
     NOTIFICATION_TYPES.ORDER_CANCELLED,
     NOTIFICATION_TYPES.RETURN_REQUESTED,
@@ -384,7 +384,7 @@ const isImportantNotificationType = (type: NotificationType): boolean =>
     NOTIFICATION_TYPES.RIDER_PAYOUT,
     NOTIFICATION_TYPES.LOW_STOCK,
     NOTIFICATION_TYPES.SYSTEM,
-  ].includes(type);
+  ] as NotificationType[]).includes(type);
 
 /*
 |--------------------------------------------------------------------------

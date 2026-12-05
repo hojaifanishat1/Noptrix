@@ -33,12 +33,34 @@ export interface SellerProduct {
   updatedAt?: string;
 }
 
+export interface SellerDeliveryMethodOption {
+  _id: string;
+  code: string;
+  name: string;
+  description?: string;
+  estimatedMinMinutes: number;
+  estimatedMaxMinutes: number;
+  maximumDistanceKm?: number;
+  requiresLiveRider: boolean;
+  requiresAreaCoverage: boolean;
+}
+
+export interface SellerDeliveryMethodRequest {
+  _id: string;
+  methodId: string | { _id: string; code?: string; name?: string };
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  requestedAt: string;
+  reviewedAt?: string;
+  rejectionReason?: string;
+}
+
 export interface SellerProductSubmission {
   _id: string;
   status: SellerSubmissionStatus;
   rejectionReason?: string;
   submittedAt?: string;
   reviewedAt?: string;
+  deliveryMethodRequests?: SellerDeliveryMethodRequest[];
 }
 
 export interface SellerProductRow {
@@ -75,6 +97,7 @@ export interface SellerProductCreateInput {
   lowStockThreshold?: number;
   inventoryPolicy?: "DENY" | "CONTINUE";
   requiresShipping?: boolean;
+  requestedDeliveryMethodIds?: string[];
 }
 
 export type SellerProductUpdateInput = Partial<SellerProductCreateInput>;
@@ -101,6 +124,13 @@ interface ApiResponse<T> {
 }
 
 export const sellerProductsApi = {
+  async deliveryMethodOptions(): Promise<SellerDeliveryMethodOption[]> {
+    const response = await sellerAuthClient.get<
+      ApiResponse<SellerDeliveryMethodOption[]>
+    >("/seller-products/delivery-method-options");
+    return response.data.data ?? [];
+  },
+
   async getById(id: string): Promise<SellerProductDetailResult> {
     const response = await sellerAuthClient.get<
       ApiResponse<SellerProductDetailResult>

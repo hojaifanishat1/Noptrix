@@ -242,3 +242,35 @@ export const sellerProductReviewBodySchema = z
       }),
   })
   .strict();
+
+
+export const sellerDeliveryMethodRequestReviewParamsSchema = z
+  .object({
+    params: z
+      .object({
+        id: objectId,
+        requestId: objectId,
+      })
+      .strict(),
+  })
+  .strict();
+
+export const sellerDeliveryMethodRequestReviewBodySchema = z
+  .object({
+    body: z
+      .object({
+        decision: z.enum(["APPROVED", "REJECTED"]),
+        rejectionReason: z.string().trim().max(2000).optional(),
+      })
+      .strict()
+      .superRefine((data, ctx) => {
+        if (data.decision === "REJECTED" && !data.rejectionReason?.trim()) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["rejectionReason"],
+            message: "A rejection reason is required.",
+          });
+        }
+      }),
+  })
+  .strict();

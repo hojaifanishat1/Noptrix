@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 
 import { productsAdminApi } from "@/services/api/products-admin.api";
+import { deliveryAdminApi, type DeliveryMethodRecord } from "@/services/api/delivery-admin.api";
 import { DataTable, TablePagination } from "@/components/tables";
 import {
   ActionMenu,
@@ -67,6 +68,7 @@ type FormState = {
   subcategoryId: string;
   brandId: string;
   collectionIds: string[];
+  deliveryMethodIds: string[];
   tagIds: string[];
   price: string;
   compareAtPrice: string;
@@ -135,6 +137,7 @@ const initialForm: FormState = {
   subcategoryId: "",
   brandId: "",
   collectionIds: [],
+  deliveryMethodIds: [],
   tagIds: [],
   price: "0",
   compareAtPrice: "",
@@ -238,6 +241,7 @@ function createForm(product?: Product): FormState {
     subcategoryId: getReferenceId(product.subcategoryId),
     brandId: getReferenceId(product.brandId),
     collectionIds: (product.collectionIds ?? []).map(getReferenceId),
+    deliveryMethodIds: (product.deliveryMethodIds ?? []).map(getReferenceId),
     tagIds: [],
     price: String(product.price ?? 0),
     compareAtPrice:
@@ -458,6 +462,9 @@ export default function AdminProductsPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [activeWizardStep, setActiveWizardStep] = useState(0);
   const [form, setForm] = useState<FormState>({ ...initialForm });
+  const [deliveryMethods, setDeliveryMethods] = useState<DeliveryMethodRecord[]>([]);
+  const [deliveryMethodsLoading, setDeliveryMethodsLoading] = useState(false);
+  const [deliveryMethodsError, setDeliveryMethodsError] = useState("");
   const [selectedImages, setSelectedImages] = useState<File[]>([]);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const imagePreviewRef = useRef<string[]>([]);
@@ -482,6 +489,33 @@ export default function AdminProductsPage() {
     null,
   );
   const [archiving, setArchiving] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadDeliveryMethods() {
+      setDeliveryMethodsLoading(true);
+      setDeliveryMethodsError("");
+      try {
+        const result = await deliveryAdminApi.methods.list({
+          page: 1,
+          limit: 100,
+          status: "ACTIVE",
+          sort: "priority",
+        });
+        if (!cancelled) {
+          setDeliveryMethods(result.items.filter((method) => method.status === "ACTIVE"));
+        }
+      } catch (loadError) {
+        if (!cancelled) {
+          setDeliveryMethodsError(errorMessage(loadError));
+        }
+      } finally {
+        if (!cancelled) setDeliveryMethodsLoading(false);
+      }
+    }
+    void loadDeliveryMethods();
+    return () => { cancelled = true; };
+  }, []);
 
   const loadActiveAttributes = useCallback(async () => {
     const firstPage = await attributesAdminApi.getAll({
@@ -1173,6 +1207,9 @@ export default function AdminProductsPage() {
           }
         : {}),
       requiresShipping: form.requiresShipping,
+      deliveryMethodIds: form.type === "DIGITAL" || !form.requiresShipping
+        ? []
+        : form.deliveryMethodIds,
       shipping: {
         required: form.requiresShipping,
         weight: numberOrUndefined(form.weight),
@@ -2553,6 +2590,69 @@ export default function AdminProductsPage() {
                   />
                   This product requires shipping
                 </label>
+
+                <div className="space-y-3 rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+                  <div>
+                    <h4 className="text-sm font-semibold text-gray-900 dark:text-white">
+                      Minutes Delivery Methods
+                    </h4>
+                    <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                      Select the active delivery methods available for this product.
+                    </p>
+                  </div>
+
+                  {deliveryMethodsLoading && (
+                    <p className="text-sm text-gray-500">Loading delivery methods...</p>
+                  )}
+
+                  {deliveryMethodsError && (
+                    <p className="text-sm text-red-600">{deliveryMethodsError}</p>
+                  )}
+
+                  {!deliveryMethodsLoading && !deliveryMethodsError && deliveryMethods.length === 0 && (
+                    <p className="text-sm text-gray-500">
+                      No active delivery methods found. Activate a method in Delivery Methods settings first.
+                    </p>
+                  )}
+
+                  {deliveryMethods.length > 0 && (
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {deliveryMethods.map((method) => (
+                        <label
+                          key={method._id}
+                          className="flex items-start gap-3 rounded-lg border border-gray-200 p-3 text-sm dark:border-gray-700"
+                        >
+                          <input
+                            type="checkbox"
+                            className="mt-0.5"
+                            checked={form.deliveryMethodIds.includes(method._id)}
+                            disabled={form.type === "DIGITAL" || !form.requiresShipping}
+                            onChange={(event) => {
+                              const selected = event.target.checked
+                                ? [...form.deliveryMethodIds, method._id]
+                                : form.deliveryMethodIds.filter((id) => id !== method._id);
+                              updateForm("deliveryMethodIds", selected);
+                            }}
+                          />
+                          <span className="min-w-0">
+                            <span className="block font-medium text-gray-800 dark:text-gray-200">
+                              {method.name}
+                            </span>
+                            <span className="block text-xs text-gray-500">
+                              {method.code} · {method.estimatedMinMinutes}–{method.estimatedMaxMinutes} minutes
+                            </span>
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  )}
+
+                  {(form.type === "DIGITAL" || !form.requiresShipping) && (
+                    <p className="text-xs text-amber-700 dark:text-amber-400">
+                      Enable shipping and use a non-digital product type to select delivery methods.
+                    </p>
+                  )}
+                </div>
 
                 <div className="grid gap-4 md:grid-cols-3">
                   <Field label="Weight">

@@ -11,6 +11,9 @@ import {
   resubmitSellerProduct,
   listPendingSellerProducts,
   reviewSellerProduct,
+  listActiveSellerDeliveryMethods,
+  listPendingSellerDeliveryMethodRequests,
+  reviewSellerDeliveryMethodRequest,
 } from "./seller-product.service";
 import type {
   SellerProductCreateInput,
@@ -162,5 +165,51 @@ export const reviewSellerProductController = asyncHandler(
           `Seller product ${body.decision.toLowerCase()}.`,
         ).serialize(),
       );
+  },
+);
+
+
+export const listActiveSellerDeliveryMethodsController = asyncHandler(
+  async (_req: Request, res: Response): Promise<void> => {
+    const methods = await listActiveSellerDeliveryMethods();
+    res.status(200).json(
+      ApiResponse.ok(methods, "Active delivery methods retrieved.").serialize(),
+    );
+  },
+);
+
+export const listPendingSellerDeliveryMethodRequestsController = asyncHandler(
+  async (_req: Request, res: Response): Promise<void> => {
+    const submissions = await listPendingSellerDeliveryMethodRequests();
+    res.status(200).json(
+      ApiResponse.ok(
+        submissions,
+        "Pending seller delivery method requests retrieved.",
+      ).serialize(),
+    );
+  },
+);
+
+export const reviewSellerDeliveryMethodRequestController = asyncHandler(
+  async (req: Request, res: Response): Promise<void> => {
+    const body = req.body as {
+      decision: "APPROVED" | "REJECTED";
+      rejectionReason?: string;
+    };
+
+    const result = await reviewSellerDeliveryMethodRequest(
+      String(req.params.id),
+      String(req.params.requestId),
+      body.decision,
+      getReviewerId(req),
+      body.rejectionReason,
+    );
+
+    res.status(200).json(
+      ApiResponse.ok(
+        result,
+        `Delivery method request ${body.decision.toLowerCase()}.`,
+      ).serialize(),
+    );
   },
 );

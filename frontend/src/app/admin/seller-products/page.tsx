@@ -13,6 +13,7 @@ import { DataTable, type DataTableColumn } from "@/components/tables";
 import {
   sellerProductsAdminApi,
   type SellerProductSubmission,
+  type PendingSellerDeliveryRequest,
 } from "@/services/api/seller-products-admin.api";
 
 function message(error: unknown): string {
@@ -55,6 +56,7 @@ function nameOf(value: unknown): string {
 
 export default function AdminSellerProductsPage() {
   const [items, setItems] = useState<SellerProductSubmission[]>([]);
+  const [deliveryRequests, setDeliveryRequests] = useState<PendingSellerDeliveryRequest[]>([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState("");
@@ -66,7 +68,12 @@ export default function AdminSellerProductsPage() {
     setError("");
 
     try {
-      setItems(await sellerProductsAdminApi.pending());
+      const [submissions, requests] = await Promise.all([
+        sellerProductsAdminApi.pending(),
+        sellerProductsAdminApi.pendingDeliveryRequests(),
+      ]);
+      setItems(submissions);
+      setDeliveryRequests(requests);
     } catch (err) {
       setError(message(err));
     } finally {
@@ -110,6 +117,90 @@ export default function AdminSellerProductsPage() {
       setBusyId("");
     }
   }
+
+  async function reviewDeliveryRequest(
+    submission: PendingSellerDeliveryRequest,
+    request: NonNullable<PendingSellerDeliveryRequest["deliveryMethodRequests"]>[number],
+    decision: "APPROVED" | "REJECTED",
+  ) {
+    let rejectionReason: string | undefined;
+    if (decision === "REJECTED") {
+      const value = window.prompt("Enter delivery request rejection reason:");
+      if (!value?.trim()) return;
+      rejectionReason = value.trim();
+    }
+    if (!window.confirm(`Confirm ${decision.toLowerCase()} delivery method request?`)) return;
+
+    const busyKey = `${submission._id}:${request._id}`;
+    setBusyId(busyKey);
+    setError("");
+    setNotice("");
+
+    try {
+      await sellerProductsAdminApi.reviewDeliveryRequest(
+        submission._id,
+        request._id,
+        decision,
+        rejectionReason,
+      );
+      setNotice(`Delivery method request ${decision.toLowerCase()} successfully.`);
+      await load();
+    } catch (err) {
+      setError(message(err));
+    } finally {
+      setBusyId("");
+    }
+  }
+
+  const pendingDeliveryRows = deliveryRequests.flatMap((submission) =>
+    (submission.deliveryMethodRequests ?? [])
+      .filter((request) => request.status === "PENDING")
+      .map((request) => ({
+        submission,
+        request,
+        product: nameOf(submission.productId),
+        seller: nameOf(submission.sellerId),
+        method: typeof request.methodId === "string"
+          ? request.methodId
+          : `${request.methodId.name ?? request.methodId.code ?? "Delivery method"}${request.methodId.code ? ` (${request.methodId.code})` : ""}`,
+      })),
+  );
+
+  const deliveryColumns: DataTableColumn<(typeof pendingDeliveryRows)[number]>[] = [
+    { key: "product", header: "Product", cell: (row) => row.product, className: "font-medium" },
+    { key: "seller", header: "Seller", cell: (row) => row.seller },
+    { key: "method", header: "Requested method", cell: (row) => row.method },
+    {
+      key: "date",
+      header: "Requested",
+      cell: (row) => new Date(row.request.requestedAt).toLocaleDateString(),
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      cell: (row) => {
+        const busyKey = `${row.submission._id}:${row.request._id}`;
+        return (
+          <div className="flex flex-wrap gap-2">
+            <button
+              disabled={busyId === busyKey}
+              onClick={() => void reviewDeliveryRequest(row.submission, row.request, "APPROVED")}
+              className="inline-flex items-center gap-1 rounded-md bg-green-600 px-3 py-2 text-white disabled:opacity-50"
+            >
+              <CheckCircle2 className="h-4 w-4" /> Approve
+            </button>
+            <button
+              disabled={busyId === busyKey}
+              onClick={() => void reviewDeliveryRequest(row.submission, row.request, "REJECTED")}
+              className="inline-flex items-center gap-1 rounded-md bg-red-600 px-3 py-2 text-white disabled:opacity-50"
+            >
+              <XCircle className="h-4 w-4" /> Reject
+            </button>
+          </div>
+        );
+      },
+    },
+  ];
 
   const filtered = items.filter((item) => {
     const text = [
@@ -228,6 +319,26 @@ export default function AdminSellerProductsPage() {
           loading={loading}
           emptyMessage="No pending seller products found."
           getRowKey={(item, index) => item._id || String(index)}
+          className="rounded-none border-0 shadow-none"
+        />
+      </section>
+
+      <section className="overflow-hidden rounded-xl border">
+        <div className="flex items-center justify-between gap-3 border-b p-4">
+          <div>
+            <h2 className="font-semibold">Minutes Delivery requests</h2>
+            <p className="text-sm text-muted-foreground">
+              {pendingDeliveryRows.length} pending request(s) awaiting review
+            </p>
+          </div>
+          <span className="rounded-full border px-3 py-1 text-sm">{pendingDeliveryRows.length} pending</span>
+        </div>
+        <DataTable
+          columns={deliveryColumns}
+          data={pendingDeliveryRows}
+          loading={loading}
+          emptyMessage="No pending delivery method requests."
+          getRowKey={(row) => `${row.submission._id}:${row.request._id}`}
           className="rounded-none border-0 shadow-none"
         />
       </section>

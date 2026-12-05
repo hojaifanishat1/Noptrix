@@ -17,6 +17,7 @@ import {
   type SellerProduct,
   type SellerProductSubmission,
   type SellerProductUpdateInput,
+  type SellerDeliveryMethodOption,
 } from "@/services/api/seller-products.api";
 
 const inputClass =
@@ -53,6 +54,9 @@ export default function EditSellerProductPage() {
   const [trackInventory, setTrackInventory] = useState(true);
   const [stockQuantity, setStockQuantity] = useState("0");
   const [requiresShipping, setRequiresShipping] = useState(true);
+  const [deliveryMethods, setDeliveryMethods] = useState<SellerDeliveryMethodOption[]>([]);
+  const [deliveryMethodsLoading, setDeliveryMethodsLoading] = useState(true);
+  const [requestedDeliveryMethodIds, setRequestedDeliveryMethodIds] = useState<string[]>([]);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -70,6 +74,12 @@ export default function EditSellerProductPage() {
       ]);
 
       const current = result.product;
+      const existingRequests = result.submission?.deliveryMethodRequests ?? [];
+      setRequestedDeliveryMethodIds(
+        existingRequests
+          .filter((request) => request.status === "PENDING" || request.status === "APPROVED")
+          .map((request) => typeof request.methodId === "string" ? request.methodId : request.methodId._id),
+      );
 
       setProduct(current);
       setSubmission(result.submission);
@@ -97,6 +107,23 @@ export default function EditSellerProductPage() {
   useEffect(() => {
     void loadProduct();
   }, [loadProduct]);
+
+  useEffect(() => {
+    let mounted = true;
+    sellerProductsApi.deliveryMethodOptions()
+      .then((methods) => {
+        if (mounted) setDeliveryMethods(methods);
+      })
+      .catch((err: unknown) => {
+        if (mounted) {
+          setError(err instanceof Error ? err.message : "Delivery methods could not be loaded.");
+        }
+      })
+      .finally(() => {
+        if (mounted) setDeliveryMethodsLoading(false);
+      });
+    return () => { mounted = false; };
+  }, []);
 
   async function handleSubmit(
     event: FormEvent<HTMLFormElement>,
@@ -146,6 +173,7 @@ export default function EditSellerProductPage() {
       shortDescription,
       trackInventory,
       requiresShipping: type === "DIGITAL" ? false : requiresShipping,
+      requestedDeliveryMethodIds: type === "DIGITAL" ? [] : requestedDeliveryMethodIds,
       ...(sku.trim() ? { sku: sku.trim() } : {}),
       ...(trackInventory ? { stockQuantity: numericStock } : {}),
     };
@@ -439,6 +467,54 @@ export default function EditSellerProductPage() {
               </div>
             )}
           </div>
+        </section>
+
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-950 sm:p-7">
+          <h2 className="font-semibold text-slate-900 dark:text-white">Minutes Delivery options</h2>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            New selections require Admin approval. Previously approved or pending requests cannot be removed here.
+          </p>
+          {type === "DIGITAL" ? (
+            <p className="mt-4 text-sm text-slate-500">Digital products cannot request physical delivery.</p>
+          ) : deliveryMethodsLoading ? (
+            <p className="mt-4 text-sm text-slate-500">Loading active delivery methods...</p>
+          ) : deliveryMethods.length === 0 ? (
+            <p className="mt-4 text-sm text-slate-500">No active delivery methods are currently available.</p>
+          ) : (
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {deliveryMethods.map((method) => {
+                const existing = submission?.deliveryMethodRequests?.find((request) =>
+                  (typeof request.methodId === "string" ? request.methodId : request.methodId._id) === method._id
+                );
+                const locked = existing?.status === "PENDING" || existing?.status === "APPROVED";
+                return (
+                  <label key={method._id} className="flex items-start gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={requestedDeliveryMethodIds.includes(method._id)}
+                      disabled={locked}
+                      onChange={(event) => setRequestedDeliveryMethodIds((current) =>
+                        event.target.checked
+                          ? [...current, method._id]
+                          : current.filter((id) => id !== method._id)
+                      )}
+                      className="mt-1 h-4 w-4 accent-violet-600"
+                    />
+                    <span>
+                      <span className="block text-sm font-semibold text-slate-900 dark:text-white">{method.name} ({method.code})</span>
+                      <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">
+                        Estimated {method.estimatedMinMinutes}–{method.estimatedMaxMinutes} minutes
+                        {existing ? ` · ${existing.status}` : ""}
+                      </span>
+                      {existing?.status === "REJECTED" && existing.rejectionReason && (
+                        <span className="mt-1 block text-xs text-red-600">Rejected: {existing.rejectionReason}</span>
+                      )}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          )}
         </section>
 
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
