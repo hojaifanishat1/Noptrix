@@ -41,6 +41,7 @@ interface DataTableProps<T> {
   emptyMessage?: string;
   loadingRows?: number;
   className?: string;
+  appearance?: "default" | "premium";
 
   title?: string;
   description?: string;
@@ -72,6 +73,7 @@ export function DataTable<T>({
   emptyMessage = "No records found.",
   loadingRows = 6,
   className = "",
+  appearance = "default",
   title,
   description,
   searchable = false,
@@ -224,14 +226,18 @@ export function DataTable<T>({
     onSortChange?.(nextSort);
   };
 
-  const cellPadding = density === "compact" ? "px-4 py-2.5" : "px-4 py-4";
+  const cellPadding =
+    appearance === "premium"
+      ? density === "compact" ? "px-2.5 py-2" : "px-2.5 py-3"
+      : density === "compact" ? "px-4 py-2.5" : "px-4 py-4";
 
   return (
     <section
       className={`
-                overflow-hidden rounded-2xl
-                border border-border bg-card
-                shadow-sm transition-shadow duration-300
+                overflow-hidden
+                ${appearance === "premium"
+                  ? "rounded-2xl border border-border/80 bg-card shadow-lg shadow-black/[0.035] dark:shadow-black/20"
+                  : "rounded-2xl border border-border bg-card shadow-sm transition-shadow duration-300"}
                 ${className}
             `}
     >
@@ -325,9 +331,17 @@ export function DataTable<T>({
       )}
 
       <div className="w-full overflow-x-auto">
-        <table className="w-full min-w-[640px] border-separate border-spacing-0">
+        <table className={`w-full border-separate border-spacing-0 ${
+          appearance === "premium"
+            ? "min-w-[1000px] table-fixed"
+            : "min-w-[640px]"
+        }`}>
           <thead className={stickyHeader ? "sticky top-0 z-10" : undefined}>
-            <tr className="bg-muted/80 backdrop-blur-md">
+            <tr className={
+              appearance === "premium"
+                ? "bg-muted/70 backdrop-blur-xl"
+                : "bg-muted/80 backdrop-blur-md"
+            }>
               {enableSelection && (
                 <th className={`${cellPadding} w-12 border-b border-border`}>
                   <input
@@ -361,6 +375,7 @@ export function DataTable<T>({
                                             text-left text-[11px]
                                             font-bold uppercase tracking-wider
                                             text-muted-foreground
+                                            ${appearance === "premium" ? "py-5 tracking-[0.12em]" : ""}
                                             ${column.headerClassName || ""}
                                         `}
                   >
@@ -406,10 +421,14 @@ export function DataTable<T>({
                   {columns.map((column, columnIndex) => (
                     <td
                       key={column.key}
-                      className={`${cellPadding} border-b border-border/70`}
+                      className={`${cellPadding} border-b border-border/70 ${appearance === "premium" ? "bg-muted/10" : ""}`}
                     >
                       <div
-                        className="h-4 animate-pulse rounded-md bg-muted"
+                        className={`h-4 animate-pulse rounded-md ${
+                          appearance === "premium"
+                            ? "bg-gradient-to-r from-muted via-muted/60 to-muted"
+                            : "bg-muted"
+                        }`}
                         style={{
                           width: `${45 + ((rowIndex + columnIndex) % 4) * 12}%`,
                         }}
@@ -425,7 +444,11 @@ export function DataTable<T>({
                   className="px-4 py-16 text-center"
                 >
                   <div className="mx-auto flex max-w-sm flex-col items-center">
-                    <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-muted">
+                    <div className={`mb-3 flex h-12 w-12 items-center justify-center rounded-2xl ${
+                      appearance === "premium"
+                        ? "border border-border bg-background shadow-sm"
+                        : "bg-muted"
+                    }`}>
                       <Search className="h-5 w-5 text-muted-foreground" />
                     </div>
 
@@ -494,7 +517,7 @@ export function DataTable<T>({
                                             group transition-colors duration-200
                                             ${selected ? "bg-primary/5" : "bg-card"}
                                             ${onRowClick ? "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40" : ""}
-                                            hover:bg-muted/50
+                                            ${appearance === "premium" ? "hover:bg-primary/[0.035] [&>td]:border-border/50" : "hover:bg-muted/50"}
                                         `}
                   >
                     {enableSelection && (

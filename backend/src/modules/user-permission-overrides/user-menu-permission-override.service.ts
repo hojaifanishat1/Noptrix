@@ -221,12 +221,15 @@ export const replaceUserMenuPermissions = async (
       .exec();
 
     const validKeySet = new Set(validKeys);
-    const invalidKey = permissionKeys.find((key) => !validKeySet.has(key));
+    const invalidKeys = permissionKeys.filter((key) => !validKeySet.has(key));
 
-    if (invalidKey) {
-      throw ApiError.badRequest("A menu permission key is invalid.", {
-        code: "INVALID_MENU_PERMISSION_KEY",
-      });
+    if (invalidKeys.length > 0) {
+      throw ApiError.badRequest(
+        `Invalid or inactive menu permission key(s): ${invalidKeys.join(", ")}`,
+        {
+          code: "INVALID_MENU_PERMISSION_KEY",
+        },
+      );
     }
   }
 

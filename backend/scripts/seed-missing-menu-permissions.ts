@@ -1,22 +1,23 @@
 import { connectDatabase, disconnectDatabase } from "../src/config/database";
 import { Permission } from "../src/modules/permissions/permission.model";
 
-const missingPermissions = [
-  ["activity-logs", "read", "activity-logs.read"],
-  ["area_fee_overrides", "read", "area_fee_overrides.read"],
-  ["delivery_areas", "read", "delivery_areas.read"],
-  ["delivery_methods", "read", "delivery_methods.read"],
-  ["warehouses", "read", "warehouses.read"],
+const permissions = [
+  ["broadcast", "send", "broadcast.send"],
+  ["broadcast", "read", "broadcast.read"],
+  ["users", "read", "users.read"],
+  ["customers", "read", "customers.read"],
+  ["seller_opportunities", "read", "seller_opportunities.read"],
+  ["rider_invitations", "read", "rider_invitations.read"],
 ] as const;
 
 const run = async (): Promise<void> => {
   await connectDatabase();
 
-  for (const [resource, action, key] of missingPermissions) {
+  for (const [resource, action, key] of permissions) {
     await Permission.updateOne(
       { key },
       {
-        $setOnInsert: {
+        $set: {
           resource,
           action,
           key,
@@ -34,18 +35,18 @@ const run = async (): Promise<void> => {
       .exec();
 
     if (!permission || permission.status !== "ACTIVE") {
-      throw new Error(`Permission is not ACTIVE: ${key}`);
+      throw new Error(`Failed to activate permission: ${key}`);
     }
 
     console.log(`Verified: ${key} (${permission.status})`);
   }
 
-  console.log("Missing menu permissions verified successfully.");
+  console.log("All six permissions are ACTIVE.");
 };
 
 run()
   .catch((error: unknown) => {
-    console.error("Permission seed failed:", error);
+    console.error("Permission update failed:", error);
     process.exitCode = 1;
   })
   .finally(async () => {

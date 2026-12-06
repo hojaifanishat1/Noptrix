@@ -369,7 +369,7 @@ function MultiSelectDropdown({
               </label>
             ))}
             {filteredOptions.length === 0 && (
-              <div className="px-2 py-3 text-sm text-gray-500">
+              <div className="px-2 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 {options.length === 0 ? emptyMessage : "No matching options."}
               </div>
             )}
@@ -1515,16 +1515,17 @@ export default function AdminProductsPage() {
   return (
     <div className="mx-auto w-full max-w-[1500px] space-y-6 p-4 sm:p-6 lg:p-8">
       {!modalOpen && <>
-      <header className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-gradient-to-r from-card to-primary/[0.035] p-5 shadow-sm sm:flex-row sm:items-center sm:p-6">
-        <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+      <header className="relative isolate flex flex-col justify-between gap-5 overflow-hidden rounded-3xl border border-border bg-card p-6 shadow-sm transition-colors sm:flex-row sm:items-center sm:p-8">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-primary/5 blur-3xl" />
+        <div className="relative z-10">
+          <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-primary">
             Catalog / Product management
           </p>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
             Products
           </h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Manage product catalog, pricing, inventory and SEO.
+          <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
+            Manage your catalog, pricing, inventory and product visibility from one workspace.
           </p>
         </div>
 
@@ -1533,7 +1534,7 @@ export default function AdminProductsPage() {
             type="button"
             onClick={openCreate}
             disabled={Boolean(pendingImageProductId)}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+            className="relative z-10 inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3.5 text-sm font-bold text-primary-foreground shadow-md shadow-primary/15 transition-all duration-200 hover:-translate-y-0.5 hover:brightness-95 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Plus size={18} />
             Create Product
@@ -1615,26 +1616,57 @@ export default function AdminProductsPage() {
         </p>
       )}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm transition-colors hover:border-primary/25">
-          <p className="text-sm text-gray-500">Total Products</p>
-          <p className="mt-1 text-2xl font-bold">{total}</p>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="group relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg">
+          <div className="absolute inset-y-0 left-0 w-1 bg-primary/70" />
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">Total Products</p>
+              <p className="mt-3 text-3xl font-extrabold tracking-tight text-foreground tabular-nums">{total}</p>
+              <p className="mt-1 text-xs text-muted-foreground">Products in your catalog</p>
+            </div>
+            <span className="rounded-xl border border-primary/15 bg-primary/10 px-3 py-2 text-xs font-bold text-primary">ALL</span>
+          </div>
         </div>
 
-        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm transition-colors hover:border-primary/25">
-          <p className="text-sm text-gray-500">Loaded Products</p>
-          <p className="mt-1 text-2xl font-bold">{products.length}</p>
+        <div className="group relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg">
+          <div className="absolute inset-y-0 left-0 w-1 bg-sky-500/70" />
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">Loaded Products</p>
+              <p className="mt-3 text-3xl font-extrabold tracking-tight text-foreground tabular-nums">{products.length}</p>
+              <p className="mt-1 text-xs text-muted-foreground">Products on this page</p>
+            </div>
+            <span className="rounded-xl border border-sky-500/15 bg-sky-500/10 px-3 py-2 text-xs font-bold text-sky-600 dark:text-sky-400">PAGE</span>
+          </div>
         </div>
 
-        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm transition-colors hover:border-primary/25">
-          <p className="text-sm text-gray-500">Featured on Page</p>
-          <p className="mt-1 text-2xl font-bold">
-            {products.filter((product) => product.featured).length}
-          </p>
+        <div className="group relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg">
+          <div className="absolute inset-y-0 left-0 w-1 bg-amber-500/70" />
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">Featured on Page</p>
+              <p className="mt-3 text-3xl font-extrabold tracking-tight text-foreground tabular-nums">
+                {products.filter((product) => product.featured).length}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">Featured products in current results</p>
+            </div>
+            <span className="rounded-xl border border-amber-500/15 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-600 dark:text-amber-400">TOP</span>
+          </div>
         </div>
       </div>
 
-      <div className="space-y-3 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
+      <div className="space-y-5 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+          <div>
+            <h2 className="text-base font-bold tracking-tight text-foreground">Find products</h2>
+            <p className="mt-1 text-xs text-muted-foreground">Search, filter and organize your catalog</p>
+          </div>
+          <span className="rounded-full border border-border bg-muted/60 px-3 py-1.5 text-xs font-semibold text-muted-foreground">
+            {activeFilters.length} active {activeFilters.length === 1 ? "filter" : "filters"}
+          </span>
+        </div>
+
         <div className="relative">
           <Search
             size={18}
@@ -1648,11 +1680,11 @@ export default function AdminProductsPage() {
             }}
             placeholder="Search product name, SKU, barcode..."
             aria-label="Search product name, SKU, or barcode"
-            className="w-full rounded-lg border py-2.5 pl-10 pr-3 dark:border-gray-700 dark:bg-gray-800"
+            className="h-12 w-full rounded-xl border border-border bg-background py-3 pl-11 pr-4 text-sm text-foreground shadow-sm outline-none transition-all duration-200 placeholder:text-muted-foreground focus:border-primary focus:ring-4 focus:ring-primary/10"
           />
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 [&>select]:min-h-11 [&>select]:rounded-xl [&>select]:border-border [&>select]:bg-background [&>select]:text-sm [&>select]:shadow-sm [&>select]:transition-colors [&>select]:hover:border-primary/40 [&>select]:focus:border-primary [&>select]:focus:ring-2 [&>select]:focus:ring-primary/10">
           <select
             aria-label="Filter by product status"
             value={status}
@@ -1832,39 +1864,40 @@ export default function AdminProductsPage() {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+      <div className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-lg shadow-black/[0.035] ring-1 ring-border/30 transition-shadow duration-300 dark:shadow-black/20">
         <DataTable
         columns={[
           {
             key: "product",
             header: "Product",
-            className: "min-w-[220px]",
+            width: "23%",
+            className: "min-w-[210px] align-middle",
             cell: (product) => (
-              <div className="flex min-w-[220px] items-center gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gray-100 dark:bg-gray-800">
+              <div className="group flex min-w-[200px] items-center gap-3 rounded-xl py-1">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/80 bg-background shadow-sm transition-all duration-300 group-hover:border-primary/40 group-hover:shadow-md">
                   {product.primaryImage?.url ? (
                     <Image
                       src={product.primaryImage.url}
                       alt={product.primaryImage.alt?.trim() || product.name}
-                      width={44}
-                      height={44}
-                      sizes="44px"
+                      width={48}
+                      height={48}
+                      sizes="48px"
                       unoptimized
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <Package size={18} className="text-muted-foreground" />
+                    <Package size={21} className="text-muted-foreground transition-transform duration-200 group-hover:scale-110" />
                   )}
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate font-semibold text-gray-900 dark:text-white">
+                  <p className="truncate text-sm font-bold tracking-tight text-foreground transition-colors group-hover:text-primary">
                     {product.name}
                   </p>
-                  <p className="truncate text-xs text-gray-500">
+                  <p className="mt-1.5 truncate text-xs font-medium text-muted-foreground">
                     {product.slug}
                   </p>
                   {product.featured && (
-                    <span className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-amber-600">
+                    <span className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-amber-500/20 bg-amber-500/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
                       <Star size={12} fill="currentColor" />
                       Featured
                     </span>
@@ -1876,8 +1909,9 @@ export default function AdminProductsPage() {
           {
             key: "sku",
             header: "SKU",
+            width: "10%",
             cell: (product) => (
-              <span className="whitespace-nowrap text-gray-600 dark:text-gray-300">
+              <span className="inline-flex whitespace-nowrap rounded-lg border border-border/70 bg-muted/40 px-2.5 py-1.5 font-mono text-[11px] font-bold tracking-wide text-foreground shadow-sm">
                 {product.sku || "—"}
               </span>
             ),
@@ -1885,14 +1919,20 @@ export default function AdminProductsPage() {
           {
             key: "category",
             header: "Category",
-            className: "whitespace-nowrap text-sm",
-            cell: (product) => selectedCategoryName(product),
+            width: "12%",
+            className: "min-w-0 whitespace-nowrap align-middle",
+            cell: (product) => (
+              <span className="inline-flex max-w-[170px] items-center truncate rounded-lg border border-border/70 bg-muted/30 px-3 py-2 text-xs font-bold text-foreground">
+                {selectedCategoryName(product)}
+              </span>
+            ),
           },
           {
             key: "type",
             header: "Type",
+            width: "9%",
             cell: (product) => (
-              <span className="rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-300">
+              <span className="inline-flex rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-primary shadow-sm">
                 {product.type}
               </span>
             ),
@@ -1900,38 +1940,77 @@ export default function AdminProductsPage() {
           {
             key: "price",
             header: "Price",
-            className: "whitespace-nowrap",
+            width: "10%",
+            className: "min-w-0 whitespace-nowrap align-middle",
             cell: (product) => {
               const activeSalePrice = getActiveSalePrice(product);
 
-              return activeSalePrice !== undefined ? (
-                <div className="whitespace-nowrap">
-                  <span className="font-semibold text-red-600 dark:text-red-400">
-                    {activeSalePrice} {product.currency ?? "BDT"}
-                  </span>
-                  <span className="ml-2 text-xs text-muted-foreground line-through">
-                    {product.price}
-                  </span>
-                </div>
-              ) : (
-                <span className="font-semibold tabular-nums">
+              return (
+                <span className="whitespace-nowrap text-sm font-bold tabular-nums text-foreground">
                   {product.price} {product.currency ?? "BDT"}
                 </span>
               );
             },
           },
           {
+            key: "salePrice",
+            header: "Sale price",
+            width: "10%",
+            className: "min-w-0 whitespace-nowrap align-middle",
+            cell: (product) => {
+              const salePrice = getActiveSalePrice(product);
+
+              return salePrice !== undefined ? (
+                <div className="flex flex-col items-start gap-1">
+                  <span className="text-sm font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">
+                    {salePrice} {product.currency ?? "BDT"}
+                  </span>
+                  <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                    Active sale
+                  </span>
+                </div>
+              ) : (
+                <span className="text-xs font-medium text-muted-foreground">—</span>
+              );
+            },
+          },
+          {
             key: "stock",
             header: "Stock",
-            className: "whitespace-nowrap tabular-nums",
+            width: "9%",
+            className: "min-w-0 whitespace-nowrap align-middle tabular-nums",
             cell: (product) =>
-              product.type !== "VARIABLE" && product.trackInventory === false
-                ? <span className="text-xs text-muted-foreground">Not tracked</span>
-                : (product.stockQuantity ?? 0),
+              product.type !== "VARIABLE" && product.trackInventory === false ? (
+                <span className="inline-flex items-center gap-2 rounded-full border border-border bg-muted/40 px-3 py-2 text-[11px] font-semibold text-muted-foreground">
+                  <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/60" />
+                  Not tracked
+                </span>
+              ) : (
+                <div className="flex min-w-[90px] flex-col items-start gap-1.5">
+                  <span className={`inline-flex min-w-14 items-center justify-center rounded-lg border px-3 py-1.5 text-xs font-extrabold tabular-nums ${
+                    (product.stockQuantity ?? 0) > 0
+                      ? "border-emerald-500/15 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                      : "border-red-500/15 bg-red-500/10 text-red-600 dark:text-red-400"
+                  }`}>
+                    {product.stockQuantity ?? 0}
+                  </span>
+                  <span className={`inline-flex items-center gap-1.5 text-[10px] font-bold ${
+                    (product.stockQuantity ?? 0) > 0
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : "text-red-600 dark:text-red-400"
+                  }`}>
+                    <span className={`h-1.5 w-1.5 rounded-full ${
+                      (product.stockQuantity ?? 0) > 0 ? "bg-emerald-500" : "bg-red-500"
+                    }`} />
+                    {(product.stockQuantity ?? 0) > 0 ? "In stock" : "Out of stock"}
+                  </span>
+                </div>
+              ),
           },
           {
             key: "status",
             header: "Status",
+            width: "10%",
             cell: (product) => {
               const tone: StatusTone =
                 product.status === "ACTIVE"
@@ -1952,7 +2031,7 @@ export default function AdminProductsPage() {
                       event.target.value as ProductStatus,
                     )
                   }
-                  className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700 outline-none transition-colors hover:border-gray-400 focus:border-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="w-full min-w-0 max-w-[104px] cursor-pointer rounded-lg border border-border/80 bg-background px-2 py-2 text-xs font-bold text-foreground shadow-sm outline-none transition-all hover:border-primary/50 hover:bg-muted/30 focus:border-primary focus:ring-2 focus:ring-primary/10 disabled:cursor-not-allowed disabled:opacity-50"
                   aria-label={`Change status for ${product.name}`}
                 >
                   <option value="DRAFT">Draft</option>
@@ -1970,7 +2049,8 @@ export default function AdminProductsPage() {
           {
             key: "actions",
             header: "Actions",
-            className: "text-right",
+            width: "7%",
+            className: "text-right align-middle",
             headerClassName: "text-right",
             cell: (product) =>
               (canUpdate || canDelete) && (
@@ -1981,7 +2061,7 @@ export default function AdminProductsPage() {
                         type="button"
                         disabled={product.status === "ARCHIVED"}
                         onClick={() => void openEdit(product)}
-                        className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <Pencil aria-hidden="true" className="h-4 w-4" />
                         Edit product
@@ -1992,7 +2072,7 @@ export default function AdminProductsPage() {
                         type="button"
                         disabled={product.status === "ARCHIVED"}
                         onClick={() => setProductToArchive(product)}
-                        className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <Archive aria-hidden="true" className="h-4 w-4" />
                         Archive product
@@ -2008,6 +2088,7 @@ export default function AdminProductsPage() {
         loading={loading}
         emptyMessage="Try changing your filters or create a product."
         defaultDensity="comfortable"
+        appearance="premium"
         showSummary={false}
         />
 
@@ -2047,7 +2128,7 @@ export default function AdminProductsPage() {
                 <h2 className="text-xl font-bold">
                   {editingId ? "Edit Product" : "Create Product"}
                 </h2>
-                <p className="mt-1 text-sm text-gray-500">
+                <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Configure product information and settings.
                 </p>
               </div>
@@ -2459,7 +2540,7 @@ export default function AdminProductsPage() {
                 )}
 
                 {editingId && form.type !== "VARIABLE" && (
-                  <p className="text-sm text-gray-500">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     Manage warehouse stock and adjustments on the{" "}
                     <a
                       href="/admin/inventory"
@@ -2602,7 +2683,7 @@ export default function AdminProductsPage() {
                   </div>
 
                   {deliveryMethodsLoading && (
-                    <p className="text-sm text-gray-500">Loading delivery methods...</p>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Loading delivery methods...</p>
                   )}
 
                   {deliveryMethodsError && (
@@ -2610,7 +2691,7 @@ export default function AdminProductsPage() {
                   )}
 
                   {!deliveryMethodsLoading && !deliveryMethodsError && deliveryMethods.length === 0 && (
-                    <p className="text-sm text-gray-500">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                       No active delivery methods found. Activate a method in Delivery Methods settings first.
                     </p>
                   )}

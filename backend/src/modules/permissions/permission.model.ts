@@ -38,6 +38,7 @@ export const PERMISSION_ACTIONS = {
   REFUND: "refund",
   CANCEL: "cancel",
   MANAGE: "manage",
+  SEND: "send",
 } as const;
 
 export type PermissionAction =
