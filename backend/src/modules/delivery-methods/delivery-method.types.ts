@@ -10,6 +10,7 @@ export type DeliveryMethodStatus =
 
 export interface DeliveryMethod {
   _id?: Types.ObjectId;
+  systemKey?: "NOPTRIX_MINUTES";
   code: string;
   name: string;
   description?: string;

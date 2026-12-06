@@ -96,6 +96,7 @@ export type ProductUpdateInput = Partial<
 >;
 
 export interface ProductListQuery {
+  channel?: "NOPTRIX" | "MINUTES";
   page?: number;
   limit?: number;
   search?: string;

@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 const fields = {
+  systemKey: z.enum(["NOPTRIX_MINUTES"]).optional(),
   code: z.string().trim().min(2).max(40).regex(/^[A-Za-z0-9_-]+$/),
   name: z.string().trim().min(2).max(100),
   description: z.string().trim().max(500).optional(),
@@ -24,6 +25,7 @@ export const createDeliveryMethodSchema = z.object(fields).strict()
   });
 
 export const updateDeliveryMethodSchema = z.object({
+  systemKey: fields.systemKey,
   code: fields.code.optional(),
   name: fields.name.optional(),
   description: fields.description,

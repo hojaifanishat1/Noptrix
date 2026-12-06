@@ -41,6 +41,7 @@ export interface DeliveryAreaRecord {
 
 export interface DeliveryMethodRecord {
   _id: string;
+  systemKey?: "NOPTRIX_MINUTES";
   code: string;
   name: string;
   description?: string;

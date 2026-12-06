@@ -14,6 +14,18 @@ function escapeRegex(value: string) {
 
 export class DeliveryMethodService {
   static async create(input: Record<string, any>) {
+    if (input.systemKey) {
+      const existing = await DeliveryMethodModel.exists({
+        systemKey: input.systemKey,
+      });
+      if (existing) {
+        throw new DeliveryMethodServiceError(
+          "This system key is already assigned to another delivery method.",
+          409,
+        );
+      }
+    }
+
     try {
       return await DeliveryMethodModel.create({
         ...input, code: input.code.toUpperCase(),
@@ -35,6 +47,22 @@ export class DeliveryMethodService {
   static async update(id: string, input: Record<string, any>) {
     const item = await DeliveryMethodModel.findById(id);
     if (!item) throw new DeliveryMethodServiceError("Delivery method not found.", 404);
+
+    if (
+      input.systemKey &&
+      input.systemKey !== item.systemKey
+    ) {
+      const existing = await DeliveryMethodModel.exists({
+        systemKey: input.systemKey,
+        _id: { $ne: item._id },
+      });
+      if (existing) {
+        throw new DeliveryMethodServiceError(
+          "This system key is already assigned to another delivery method.",
+          409,
+        );
+      }
+    }
 
     item.set({
       ...input,

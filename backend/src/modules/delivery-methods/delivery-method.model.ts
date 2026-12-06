@@ -4,6 +4,15 @@ import type { DeliveryMethod } from "./delivery-method.types";
 
 const deliveryMethodSchema = new Schema<DeliveryMethod>(
   {
+    systemKey: {
+      type: String,
+      enum: ["NOPTRIX_MINUTES"],
+      trim: true,
+      uppercase: true,
+      unique: true,
+      sparse: true,
+    },
+
     code: {
       type: String,
       required: true,

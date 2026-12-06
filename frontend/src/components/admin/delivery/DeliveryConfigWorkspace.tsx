@@ -60,6 +60,7 @@ const configs: Record<Kind, Config> = {
     title: "Delivery Methods",
     description: "Configure delivery options, time estimates and rider requirements.",
     defaults: {
+      systemKey: "",
       code: "",
       name: "",
       description: "",
@@ -72,6 +73,15 @@ const configs: Record<Kind, Config> = {
       status: "ACTIVE",
     },
     fields: [
+      {
+        name: "systemKey",
+        label: "System Key",
+        type: "select",
+        options: [
+          { label: "Standard Delivery", value: "" },
+          { label: "NOPTRIX Minutes", value: "NOPTRIX_MINUTES" },
+        ],
+      },
       { name: "code", label: "Method Code", required: true },
       { name: "name", label: "Method Name", required: true },
       { name: "description", label: "Description", type: "textarea" },
@@ -309,6 +319,7 @@ export default function DeliveryConfigWorkspace({ kind }: { kind: Kind }) {
     }
 
     if (kind === "methods") {
+      payload.systemKey = String(payload.systemKey ?? "").trim() || undefined;
       payload.code = String(payload.code ?? "").trim();
       payload.name = String(payload.name ?? "").trim();
       payload.estimatedMinMinutes = Number(payload.estimatedMinMinutes);
@@ -508,7 +519,16 @@ export default function DeliveryConfigWorkspace({ kind }: { kind: Kind }) {
                     <option value="">
                       {optionsLoading ? "Loading options..." : "Select an option"}
                     </option>
-                    {(field.name === "zoneId"
+                    {(field.name === "systemKey"
+                      ? (field.options ?? []).map((option) => ({
+                          _id: option.value,
+                          name: option.label,
+                          value: option.value,
+                          code: "",
+                          city: "",
+                          status: "",
+                        }))
+                      : field.name === "zoneId"
                       ? zoneOptions
                       : field.name === "areaId"
                         ? areaOptions
@@ -516,9 +536,13 @@ export default function DeliveryConfigWorkspace({ kind }: { kind: Kind }) {
                           ? methodOptions
                           : []
                     ).map((option) => {
-                      const id = getId(option);
+                      const id = field.name === "systemKey"
+                        ? String(option.value ?? "")
+                        : getId(option);
                       const label =
-                        field.name === "methodId"
+                        field.name === "systemKey"
+                          ? showValue(option.name)
+                          : field.name === "methodId"
                           ? `${showValue(option.name)} (${showValue(option.code)})`
                           : `${showValue(option.name)} — ${showValue(option.city)}`;
 

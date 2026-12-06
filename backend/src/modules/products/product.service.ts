@@ -455,6 +455,22 @@ export async function listProducts(
   }
 
   if (query.type) filter.type = query.type;
+
+  // Minutes storefront: resolve the method by its stable system key.
+  // Never depend on the editable delivery method code or display name.
+  if (options.publicOnly && query.channel === "MINUTES") {
+    const minutesMethod = await DeliveryMethodModel.findOne({
+      systemKey: "NOPTRIX_MINUTES",
+      status: "ACTIVE",
+    })
+      .select("_id")
+      .lean();
+
+    filter.deliveryMethodIds = minutesMethod
+      ? { $in: [minutesMethod._id] }
+      : { $in: [] };
+  }
+
   if (query.categoryId) filter.categoryId = query.categoryId;
   if (query.subcategoryId) filter.subcategoryId = query.subcategoryId;
   if (query.brandId) filter.brandId = query.brandId;

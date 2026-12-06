@@ -273,6 +273,7 @@ export const listProductsSchema = z
   .object({
     query: z
       .object({
+        channel: z.enum(["NOPTRIX", "MINUTES"]).optional(),
         page: z.coerce.number().int().min(1).default(1),
         limit: z.coerce.number().int().min(1).max(100).default(20),
 
