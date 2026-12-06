@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { DataTable } from "@/components/tables";
 import {
   AlertCircle,
@@ -928,10 +929,10 @@ export default function AdminProductVariantsPage() {
         )}
       </div>
 
-      {editorOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/50 p-4 sm:items-center">
-          <section className="my-4 w-full max-w-3xl rounded-2xl bg-white shadow-2xl">
-            <header className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+      {editorOpen && createPortal((
+        <div className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-slate-950/50 p-3 sm:p-5">
+          <section className="my-2 w-full max-w-[1200px] overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
+            <header className="flex items-center justify-between gap-3 border-b border-border bg-muted/20 px-4 py-5 sm:px-6 lg:px-8">
               <div>
                 <h2 className="text-lg font-bold">
                   {editingVariant ? "Edit variant" : "Create variant"}
@@ -944,14 +945,14 @@ export default function AdminProductVariantsPage() {
               <button
                 type="button"
                 onClick={() => setEditorOpen(false)}
-                className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+                className="rounded-lg p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground"
                 aria-label="Close editor"
               >
                 <X className="h-5 w-5" />
               </button>
             </header>
 
-            <form onSubmit={saveVariant} className="space-y-5 p-5">
+            <form onSubmit={saveVariant} className="space-y-5 p-4 sm:p-6 lg:p-8">
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="text-sm font-medium text-slate-700">
                   Variant title *
@@ -1229,7 +1230,7 @@ export default function AdminProductVariantsPage() {
                 </label>
               )}
 
-              <footer className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4">
+              <footer className="sticky bottom-0 -mx-4 flex flex-col-reverse justify-end gap-3 border-t border-border bg-card/95 px-4 py-4 backdrop-blur sm:-mx-6 sm:flex-row sm:items-center sm:px-6 lg:-mx-8 lg:px-8">
                 <button
                   type="button"
                   onClick={() => setEditorOpen(false)}
@@ -1254,7 +1255,7 @@ export default function AdminProductVariantsPage() {
             </form>
           </section>
         </div>
-      )}
+      ), document.body)}
 
       {stockEditorVariant && (
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/50 p-4 sm:items-center">

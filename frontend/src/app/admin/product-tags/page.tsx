@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import type { FormEvent } from "react";
 import { DataTable } from "@/components/tables";
 import {
@@ -717,9 +718,9 @@ export default function AdminProductTagsPage() {
         </section>
       </div>
 
-      {showEditor && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4">
-          <section className="my-4 w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl">
+      {showEditor && createPortal((
+        <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-slate-950/50 p-3 sm:p-5">
+          <section className="my-4 w-full max-w-lg overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
             <header className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
               <div>
                 <h2 className="font-bold">
@@ -819,7 +820,7 @@ export default function AdminProductTagsPage() {
             </form>
           </section>
         </div>
-      )}
+      ), document.body)}
     </main>
   );
 }

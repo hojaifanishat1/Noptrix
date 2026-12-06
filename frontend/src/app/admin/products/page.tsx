@@ -217,8 +217,20 @@ function getActiveSalePrice(product: Product): number | undefined {
     ? new Date(product.saleEndsAt).getTime()
     : Number.POSITIVE_INFINITY;
 
-  return product.salePrice !== undefined && startsAt <= now && now < endsAt
-    ? product.salePrice
+  const salePrice = product.salePrice;
+
+  if (
+    typeof salePrice !== "number" ||
+    !Number.isFinite(salePrice) ||
+    salePrice < 0 ||
+    !Number.isFinite(startsAt) && product.saleStartsAt ||
+    !Number.isFinite(endsAt) && product.saleEndsAt
+  ) {
+    return undefined;
+  }
+
+  return startsAt <= now && now < endsAt && salePrice < product.price
+    ? salePrice
     : undefined;
 }
 
@@ -1946,15 +1958,11 @@ export default function AdminProductsPage() {
             header: "Price",
             width: "10%",
             className: "min-w-0 whitespace-nowrap align-middle",
-            cell: (product) => {
-              const activeSalePrice = getActiveSalePrice(product);
-
-              return (
-                <span className="whitespace-nowrap text-sm font-bold tabular-nums text-foreground">
-                  {product.price} {product.currency ?? "BDT"}
-                </span>
-              );
-            },
+            cell: (product) => (
+              <span className="whitespace-nowrap text-sm font-bold tabular-nums text-foreground">
+                {product.price} {product.currency ?? "BDT"}
+              </span>
+            ),
           },
           {
             key: "salePrice",

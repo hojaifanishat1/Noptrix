@@ -383,7 +383,7 @@ export default function DeliveryZonesWorkspace() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 px-4 pt-5 sm:px-6 sm:pt-6 lg:px-8">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">Delivery Zones</h1>

@@ -66,6 +66,7 @@ export interface AdminNavigationItem {
   readonly icon: ComponentType<{
     size?: number;
     strokeWidth?: number;
+    className?: string;
   }>;
   readonly permission?: string;
   readonly ownerOnly?: boolean;
@@ -78,6 +79,7 @@ export interface AdminNavigationSection {
   readonly icon: ComponentType<{
     size?: number;
     strokeWidth?: number;
+    className?: string;
   }>;
   readonly items: readonly AdminNavigationItem[];
   readonly ownerOnly?: boolean;

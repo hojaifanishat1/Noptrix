@@ -2,6 +2,8 @@
 
 import { DataTable } from "@/components/tables";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { createPortal } from "react-dom";
 import {
   Plus,
   Search,
@@ -9,7 +11,6 @@ import {
   Pencil,
   Trash2,
   X,
-  Save,
   Package,
   Star,
   Image as ImageIcon,
@@ -22,23 +23,10 @@ import { collectionsAdminApi } from "@/services/api/collections-admin.api";
 
 import type {
   Collection,
-  CollectionInput,
   CollectionStatus,
   ProductOption,
 } from "@/features/collections/collection.types";
 
-const initialForm: CollectionInput = {
-  name: "",
-  slug: "",
-  description: "",
-  image: "",
-  products: [],
-  status: "ACTIVE",
-  isFeatured: false,
-  sortOrder: 0,
-  seoTitle: "",
-  seoDescription: "",
-};
 
 function getErrorMessage(error: unknown): string {
   if (
@@ -61,10 +49,10 @@ function getErrorMessage(error: unknown): string {
 }
 
 export default function CollectionsPage() {
+  const router = useRouter();
   const [collections, setCollections] = useState<Collection[]>([]);
   const [products, setProducts] = useState<ProductOption[]>([]);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"" | CollectionStatus>("");
   const [featuredFilter, setFeaturedFilter] = useState("");
@@ -72,9 +60,6 @@ export default function CollectionsPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
 
-  const [formOpen, setFormOpen] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [form, setForm] = useState<CollectionInput>(initialForm);
 
   const [selectedCollection, setSelectedCollection] =
     useState<Collection | null>(null);
@@ -135,80 +120,14 @@ export default function CollectionsPage() {
   }, [products, productSearch]);
 
   function openCreateForm() {
-    setEditingId(null);
-    setForm(initialForm);
-    setFormOpen(true);
+    router.push("/admin/collections/new");
   }
 
   function openEditForm(collection: Collection) {
-    setEditingId(collection._id);
-
-    setForm({
-      name: collection.name,
-      slug: collection.slug,
-      description: collection.description ?? "",
-      image: collection.image ?? "",
-      products: collection.products.map((product) => product._id),
-      status: collection.status,
-      isFeatured: collection.isFeatured,
-      sortOrder: collection.sortOrder,
-      seoTitle: collection.seoTitle ?? "",
-      seoDescription: collection.seoDescription ?? "",
-    });
-
-    setFormOpen(true);
+    router.push(`/admin/collections/${collection._id}/edit`);
   }
 
-  function updateForm<K extends keyof CollectionInput>(
-    key: K,
-    value: CollectionInput[K],
-  ) {
-    setForm((previous) => ({
-      ...previous,
-      [key]: value,
-    }));
-  }
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    if (!form.name.trim()) {
-      alert("Collection name is required.");
-      return;
-    }
-
-    setSaving(true);
-
-    try {
-      const payload: CollectionInput = {
-        ...form,
-        name: form.name.trim(),
-        slug: form.slug?.trim() || undefined,
-        description: form.description?.trim() || undefined,
-        image: form.image?.trim() || undefined,
-        seoTitle: form.seoTitle?.trim() || undefined,
-        seoDescription: form.seoDescription?.trim() || undefined,
-        sortOrder: Number(form.sortOrder ?? 0),
-      };
-
-      if (editingId) {
-        await collectionsAdminApi.update(editingId, payload);
-        alert("Collection updated successfully.");
-      } else {
-        await collectionsAdminApi.create(payload);
-        alert("Collection created successfully.");
-      }
-
-      setFormOpen(false);
-      setForm(initialForm);
-      setEditingId(null);
-      await loadCollections();
-    } catch (error) {
-      alert(getErrorMessage(error));
-    } finally {
-      setSaving(false);
-    }
-  }
 
   async function handleDelete(collection: Collection) {
     if (
@@ -602,338 +521,297 @@ export default function CollectionsPage() {
         </div>
       </div>
 
-      {formOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4">
-          <div className="my-8 w-full max-w-3xl rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
-            <div className="mb-6 flex items-center justify-between">
-              <div>
-                <h2 className="text-xl font-bold">
-                  {editingId ? "Edit Collection" : "Create Collection"}
-                </h2>
-                <p className="mt-1 text-sm text-gray-500">
-                  Configure collection details, products and SEO.
-                </p>
-              </div>
-
-              <button
-                onClick={() => setFormOpen(false)}
-                className="rounded-lg p-2 hover:bg-gray-100 dark:hover:bg-gray-800"
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-5">
-              <div className="grid gap-4 md:grid-cols-2">
-                <label className="space-y-1.5">
-                  <span className="text-sm font-medium">Name *</span>
-                  <input
-                    required
-                    minLength={2}
-                    maxLength={120}
-                    value={form.name}
-                    onChange={(event) => updateForm("name", event.target.value)}
-                    className="w-full rounded-lg border px-3 py-2.5 dark:border-gray-700 dark:bg-gray-800"
-                    placeholder="Summer Collection"
-                  />
-                </label>
-
-                <label className="space-y-1.5">
-                  <span className="text-sm font-medium">Slug</span>
-                  <input
-                    maxLength={160}
-                    value={form.slug ?? ""}
-                    onChange={(event) => updateForm("slug", event.target.value)}
-                    className="w-full rounded-lg border px-3 py-2.5 dark:border-gray-700 dark:bg-gray-800"
-                    placeholder="summer-collection"
-                  />
-                </label>
-              </div>
-
-              <label className="block space-y-1.5">
-                <span className="text-sm font-medium">Description</span>
-                <textarea
-                  rows={3}
-                  maxLength={5000}
-                  value={form.description ?? ""}
-                  onChange={(event) =>
-                    updateForm("description", event.target.value)
-                  }
-                  className="w-full rounded-lg border px-3 py-2.5 dark:border-gray-700 dark:bg-gray-800"
-                />
-              </label>
-
-              <label className="block space-y-1.5">
-                <span className="text-sm font-medium">Image URL</span>
-                <input
-                  type="url"
-                  value={form.image ?? ""}
-                  onChange={(event) => updateForm("image", event.target.value)}
-                  className="w-full rounded-lg border px-3 py-2.5 dark:border-gray-700 dark:bg-gray-800"
-                  placeholder="https://example.com/image.jpg"
-                />
-              </label>
-
-              <div className="grid gap-4 md:grid-cols-3">
-                <label className="space-y-1.5">
-                  <span className="text-sm font-medium">Status</span>
-                  <select
-                    value={form.status}
-                    onChange={(event) =>
-                      updateForm(
-                        "status",
-                        event.target.value as CollectionStatus,
-                      )
-                    }
-                    className="w-full rounded-lg border px-3 py-2.5 dark:border-gray-700 dark:bg-gray-800"
+      {selectedCollection &&
+        createPortal(
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm sm:p-5"
+          onClick={(event) => {
+            if (event.target === event.currentTarget && !productSaving) {
+              setSelectedCollection(null);
+            }
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="manage-products-title"
+            className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl"
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between gap-4 border-b border-border px-5 py-4 sm:px-6">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <Package size={19} className="shrink-0 text-primary" />
+                  <h2
+                    id="manage-products-title"
+                    className="text-lg font-bold text-foreground"
                   >
-                    <option value="ACTIVE">Active</option>
-                    <option value="INACTIVE">Inactive</option>
-                  </select>
-                </label>
-
-                <label className="space-y-1.5">
-                  <span className="text-sm font-medium">Sort Order</span>
-                  <input
-                    type="number"
-                    min={0}
-                    max={100000}
-                    value={form.sortOrder ?? 0}
-                    onChange={(event) =>
-                      updateForm("sortOrder", Number(event.target.value))
-                    }
-                    className="w-full rounded-lg border px-3 py-2.5 dark:border-gray-700 dark:bg-gray-800"
-                  />
-                </label>
-
-                <label className="flex items-center gap-2 self-end pb-3">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(form.isFeatured)}
-                    onChange={(event) =>
-                      updateForm("isFeatured", event.target.checked)
-                    }
-                    className="h-4 w-4"
-                  />
-                  <span className="text-sm font-medium">Featured</span>
-                </label>
-              </div>
-
-              <div className="space-y-3 rounded-xl border p-4 dark:border-gray-700">
-                <h3 className="font-semibold">SEO Settings</h3>
-
-                <label className="block space-y-1.5">
-                  <span className="text-sm">SEO Title</span>
-                  <input
-                    maxLength={160}
-                    value={form.seoTitle ?? ""}
-                    onChange={(event) =>
-                      updateForm("seoTitle", event.target.value)
-                    }
-                    className="w-full rounded-lg border px-3 py-2.5 dark:border-gray-700 dark:bg-gray-800"
-                  />
-                </label>
-
-                <label className="block space-y-1.5">
-                  <span className="text-sm">SEO Description</span>
-                  <textarea
-                    rows={2}
-                    maxLength={320}
-                    value={form.seoDescription ?? ""}
-                    onChange={(event) =>
-                      updateForm("seoDescription", event.target.value)
-                    }
-                    className="w-full rounded-lg border px-3 py-2.5 dark:border-gray-700 dark:bg-gray-800"
-                  />
-                </label>
-              </div>
-
-              {!editingId && (
-                <div className="space-y-2">
-                  <h3 className="font-semibold">Initial Products</h3>
-                  <p className="text-xs text-gray-500">
-                    Select products to include when creating this collection.
-                  </p>
-
-                  <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border p-3 dark:border-gray-700">
-                    {products.map((product) => (
-                      <label
-                        key={product._id}
-                        className="flex cursor-pointer items-center gap-2 rounded p-2 hover:bg-gray-50 dark:hover:bg-gray-800"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={(form.products ?? []).includes(product._id)}
-                          onChange={() => {
-                            const current = form.products ?? [];
-                            updateForm(
-                              "products",
-                              current.includes(product._id)
-                                ? current.filter((id) => id !== product._id)
-                                : [...current, product._id],
-                            );
-                          }}
-                        />
-                        <span className="text-sm">{product.name}</span>
-                      </label>
-                    ))}
-
-                    {products.length === 0 && (
-                      <p className="text-sm text-gray-500">
-                        No products available.
-                      </p>
-                    )}
-                  </div>
+                    Manage Products
+                  </h2>
                 </div>
-              )}
-
-              <div className="flex justify-end gap-3 border-t pt-5 dark:border-gray-800">
-                <button
-                  type="button"
-                  onClick={() => setFormOpen(false)}
-                  className="rounded-lg border px-4 py-2.5 dark:border-gray-700"
-                >
-                  Cancel
-                </button>
-
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 font-medium text-white hover:bg-blue-700 disabled:opacity-50"
-                >
-                  {saving ? (
-                    <Loader2 className="animate-spin" size={17} />
-                  ) : (
-                    <Save size={17} />
-                  )}
-                  {editingId ? "Save Changes" : "Create Collection"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {selectedCollection && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4">
-          <div className="my-8 w-full max-w-3xl rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
-            <div className="mb-5 flex items-center justify-between">
-              <div>
-                <h2 className="text-xl font-bold">Manage Products</h2>
-                <p className="text-sm text-gray-500">
+                <p className="mt-1 truncate text-sm text-muted-foreground">
                   {selectedCollection.name}
                 </p>
               </div>
 
               <button
+                type="button"
+                disabled={productSaving}
                 onClick={() => setSelectedCollection(null)}
-                className="rounded-lg p-2 hover:bg-gray-100 dark:hover:bg-gray-800"
+                aria-label="Close product manager"
+                className="shrink-0 rounded-lg p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-50"
               >
-                <X size={20} />
+                <X size={19} />
               </button>
             </div>
 
-            <div className="mb-5 space-y-3">
-              <h3 className="font-semibold">
-                Assigned Products ({selectedCollection.products.length})
-              </h3>
-
-              {selectedCollection.products.length === 0 ? (
-                <p className="rounded-lg bg-gray-50 p-4 text-sm text-gray-500 dark:bg-gray-800">
-                  No products assigned to this collection.
-                </p>
-              ) : (
-                <div className="max-h-52 space-y-2 overflow-y-auto">
-                  {selectedCollection.products.map((product) => (
-                    <div
-                      key={product._id}
-                      className="flex items-center justify-between rounded-lg border p-3 dark:border-gray-700"
-                    >
-                      <span className="text-sm font-medium">
-                        {product.name}
-                      </span>
-
-                      <button
-                        disabled={productSaving}
-                        onClick={() => void handleRemoveProduct(product._id)}
-                        className="rounded-lg p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
-                        title="Remove product"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-                  ))}
+            {/* Content */}
+            <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
+              {/* Assigned products */}
+              <section className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="font-semibold text-foreground">
+                      Assigned Products
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      Products currently included in this collection
+                    </p>
+                  </div>
+                  <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold text-foreground">
+                    {selectedCollection.products.length} assigned
+                  </span>
                 </div>
-              )}
-            </div>
 
-            <div className="space-y-3 border-t pt-5 dark:border-gray-800">
-              <h3 className="font-semibold">Add Products</h3>
+                {selectedCollection.products.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border px-4 py-8 text-center">
+                    <Package size={25} className="mb-2 text-muted-foreground" />
+                    <p className="text-sm font-medium text-foreground">
+                      No products assigned yet
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Select products below to add them to this collection.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {selectedCollection.products.map((product) => {
+                      const image =
+                        product.image ||
+                        product.images?.find(
+                          (item) => item.url || item.imageUrl,
+                        )?.url ||
+                        product.images?.find((item) => item.imageUrl)
+                          ?.imageUrl;
 
-              <div className="relative">
-                <Search
-                  size={17}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-                />
-                <input
-                  value={productSearch}
-                  onChange={(event) => setProductSearch(event.target.value)}
-                  placeholder="Search products..."
-                  className="w-full rounded-lg border py-2.5 pl-10 pr-3 dark:border-gray-700 dark:bg-gray-800"
-                />
-              </div>
+                      return (
+                        <div
+                          key={product._id}
+                          className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-card p-3"
+                        >
+                          {image ? (
+                            <img
+                              src={image}
+                              alt={product.name}
+                              className="h-12 w-12 shrink-0 rounded-lg border border-border object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                              <ImageIcon size={19} />
+                            </div>
+                          )}
 
-              <div className="max-h-52 space-y-1 overflow-y-auto rounded-lg border p-2 dark:border-gray-700">
-                {filteredProducts
-                  .filter(
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-medium text-foreground">
+                              {product.name}
+                            </p>
+                            {product.sku && (
+                              <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                                SKU: {product.sku}
+                              </p>
+                            )}
+                          </div>
+
+                          <button
+                            type="button"
+                            disabled={productSaving}
+                            onClick={() =>
+                              void handleRemoveProduct(product._id)
+                            }
+                            title="Remove product"
+                            aria-label={`Remove ${product.name}`}
+                            className="shrink-0 rounded-lg p-2 text-muted-foreground transition hover:bg-red-50 hover:text-red-600 disabled:opacity-40 dark:hover:bg-red-950/40"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+
+              <div className="border-t border-border" />
+
+              {/* Available products */}
+              <section className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="font-semibold text-foreground">
+                      Add Products
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      Search and select products to add
+                    </p>
+                  </div>
+                  <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold text-foreground">
+                    {selectedProductIds.length} selected
+                  </span>
+                </div>
+
+                <div className="relative">
+                  <Search
+                    size={17}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+                  />
+                  <input
+                    type="search"
+                    value={productSearch}
+                    onChange={(event) => setProductSearch(event.target.value)}
+                    placeholder="Search by product name..."
+                    aria-label="Search available products"
+                    className="w-full rounded-xl border border-border bg-background py-3 pl-10 pr-4 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15"
+                  />
+                </div>
+
+                {selectedProductIds.length > 0 && (
+                  <div className="flex items-center justify-between gap-3 rounded-lg bg-primary/5 px-3 py-2">
+                    <p className="text-xs font-medium text-foreground">
+                      {selectedProductIds.length} product(s) selected
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedProductIds([])}
+                      className="text-xs font-semibold text-primary hover:underline"
+                    >
+                      Clear selection
+                    </button>
+                  </div>
+                )}
+
+                {(() => {
+                  const availableProducts = filteredProducts.filter(
                     (product) =>
                       !selectedCollection.products.some(
                         (assigned) => assigned._id === product._id,
                       ),
-                  )
-                  .map((product) => (
-                    <label
-                      key={product._id}
-                      className="flex cursor-pointer items-center gap-3 rounded-lg p-2 hover:bg-gray-50 dark:hover:bg-gray-800"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={selectedProductIds.includes(product._id)}
-                        onChange={() => toggleProductSelection(product._id)}
+                  );
+
+                  return availableProducts.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-border px-4 py-9 text-center">
+                      <Search
+                        size={23}
+                        className="mx-auto mb-2 text-muted-foreground"
                       />
-                      <span className="text-sm">{product.name}</span>
-                    </label>
-                  ))}
+                      <p className="text-sm font-medium text-foreground">
+                        {products.length === 0
+                          ? "No products available"
+                          : productSearch.trim()
+                            ? "No matching available products"
+                            : "All products are already assigned"}
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Try another search or check the assigned products above.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="max-h-72 space-y-1 overflow-y-auto rounded-xl border border-border p-2">
+                      {availableProducts.map((product) => {
+                        const selected = selectedProductIds.includes(
+                          product._id,
+                        );
 
-                {filteredProducts.length === 0 && (
-                  <p className="p-3 text-sm text-gray-500">
-                    No matching products found.
-                  </p>
-                )}
-              </div>
+                        return (
+                          <label
+                            key={product._id}
+                            className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition ${
+                              selected
+                                ? "border-primary/40 bg-primary/5"
+                                : "border-transparent hover:bg-muted"
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={selected}
+                              disabled={productSaving}
+                              onChange={() =>
+                                toggleProductSelection(product._id)
+                              }
+                              className="h-4 w-4 shrink-0 accent-primary"
+                            />
 
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-sm text-gray-500">
-                  {selectedProductIds.length} selected
-                </p>
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-sm font-medium text-foreground">
+                                {product.name}
+                              </span>
+                              {product.slug && (
+                                <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                                  {product.slug}
+                                </span>
+                              )}
+                            </span>
+
+                            {selected && (
+                              <span className="shrink-0 text-xs font-semibold text-primary">
+                                Selected
+                              </span>
+                            )}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
+              </section>
+            </div>
+
+            {/* Footer */}
+            <div className="flex flex-col-reverse gap-3 border-t border-border bg-card px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+              <p className="text-xs text-muted-foreground">
+                {selectedCollection.products.length} assigned ·{" "}
+                {selectedProductIds.length} ready to add
+              </p>
+
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  disabled={productSaving}
+                  onClick={() => setSelectedCollection(null)}
+                  className="rounded-lg border border-border px-4 py-2.5 text-sm font-medium text-foreground transition hover:bg-muted disabled:opacity-50"
+                >
+                  Close
+                </button>
 
                 <button
+                  type="button"
                   disabled={
                     productSaving || selectedProductIds.length === 0
                   }
                   onClick={() => void handleAddProducts()}
-                  className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {productSaving && (
-                    <Loader2 className="animate-spin" size={16} />
+                  {productSaving ? (
+                    <Loader2 size={16} className="animate-spin" />
+                  ) : (
+                    <Plus size={16} />
                   )}
-                  <Plus size={16} />
                   Add Selected Products
                 </button>
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );
