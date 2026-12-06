@@ -249,7 +249,7 @@ function createForm(product?: Product): FormState {
         ? ""
         : String(product.compareAtPrice),
     costPrice: product.costPrice === undefined ? "" : String(product.costPrice),
-    salePrice: product.salePrice === undefined ? "" : String(product.salePrice),
+    salePrice: product.salePrice === undefined || product.salePrice === null ? "" : String(product.salePrice),
     saleStartsAt: toDateTimeLocal(product.saleStartsAt),
     saleEndsAt: toDateTimeLocal(product.saleEndsAt),
     currency: product.currency ?? "BDT",
@@ -888,7 +888,8 @@ export default function AdminProductsPage() {
         return false;
       }
 
-      const price = Number(form.price);
+      const priceInput = form.price.trim();
+      const price = priceInput === "" ? Number.NaN : Number(priceInput);
       if (!Number.isFinite(price) || price < 0) {
         alert("Enter a valid product price before continuing.");
         return false;
@@ -973,7 +974,8 @@ export default function AdminProductsPage() {
       return;
     }
 
-    const price = Number(form.price);
+    const priceInput = form.price.trim();
+    const price = priceInput === "" ? Number.NaN : Number(priceInput);
     const compareAtPrice =
       form.compareAtPrice.trim() === ""
         ? undefined
@@ -1008,14 +1010,16 @@ export default function AdminProductsPage() {
       return;
     }
 
-    if (
-      salePrice !== undefined &&
-      (!Number.isFinite(salePrice) || salePrice < 0 || salePrice >= price)
-    ) {
-      alert(
-        "Sale price must be a non-negative amount below the regular price.",
-      );
-      return;
+    if (salePrice !== undefined) {
+      if (!Number.isFinite(salePrice) || salePrice < 0) {
+        alert("Please enter a valid sale price.");
+        return;
+      }
+
+      if (salePrice >= price) {
+        alert("Sale price must be below the regular price.");
+        return;
+      }
     }
 
     if (
@@ -2122,8 +2126,8 @@ export default function AdminProductsPage() {
       </>}
 
       {modalOpen && (
-        <section className="mx-auto w-full max-w-[1200px] space-y-6 rounded-2xl border border-border bg-card p-4 sm:p-6 lg:p-8">
-            <div className="flex items-center justify-between gap-3 border-b border-border pb-5">
+        <section className="mx-auto w-full max-w-[1200px] overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+            <div className="flex items-center justify-between gap-3 border-b border-border bg-muted/20 px-4 py-5 sm:px-6 lg:px-8">
               <div>
                 <h2 className="text-xl font-bold">
                   {editingId ? "Edit Product" : "Create Product"}
@@ -2141,9 +2145,26 @@ export default function AdminProductsPage() {
               </button>
             </div>
 
+            <div className="border-b border-border bg-muted/10 px-4 py-4 sm:px-6 lg:px-8">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Product setup progress
+              </span>
+              <span className="text-xs font-semibold tabular-nums text-foreground">
+                Step {activeWizardStep + 1} of {PRODUCT_WIZARD_STEPS.length}
+              </span>
+            </div>
+            <div className="mb-4 h-1.5 overflow-hidden rounded-full bg-muted">
+              <div
+                className="h-full rounded-full bg-primary transition-all duration-300"
+                style={{
+                  width: `${((activeWizardStep + 1) / PRODUCT_WIZARD_STEPS.length) * 100}%`,
+                }}
+              />
+            </div>
             <nav
               aria-label="Product creation steps"
-              className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7"
+              className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7"
             >
               {PRODUCT_WIZARD_STEPS.map((step, index) => (
                 <button
@@ -2158,25 +2179,38 @@ export default function AdminProductsPage() {
                       setActiveWizardStep(index);
                     }
                   }}
-                  className={`rounded-lg border px-3 py-2 text-left text-xs font-medium ${
+                  className={`group flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
                     activeWizardStep === index
-                      ? "border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300"
-                      : "border-gray-200 text-gray-600 dark:border-gray-700 dark:text-gray-300"
+                      ? "border-primary/50 bg-primary/10 text-primary shadow-sm"
+                      : index < activeWizardStep
+                        ? "border-primary/20 bg-primary/5 text-foreground hover:border-primary/40"
+                        : "border-border bg-card text-muted-foreground hover:border-primary/30 hover:bg-muted/50"
                   }`}
                 >
-                  <span className="mr-1 opacity-60">{index + 1}.</span>
-                  {step}
+                  <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[11px] ${
+                    activeWizardStep === index
+                      ? "bg-primary text-primary-foreground"
+                      : index < activeWizardStep
+                        ? "bg-primary/15 text-primary"
+                        : "bg-muted text-muted-foreground"
+                  }`}>
+                    {index + 1}
+                  </span>
+                  <span className="truncate">{step}</span>
                 </button>
               ))}
             </nav>
+            </div>
 
-            <form noValidate onSubmit={handleSubmit} className="space-y-7">
+            <form noValidate onSubmit={handleSubmit} className="space-y-7 px-4 py-6 sm:px-6 lg:px-8">
               <section
                 className={activeWizardStep === 0 ? "space-y-4" : "hidden"}
               >
-                <h3 className="border-b pb-2 font-semibold dark:border-gray-700">
-                  Basic Information
-                </h3>
+                <div className="mb-5">
+                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">01 / Product details</p>
+                  <h3 className="mt-1 text-lg font-bold tracking-tight text-foreground">Basic Information</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">Start with a clear name, product type and customer-facing description.</p>
+                </div>
 
                 <div className="grid gap-4 md:grid-cols-2">
                   <Field label="Product Name *">
@@ -2370,9 +2404,11 @@ export default function AdminProductsPage() {
               <section
                 className={activeWizardStep === 0 ? "space-y-4" : "hidden"}
               >
-                <h3 className="border-b pb-2 font-semibold dark:border-gray-700">
-                  Pricing
-                </h3>
+                <div className="mb-5">
+                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">02 / Commercial details</p>
+                  <h3 className="mt-1 text-lg font-bold tracking-tight text-foreground">Pricing</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">Set your regular price, costs and optional promotional pricing.</p>
+                </div>
 
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                   <Field label="Price *">
@@ -2471,9 +2507,11 @@ export default function AdminProductsPage() {
               <section
                 className={activeWizardStep === 0 ? "space-y-4" : "hidden"}
               >
-                <h3 className="border-b pb-2 font-semibold dark:border-gray-700">
-                  Product Identifiers
-                </h3>
+                <div className="mb-5">
+                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">03 / Product identity</p>
+                  <h3 className="mt-1 text-lg font-bold tracking-tight text-foreground">Product Identifiers</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">Add SKU, barcode and display order to keep your catalog organized.</p>
+                </div>
 
                 <div className="grid gap-4 md:grid-cols-3">
                   <Field label="SKU">
@@ -3675,7 +3713,11 @@ export default function AdminProductsPage() {
                 </label>
               </section>
 
-              <div className="flex justify-end gap-3 border-t pt-5 dark:border-gray-700">
+              <div className="sticky bottom-0 -mx-4 flex flex-col-reverse justify-between gap-3 border-t border-border bg-card/95 px-4 py-4 backdrop-blur sm:-mx-6 sm:flex-row sm:items-center sm:px-6 lg:-mx-8 lg:px-8">
+                <p className="hidden text-xs text-muted-foreground sm:block">
+                  Your product information is kept in this form until you submit.
+                </p>
+                <div className="flex flex-wrap justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
@@ -3712,6 +3754,7 @@ export default function AdminProductsPage() {
                       : "Create Product"
                     : `Continue to ${PRODUCT_WIZARD_STEPS[activeWizardStep + 1]}`}
                 </button>
+                </div>
               </div>
             </form>
           </section>
