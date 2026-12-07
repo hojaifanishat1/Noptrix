@@ -6,6 +6,7 @@ import type { ApiResponse } from "@/types/api";
 
 interface CustomerRefreshResponse {
     accessToken: string;
+    sessionId: string;
 }
 
 const refreshClient = axios.create({
@@ -32,7 +33,9 @@ export function refreshCustomerAccessToken(): Promise<CustomerRefreshResponse> {
                 if (
                     !data ||
                     typeof data.accessToken !== "string" ||
-                    !data.accessToken.trim()
+                    !data.accessToken.trim() ||
+                    typeof data.sessionId !== "string" ||
+                    !data.sessionId.trim()
                 ) {
                     throw new Error(
                         "Customer refresh did not return a valid access token.",

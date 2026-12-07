@@ -408,11 +408,12 @@ export const restoreAuthSession =
 */
 
 export const logout = async (): Promise<void> => {
-    try {
-        const user =
-            useAuthStore.getState().user;
+    const user = useAuthStore.getState().user;
+    const stored = authStorage.get();
+    const accountType = user?.accountType ?? stored?.accountType;
 
-        switch (user?.accountType) {
+    try {
+        switch (accountType) {
             case "OWNER":
                 await ownerAuthApi.logout();
                 break;
@@ -426,7 +427,8 @@ export const logout = async (): Promise<void> => {
                 break;
 
             case "USER": {
-                const sessionId = authStorage.get()?.sessionId;
+                const sessionId = stored?.sessionId;
+
                 if (sessionId) {
                     await customerAuthApi.logout(sessionId);
                 }
@@ -441,6 +443,11 @@ export const logout = async (): Promise<void> => {
                 await authApi.logout();
                 break;
         }
+    } catch (error: unknown) {
+        console.error(
+            "[Logout] Server logout failed; clearing local session.",
+            error,
+        );
     } finally {
         tokenStorage.clear();
         authStorage.clear();

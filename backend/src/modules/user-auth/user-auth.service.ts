@@ -501,7 +501,7 @@ export const loginUser = async (
 
 export const refreshUserAccessToken = async (
   refreshToken: string,
-): Promise<UserTokenPair> => {
+): Promise<UserTokenPair & { sessionId: string }> => {
   /*
    * Safely verify JWT signature,
    * expiry and token type.
@@ -630,7 +630,10 @@ export const refreshUserAccessToken = async (
 
   await touchSession(newSession._id.toString());
 
-  return tokens;
+  return {
+    ...tokens,
+    sessionId: newSession._id.toString(),
+  };
 };
 
 /*

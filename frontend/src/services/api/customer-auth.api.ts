@@ -83,7 +83,7 @@ export const customerAuthApi = {
     |--------------------------------------------------------------------------
     */
 
-    async refresh(): Promise<{ accessToken: string }> {
+    async refresh(): Promise<{ accessToken: string; sessionId: string }> {
         return refreshCustomerAccessToken();
     },
 

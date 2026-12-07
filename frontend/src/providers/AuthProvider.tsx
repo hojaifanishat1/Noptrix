@@ -367,6 +367,7 @@ export function AuthProvider({
                     */
 
                     let user: AuthUser;
+                    let restoredSessionId = stored.sessionId;
 
                     switch (
                         stored.accountType
@@ -385,6 +386,19 @@ export function AuthProvider({
                             }
 
                             tokenStorage.set(response.accessToken);
+
+                            if (!response.sessionId) {
+                                throw new Error(
+                                    "Customer refresh did not return a session ID.",
+                                );
+                            }
+
+                            restoredSessionId = response.sessionId;
+
+                            authStorage.set({
+                                ...stored,
+                                sessionId: restoredSessionId,
+                            });
 
                             try {
                                 user = await customerAuthApi.getMe();
@@ -463,8 +477,8 @@ export function AuthProvider({
                         role:
                             user.role,
 
-                        ...(user.accountType === "USER" && stored.sessionId
-                            ? { sessionId: stored.sessionId }
+                        ...(user.accountType === "USER" && restoredSessionId
+                            ? { sessionId: restoredSessionId }
                             : {}),
                     });
                 } catch (error: unknown) {

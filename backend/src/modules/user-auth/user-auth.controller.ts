@@ -232,6 +232,7 @@ export const refreshToken = asyncHandler(
 
       data: {
         accessToken: tokens.accessToken,
+        sessionId: tokens.sessionId,
       },
     });
   },
