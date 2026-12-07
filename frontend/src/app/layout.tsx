@@ -5,6 +5,7 @@ import "./globals.css";
 import { AppProvider } from "@/providers/AppProvider";
 import { ThemeProvider } from "@/providers/ThemeProvider";
 import PlatformFavicon from "@/components/branding/PlatformFavicon";
+import CustomerNavigationGate from "@/components/navigation/CustomerNavigationGate";
 
 export const metadata: Metadata = {
   title: "NOPTRIX",
@@ -41,7 +42,7 @@ export default function RootLayout({
         <ThemeProvider>
           <AppProvider>
             <PlatformFavicon />
-            {children}
+            <CustomerNavigationGate>{children}</CustomerNavigationGate>
           </AppProvider>
         </ThemeProvider>
       </body>

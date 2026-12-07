@@ -20,7 +20,7 @@ export const ROUTES = {
 
     CHECKOUT: "/checkout",
 
-    TRACK_ORDER: "/track-order",
+    TRACK_ORDER: "/account/track-order",
 
     /*
     |--------------------------------------------------------------------------

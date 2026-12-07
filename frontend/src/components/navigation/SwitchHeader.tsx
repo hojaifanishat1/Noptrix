@@ -1,10 +1,24 @@
 "use client";
 
 import { useEffect, useState } from "react";
-type StoreMode = "NOPTRIX" | "MINUTES";
+export type StoreMode = "NOPTRIX" | "MINUTES";
 
-export default function SwitchHeader() {
-  const [active, setActive] = useState<StoreMode>("NOPTRIX");
+type SwitchHeaderProps = {
+  activeMode?: StoreMode;
+  onModeChange?: (mode: StoreMode) => void;
+};
+
+export default function SwitchHeader({
+  activeMode,
+  onModeChange,
+}: SwitchHeaderProps) {
+  const [internalActive, setInternalActive] = useState<StoreMode>("NOPTRIX");
+  const active = activeMode ?? internalActive;
+
+  const selectMode = (mode: StoreMode) => {
+    if (activeMode === undefined) setInternalActive(mode);
+    onModeChange?.(mode);
+  };
   const [compact, setCompact] = useState(false);
 
   useEffect(() => {
@@ -574,7 +588,7 @@ export default function SwitchHeader() {
             type="button"
             className={`switch-box ${active === "NOPTRIX" ? "active" : ""}`}
             aria-pressed={active === "NOPTRIX"}
-            onClick={() => setActive("NOPTRIX")}
+            onClick={() => selectMode("NOPTRIX")}
           >
             <span className="switch-box-title">NOPTRIX</span>
             <span className="switch-box-caption">Everyday Shopping</span>
@@ -584,7 +598,7 @@ export default function SwitchHeader() {
             type="button"
             className={`switch-box ${active === "MINUTES" ? "active" : ""}`}
             aria-pressed={active === "MINUTES"}
-            onClick={() => setActive("MINUTES")}
+            onClick={() => selectMode("MINUTES")}
           >
             <span className="switch-box-title">NOPTRIX</span>
 
