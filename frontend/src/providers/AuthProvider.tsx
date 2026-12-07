@@ -462,6 +462,10 @@ export function AuthProvider({
 
                         role:
                             user.role,
+
+                        ...(user.accountType === "USER" && stored.sessionId
+                            ? { sessionId: stored.sessionId }
+                            : {}),
                     });
                 } catch (error: unknown) {
                     console.error(

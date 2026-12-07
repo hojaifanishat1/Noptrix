@@ -1,210 +1,170 @@
 "use client";
 
-import {
-    useEffect,
-    useState,
-} from "react";
-
+import { useState } from "react";
 import Link from "next/link";
-
+import { useRouter } from "next/navigation";
 import {
-    customerAuthApi,
-} from "@/services/api/customer-auth.api";
+  LayoutDashboard,
+  Package,
+  Truck,
+  Heart,
+  UserRound,
+  MapPin,
+  Ticket,
+  Gift,
+  Users,
+  Star,
+  Bell,
+  Headset,
+  ShieldCheck,
+  LogOut,
+  ChevronRight,
+} from "lucide-react";
 
-import type {
-    AuthUser,
-} from "@/types/auth";
+import { logout } from "@/features/auth/auth-actions";
+
+const sections = [
+  {
+    title: "SHOPPING",
+    items: [
+      { label: "My Orders", description: "View your order history", href: "/account/orders", icon: Package },
+      { label: "Track Order", description: "Track your delivery", href: "/account/track-order", icon: Truck },
+      { label: "Wishlist", description: "Your saved products", href: "/account/wishlist", icon: Heart },
+    ],
+  },
+  {
+    title: "PERSONAL INFORMATION",
+    items: [
+      { label: "My Profile", description: "Your personal information", href: "/account/profile", icon: UserRound },
+      { label: "Saved Addresses", description: "Manage delivery addresses", href: "/account/addresses", icon: MapPin },
+    ],
+  },
+  {
+    title: "BENEFITS",
+    items: [
+      { label: "Coupons & Offers", description: "Available discounts", href: "/account/coupons", icon: Ticket },
+      { label: "Rewards", description: "Your rewards and points", href: "/account/rewards", icon: Gift },
+      { label: "Referrals", description: "Invite friends", href: "/account/referrals", icon: Users },
+      { label: "My Reviews", description: "Your product reviews", href: "/account/reviews", icon: Star },
+    ],
+  },
+  {
+    title: "PREFERENCES & SUPPORT",
+    items: [
+      { label: "Notifications", description: "Your account notifications", href: "/account/notifications", icon: Bell },
+      { label: "Security", description: "Account security settings", href: "/account/security", icon: ShieldCheck },
+      { label: "Customer Support", description: "Get help from NOPTRIX", href: "/account/support", icon: Headset },
+    ],
+  },
+];
 
 export default function AccountPage() {
-    const [user, setUser] =
-        useState<AuthUser | null>(null);
+  const router = useRouter();
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
 
-    const [loading, setLoading] =
-        useState(true);
+  const handleLogout = async () => {
+    if (loggingOut) return;
 
-    const [error, setError] =
-        useState("");
+    setLoggingOut(true);
+    setLogoutError("");
 
-    useEffect(() => {
-        const loadCustomer =
-            async () => {
-                try {
-                    const customer =
-                        await customerAuthApi.getMe();
-
-                    setUser(customer);
-                } catch (error) {
-                    setError(
-                        error instanceof Error
-                            ? error.message
-                            : "Unable to load your account.",
-                    );
-                } finally {
-                    setLoading(false);
-                }
-            };
-
-        void loadCustomer();
-    }, []);
-
-    if (loading) {
-        return (
-            <main className="flex min-h-screen items-center justify-center px-4">
-                <p className="text-gray-600">
-                    Loading your account...
-                </p>
-            </main>
-        );
+    try {
+      await logout();
+      router.replace("/customer/login");
+    } catch {
+      setLogoutError("Unable to complete logout. Please try again.");
+      setLoggingOut(false);
     }
+  };
 
-    if (error) {
-        return (
-            <main className="flex min-h-screen items-center justify-center px-4">
-                <div className="text-center">
-                    <h1 className="text-2xl font-bold">
-                        Unable to load account
-                    </h1>
+  return (
+    <main>
+      <header className="mb-8">
+        <div className="flex items-center gap-3">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
+            <LayoutDashboard size={23} />
+          </div>
 
-                    <p className="mt-3 text-sm text-red-600">
-                        {error}
-                    </p>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+              My Account
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Manage your NOPTRIX account
+            </p>
+          </div>
+        </div>
+      </header>
 
-                    <Link
-                        href="/customer/login"
-                        className="mt-6 inline-block font-medium underline"
-                    >
-                        Back to login
-                    </Link>
-                </div>
-            </main>
-        );
-    }
-
-    return (
-        <main className="min-h-screen px-4 py-12">
-            <div className="mx-auto max-w-3xl">
-                <h1 className="text-3xl font-bold">
-                    My Account
-                </h1>
-
-                <div className="mt-8 rounded-xl border p-6">
-                    <h2 className="text-xl font-semibold">
-                        {user?.name ?? "Customer"}
-                    </h2>
-
-                    <div className="mt-4 space-y-2 text-sm">
-                        <p>
-                            <span className="font-medium">
-                                Email:
-                            </span>{" "}
-                            {user?.email}
-                        </p>
-
-                        {user?.phone && (
-                            <p>
-                                <span className="font-medium">
-                                    Phone:
-                                </span>{" "}
-                                {user.phone}
-                            </p>
-                        )}
-
-                        <p>
-                            <span className="font-medium">
-                                Account:
-                            </span>{" "}
-                            {user?.accountType}
-                        </p>
-                    </div>
-                </div>
-
-
-                <section className="mt-6 rounded-xl border border-blue-200 bg-blue-50 p-6">
-                    <div className="flex items-start gap-4">
-                        <div className="rounded-full bg-white p-3 text-blue-700">
-                            <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                width="24"
-                                height="24"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="1.8"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                aria-hidden="true"
-                            >
-                                <path d="M3 21h18" />
-                                <path d="M5 21V7l8-4v18" />
-                                <path d="M19 21V11l-6-4" />
-                                <path d="M9 9v.01M9 12v.01M9 15v.01M9 18v.01" />
-                            </svg>
-                        </div>
-                        <div className="min-w-0 flex-1">
-                            <h2 className="text-xl font-semibold">
-                                Become a Seller
-                            </h2>
-                            <p className="mt-2 text-sm text-gray-600">
-                                Apply to sell your products on NOPTRIX and track your application status.
-                            </p>
-                            <Link
-                                href="/seller-application"
-                                className="mt-4 inline-flex items-center justify-center rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
-                            >
-                                Apply to Become a Seller
-                            </Link>
-                        </div>
-                    </div>
-                </section>
-
-                <section className="mt-6 rounded-xl border p-6">
-                    <div className="flex items-start gap-4">
-                        <div className="rounded-full bg-blue-100 p-3 text-blue-700">
-                            <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                width="24"
-                                height="24"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="1.8"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                aria-hidden="true"
-                            >
-                                <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z" />
-                            </svg>
-                        </div>
-
-                        <div className="min-w-0 flex-1">
-                            <h2 className="text-xl font-semibold">
-                                Need help?
-                            </h2>
-
-                            <p className="mt-2 text-sm text-gray-600">
-                                Contact the NOPTRIX support team about your
-                                orders, payments, delivery, or account.
-                            </p>
-
-                            <Link
-                                href="/account/support"
-                                className="mt-4 inline-flex items-center justify-center rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
-                            >
-                                Open Live Chat
-                            </Link>
-                        </div>
-                    </div>
-                </section>
-
-                <div className="mt-6">
-                    <Link
-                        href="/"
-                        className="font-medium underline"
-                    >
-                        Continue shopping
-                    </Link>
-                </div>
+      <div className="overflow-hidden rounded-2xl border border-border bg-background">
+        {sections.map((section, sectionIndex) => (
+          <section key={section.title}>
+            <div className="bg-muted/40 px-5 py-3">
+              <h2 className="text-[11px] font-bold tracking-[0.14em] text-muted-foreground">
+                {section.title}
+              </h2>
             </div>
-        </main>
-    );
+
+            <div className="divide-y divide-border">
+              {section.items.map((item) => {
+                const Icon = item.icon;
+
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className="group flex min-h-[76px] items-center gap-4 px-5 py-3 transition-colors hover:bg-muted/50"
+                  >
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                      <Icon size={19} strokeWidth={1.8} />
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-foreground">
+                        {item.label}
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {item.description}
+                      </p>
+                    </div>
+
+                    <ChevronRight
+                      size={18}
+                      className="shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1"
+                    />
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        ))}
+      </div>
+
+      <div className="mt-5 overflow-hidden rounded-2xl border border-border bg-background">
+        <button
+          type="button"
+          onClick={handleLogout}
+          disabled={loggingOut}
+          className="flex min-h-[64px] w-full items-center gap-4 px-5 py-3 text-left transition-colors hover:bg-muted/50 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-500/10 text-red-600">
+            <LogOut size={19} />
+          </div>
+
+          <span className="flex-1 text-sm font-semibold text-red-600">
+            {loggingOut ? "Logging out..." : "Logout"}
+          </span>
+
+          <ChevronRight size={18} className="text-muted-foreground" />
+        </button>
+
+        {logoutError && (
+          <p role="alert" className="border-t border-border px-5 py-3 text-sm text-red-600">
+            {logoutError}
+          </p>
+        )}
+      </div>
+    </main>
+  );
 }

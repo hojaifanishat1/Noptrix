@@ -7,6 +7,8 @@ export interface StoredAuthState {
     userId: string;
 
     role?: string;
+
+    sessionId?: string;
 }
 
 export const authStorage = {

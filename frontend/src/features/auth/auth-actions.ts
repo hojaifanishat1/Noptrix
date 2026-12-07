@@ -54,6 +54,7 @@ import type {
 
 const saveAuthenticatedUser = (
     user: AuthUser,
+    sessionId?: string,
 ): AuthUser => {
     useAuthStore
         .getState()
@@ -63,6 +64,9 @@ const saveAuthenticatedUser = (
         accountType: user.accountType,
         userId: user.id,
         role: user.role,
+        ...(user.accountType === "USER" && sessionId
+            ? { sessionId }
+            : {}),
     });
 
     return user;
@@ -243,7 +247,7 @@ export const customerLogin = async (
         tokenStorage.set(response.accessToken);
     }
 
-    return saveAuthenticatedUser(response.user);
+    return saveAuthenticatedUser(response.user, response.sessionId);
 };
 
 
@@ -390,7 +394,10 @@ export const restoreAuthSession =
                 );
         }
 
-        return saveAuthenticatedUser(user);
+        return saveAuthenticatedUser(
+            user,
+            stored.accountType === "USER" ? stored.sessionId : undefined,
+        );
     };
 
 
@@ -418,11 +425,13 @@ export const logout = async (): Promise<void> => {
                 await employeeAuthApi.logout();
                 break;
 
-            case "USER":
-                if (user.id) {
-                    await customerAuthApi.logout(user.id);
+            case "USER": {
+                const sessionId = authStorage.get()?.sessionId;
+                if (sessionId) {
+                    await customerAuthApi.logout(sessionId);
                 }
                 break;
+            }
 
             case "RIDER":
                 await riderAuthApi.logout();
