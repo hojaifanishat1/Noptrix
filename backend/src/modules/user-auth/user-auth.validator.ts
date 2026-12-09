@@ -46,6 +46,7 @@ export const userLoginSchema = z.object({
     .transform((value) => value.toLowerCase()),
 
   password: z.string().min(1, "Password is required."),
+  deviceId: z.string().trim().min(1).max(200).optional(),
 });
 
 /*
@@ -53,6 +54,10 @@ export const userLoginSchema = z.object({
 | Refresh Token
 |--------------------------------------------------------------------------
 */
+
+export const mobileUserRefreshTokenSchema = z.object({
+  refreshToken: z.string().trim().min(1, "Refresh token is required."),
+}).strict();
 
 export const userRefreshTokenSchema = z.object({
   refreshToken: z

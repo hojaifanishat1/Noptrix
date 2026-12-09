@@ -6,6 +6,7 @@ import permissionRoutes from "../modules/permissions/permission.routes";
 import rolepermissionRoutes from "../modules/role-permissions/role.permission.routes";
 import sessionRoutes from "../modules/sessions/session.routes";
 import userAuthRoutes from "../modules/user-auth/user-auth.routes";
+import mobileAuthRoutes from "../modules/user-auth/mobile-auth.routes";
 import verificationRoutes from "../modules/verification/verification.routes";
 import customerRoutes from "../modules/customers/customer.routes";
 import employeeRoutes from "../modules/employees/employee.routes";
@@ -45,6 +46,19 @@ import riderSettingsRoutes from "../modules/rider-settings/rider-settings.routes
 import riderEarningRoutes from "../modules/rider-earnings/riderEarning.routes";
 import riderPayoutRoutes from "../modules/rider-payouts/riderPayout.routes";
 import sellerAuthRoutes from "../modules/seller-auth/seller-auth.routes";
+import {
+  customerMobileDeviceRoutes,
+  sellerMobileDeviceRoutes,
+  riderMobileDeviceRoutes,
+} from "../modules/mobile/devices/mobile-device.routes";
+import {
+  customerMobileNotificationRoutes,
+  sellerMobileNotificationRoutes,
+  riderMobileNotificationRoutes,
+} from "../modules/mobile/notifications/mobile-notification.routes";
+import mobileAppConfigRoutes from "../modules/mobile/app-config/mobile-app-config.routes";
+import mobileAppVersionRoutes from "../modules/mobile/app-version/mobile-app-version.routes";
+import mobileCustomerRoutes from "../modules/mobile/customer/customer-mobile.routes";
 import communicationRoutes from "../modules/communication/communication.routes";
 import liveChatRoutes from "../modules/live-chat/live-chat.routes";
 import supportRoutes from "../modules/support/support.routes";
@@ -175,6 +189,7 @@ const router = Router();
 |--------------------------------------------------------------------------
 */
 router.use("/user-auth", userAuthRoutes);
+router.use("/mobile/auth", mobileAuthRoutes);
 
 router.use("/owner-auth", ownerAuthRouter);
 router.use("/owners", ownerRouter);
@@ -191,6 +206,23 @@ router.use("/rider-auth", riderAuthRoutes);
 router.use("/rider-settings", riderSettingsRoutes);
 
 router.use("/seller-auth", sellerAuthRoutes);
+
+/*
+|--------------------------------------------------------------------------
+| Mobile Device Routes
+|--------------------------------------------------------------------------
+*/
+
+router.use("/mobile/customer/notifications", customerMobileNotificationRoutes);
+router.use("/mobile/seller/notifications", sellerMobileNotificationRoutes);
+router.use("/mobile/rider/notifications", riderMobileNotificationRoutes);
+router.use("/mobile/customer/devices", customerMobileDeviceRoutes);
+router.use("/mobile/seller/devices", sellerMobileDeviceRoutes);
+router.use("/mobile/rider/devices", riderMobileDeviceRoutes);
+router.use("/mobile/config", mobileAppConfigRoutes);
+router.use("/mobile/app-version", mobileAppVersionRoutes);
+router.use("/mobile/customer", mobileCustomerRoutes);
+
 
 /*
 |--------------------------------------------------------------------------

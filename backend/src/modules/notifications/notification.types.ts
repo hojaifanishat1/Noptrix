@@ -2,6 +2,21 @@ import { Types } from "mongoose";
 
 /*
 |--------------------------------------------------------------------------
+| Notification Recipients
+|--------------------------------------------------------------------------
+*/
+
+export const NOTIFICATION_RECIPIENT_TYPES = {
+  USER: "USER",
+  SELLER: "SELLER",
+  RIDER: "RIDER",
+} as const;
+
+export type NotificationRecipientType =
+  (typeof NOTIFICATION_RECIPIENT_TYPES)[keyof typeof NOTIFICATION_RECIPIENT_TYPES];
+
+/*
+|--------------------------------------------------------------------------
 | Notification Types
 |--------------------------------------------------------------------------
 */
@@ -175,6 +190,11 @@ export interface INotification {
 
   recipientId: Types.ObjectId;
 
+  /**
+   * Missing on legacy documents; treated as USER.
+   */
+  recipientType?: NotificationRecipientType;
+
   type: NotificationType;
 
   priority: NotificationPriority;
@@ -216,6 +236,8 @@ export interface INotification {
 
 export interface CreateNotificationInput {
   recipientId: string | Types.ObjectId;
+
+  recipientType?: NotificationRecipientType;
 
   type: NotificationType;
 

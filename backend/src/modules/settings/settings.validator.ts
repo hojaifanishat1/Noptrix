@@ -15,6 +15,7 @@ import { smsSettingsSchema } from "./sms/sms.settings";
 import {
   sellerApplicationsSettingsSchema,
 } from "./seller-applications/seller-applications.settings";
+import { mobileAppSettingsSchema } from "./mobile-app/mobile-app.settings";
 
 export const settingsCategorySchema = z.object({
   category: z.enum(SETTINGS_CATEGORIES),
@@ -31,6 +32,7 @@ export const settingsValueSchemas = {
   email: emailSettingsSchema,
   sms: smsSettingsSchema,
   "seller-applications": sellerApplicationsSettingsSchema,
+  "mobile-app": mobileAppSettingsSchema,
 } as const;
 
 export const updateSettingsSchema = z
