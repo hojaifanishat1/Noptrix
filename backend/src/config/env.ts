@@ -76,7 +76,7 @@ const envSchema = z
       .string()
       .min(32, "JWT_SECRET must contain at least 32 characters"),
 
-    JWT_EXPIRES_IN: z.string().trim().min(1).default("7d"),
+    JWT_EXPIRES_IN: z.string().trim().min(1).default("15m"),
 
     REFRESH_TOKEN_SECRET: z
       .string()
@@ -247,6 +247,10 @@ const envSchema = z
 
     PAYMENT_PROVIDER: z.string().trim().optional(),
 
+    SSLCOMMERZ_STORE_ID: z.string().trim().optional(),
+
+    SSLCOMMERZ_STORE_PASSWORD: z.string().optional(),
+
     PAYMENT_WEBHOOK_SECRET: z
       .string()
       .min(16, "PAYMENT_WEBHOOK_SECRET must contain at least 16 characters")
@@ -291,6 +295,27 @@ const envSchema = z
       .transform((value) => value === "true"),
   })
   .superRefine((config, context) => {
+    if (
+      config.PAYMENT_ENABLE_ONLINE &&
+      config.PAYMENT_PROVIDER?.trim().toLowerCase() === "sslcommerz"
+    ) {
+      if (!config.SSLCOMMERZ_STORE_ID) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["SSLCOMMERZ_STORE_ID"],
+          message: "SSLCOMMERZ_STORE_ID is required for SSLCommerz online payments.",
+        });
+      }
+
+      if (!config.SSLCOMMERZ_STORE_PASSWORD) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["SSLCOMMERZ_STORE_PASSWORD"],
+          message: "SSLCOMMERZ_STORE_PASSWORD is required for SSLCommerz online payments.",
+        });
+      }
+    }
+
     const vapidValues = [
       config.VAPID_PUBLIC_KEY,
       config.VAPID_PRIVATE_KEY,

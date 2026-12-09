@@ -124,15 +124,21 @@ const gracefulShutdown = async (signal: string): Promise<void> => {
 
     try {
       await stopNotificationWorker();
-      void stopAutomationScheduleWorker();
-
       logger.info("Notification worker stopped.");
     } catch (error) {
       logger.error(
-        {
-          error,
-        },
+        { error },
         "Notification worker shutdown failed.",
+      );
+    }
+
+    try {
+      await stopAutomationScheduleWorker();
+      logger.info("Automation schedule worker stopped.");
+    } catch (error) {
+      logger.error(
+        { error },
+        "Automation schedule worker shutdown failed.",
       );
     }
 
@@ -293,7 +299,7 @@ const bootstrap = async (): Promise<void> => {
         */
 
     startNotificationWorker();
-    void startAutomationScheduleWorker();
+    await startAutomationScheduleWorker();
 
     logger.info("Notification worker started.");
 

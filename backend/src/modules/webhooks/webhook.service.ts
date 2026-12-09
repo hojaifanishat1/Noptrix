@@ -450,8 +450,8 @@ export async function processGeneralWebhook(input: {
  * An IPN status field by itself is not proof of payment.
  */
 async function validateSslCommerzTransaction(payload: SslCommerzIpnPayload) {
-  const storeId = process.env.SSLCOMMERZ_STORE_ID;
-  const storePassword = process.env.SSLCOMMERZ_STORE_PASSWORD;
+  const storeId = env.SSLCOMMERZ_STORE_ID;
+  const storePassword = env.SSLCOMMERZ_STORE_PASSWORD;
 
   if (!storeId || !storePassword) {
     throw ApiError.internal("SSLCommerz credentials are not configured.");
