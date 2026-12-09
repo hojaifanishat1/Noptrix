@@ -12,11 +12,16 @@ import {
   USER_STATUSES,
   type IUserNotificationPreferences,
 } from "../users/user.model";
+import { Seller } from "../sellers/seller.model";
+import { SELLER_STATUSES } from "../sellers/seller.types";
+import { Rider } from "../riders/rider.model";
+import { RIDER_STATUSES } from "../riders/rider.types";
 
 import {
   NOTIFICATION_CHANNELS,
   NOTIFICATION_DELIVERY_STATUSES,
   NOTIFICATION_PRIORITIES,
+  NOTIFICATION_RECIPIENT_TYPES,
   NOTIFICATION_STATUSES,
   NOTIFICATION_TYPES,
   type CreateNotificationInput,
@@ -187,13 +192,44 @@ export const createNotification = async (
     throw ApiError.badRequest("Notification message is required.");
   }
 
-  const user = await User.findOne({
-    _id: recipientId,
-    status: USER_STATUSES.ACTIVE,
-  })
-    .select("notificationPreferences")
-    .lean();
+  const recipientType =
+    input.recipientType ?? NOTIFICATION_RECIPIENT_TYPES.USER;
+  const isUserRecipient =
+    recipientType === NOTIFICATION_RECIPIENT_TYPES.USER;
+
+  const user = isUserRecipient
+    ? await User.findOne({
+        _id: recipientId,
+        status: USER_STATUSES.ACTIVE,
+      })
+        .select("notificationPreferences")
+        .lean()
+    : null;
+
   const preferences = user?.notificationPreferences;
+
+  if (recipientType === NOTIFICATION_RECIPIENT_TYPES.SELLER) {
+    const activeSeller = await Seller.exists({
+      _id: recipientId,
+      status: "ACTIVE",
+    });
+
+    if (!activeSeller) {
+      throw ApiError.notFound("Active seller recipient not found.");
+    }
+  }
+
+  if (recipientType === NOTIFICATION_RECIPIENT_TYPES.RIDER) {
+    const activeRider = await Rider.exists({
+      _id: recipientId,
+      status: "ACTIVE",
+    });
+
+    if (!activeRider) {
+      throw ApiError.notFound("Active rider recipient not found.");
+    }
+  }
+
   const notificationCategory = getNotificationCategory(input.type);
   const categoryEnabled =
     !preferences || preferences[notificationCategory] !== false;
@@ -204,6 +240,7 @@ export const createNotification = async (
     input.priority === NOTIFICATION_PRIORITIES.CRITICAL ||
     isImportantNotificationType(input.type);
   const hasPushSubscription =
+    isUserRecipient &&
     preferences?.browserPush === true &&
     isImportant &&
     categoryEnabled &&
@@ -214,6 +251,12 @@ export const createNotification = async (
   const explicitPushChannel = input.channels?.includes(
     NOTIFICATION_CHANNELS.PUSH,
   );
+  const mobilePushDelivery = input.metadata?.mobilePushDelivery === true;
+
+  if (mobilePushDelivery && !channels.includes(NOTIFICATION_CHANNELS.PUSH)) {
+    channels.push(NOTIFICATION_CHANNELS.PUSH);
+  }
+
   if (hasPushSubscription && !channels.includes(NOTIFICATION_CHANNELS.PUSH)) {
     channels.push(NOTIFICATION_CHANNELS.PUSH);
   }
@@ -234,12 +277,23 @@ export const createNotification = async (
 
   const metadata = input.metadata;
 
+  const recipientTypeFilter =
+    recipientType === NOTIFICATION_RECIPIENT_TYPES.USER
+      ? {
+          $or: [
+            { recipientType: NOTIFICATION_RECIPIENT_TYPES.USER },
+            { recipientType: { $exists: false } },
+          ],
+        }
+      : { recipientType };
+
   const eventKey = buildEventKey(recipientId.toString(), input.type, metadata);
 
   if (eventKey) {
     const existing = await Notification.findOne({
       recipientId,
       type: input.type,
+      ...recipientTypeFilter,
       "metadata.eventKey": eventKey,
     }).lean();
 
@@ -252,6 +306,8 @@ export const createNotification = async (
   try {
     notification = await Notification.create({
       recipientId,
+
+      recipientType,
 
       type: input.type,
 
@@ -282,11 +338,12 @@ export const createNotification = async (
       deliveries: buildDeliveryRecords(channels, inAppEnabled),
 
       metadata:
-        eventKey || browserPushDelivery
+        eventKey || browserPushDelivery || mobilePushDelivery
           ? {
               ...(metadata ?? {}),
               ...(eventKey ? { eventKey } : {}),
               ...(browserPushDelivery ? { browserPushDelivery: true } : {}),
+              ...(mobilePushDelivery ? { mobilePushDelivery: true } : {}),
             }
           : metadata,
 
@@ -303,6 +360,7 @@ export const createNotification = async (
       const existing = await Notification.findOne({
         recipientId,
         type: input.type,
+        ...recipientTypeFilter,
         "metadata.eventKey": eventKey,
       }).lean();
       if (existing) return existing as INotification;

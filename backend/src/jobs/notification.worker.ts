@@ -17,6 +17,7 @@ import {
 
 import { updateNotificationDelivery } from "../modules/notifications/notification.service";
 import { sendBrowserPushNotification } from "../modules/notifications/notification-push.service";
+import { sendMobilePushNotification } from "../modules/mobile/notifications/mobile-push.service";
 
 import {
   dispatchNotification,
@@ -210,7 +211,10 @@ const toServiceNotification = (
           channel !== NOTIFICATION_CHANNELS.IN_APP &&
           !(
             channel === NOTIFICATION_CHANNELS.PUSH &&
-            notification.metadata?.browserPushDelivery === true
+            (
+              notification.metadata?.browserPushDelivery === true ||
+              notification.metadata?.mobilePushDelivery === true
+            )
           ),
       )
       .map(toServiceChannel),
@@ -315,6 +319,10 @@ const processNotificationCreated = async (
     });
   }
 
+  const pushDeliveryStatuses: NotificationDeliveryStatus[] = [];
+  const pushProviders: string[] = [];
+  let pushErrorMessage: string | undefined;
+
   if (
     notification.metadata?.browserPushDelivery === true &&
     notification.channels.includes(NOTIFICATION_CHANNELS.PUSH)
@@ -335,24 +343,67 @@ const processNotificationCreated = async (
         priority: notification.priority,
       },
     );
-    const status =
+
+    const browserStatus =
       result.sent > 0
         ? NOTIFICATION_DELIVERY_STATUSES.SENT
         : result.failed > 0
           ? NOTIFICATION_DELIVERY_STATUSES.FAILED
           : NOTIFICATION_DELIVERY_STATUSES.SKIPPED;
+
+    pushDeliveryStatuses.push(browserStatus);
+    pushProviders.push("web-push");
+
+    if (browserStatus === NOTIFICATION_DELIVERY_STATUSES.FAILED) {
+      pushErrorMessage = "Browser push could not be delivered.";
+    }
+  }
+
+  if (
+    notification.metadata?.mobilePushDelivery === true &&
+    notification.channels.includes(NOTIFICATION_CHANNELS.PUSH)
+  ) {
+    const mobileStatus = await sendMobilePushNotification(
+      notification.toObject() as unknown as import("../modules/notifications/notification.types").INotification,
+    );
+
+    pushDeliveryStatuses.push(mobileStatus);
+    pushProviders.push("firebase-fcm");
+
+    if (mobileStatus === NOTIFICATION_DELIVERY_STATUSES.FAILED) {
+      pushErrorMessage = "Mobile FCM push could not be delivered.";
+    }
+  }
+
+  if (pushDeliveryStatuses.length > 0) {
+    const hasSuccess = pushDeliveryStatuses.some(
+      (status) =>
+        status === NOTIFICATION_DELIVERY_STATUSES.SENT ||
+        status === NOTIFICATION_DELIVERY_STATUSES.DELIVERED,
+    );
+
+    const hasFailure = pushDeliveryStatuses.some(
+      (status) => status === NOTIFICATION_DELIVERY_STATUSES.FAILED,
+    );
+
+    const combinedStatus = hasSuccess
+      ? NOTIFICATION_DELIVERY_STATUSES.SENT
+      : hasFailure
+        ? NOTIFICATION_DELIVERY_STATUSES.FAILED
+        : NOTIFICATION_DELIVERY_STATUSES.SKIPPED;
+
     await updateNotificationDelivery({
       notificationId,
       channel: NOTIFICATION_CHANNELS.PUSH,
-      status,
-      provider: "web-push",
+      status: combinedStatus,
+      provider: pushProviders.join("+"),
       errorCode:
-        status === NOTIFICATION_DELIVERY_STATUSES.FAILED
-          ? "WEB_PUSH_DELIVERY_FAILED"
+        combinedStatus === NOTIFICATION_DELIVERY_STATUSES.FAILED
+          ? "PUSH_DELIVERY_FAILED"
           : undefined,
       errorMessage:
-        status === NOTIFICATION_DELIVERY_STATUSES.FAILED
-          ? "Browser push could not be delivered."
+        combinedStatus === NOTIFICATION_DELIVERY_STATUSES.FAILED
+          ? pushErrorMessage ?? "Push notification delivery failed."
           : undefined,
     });
   }

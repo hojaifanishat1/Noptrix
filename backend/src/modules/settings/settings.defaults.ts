@@ -8,6 +8,7 @@ import { DEFAULT_SHIPPING_SETTINGS } from "./shipping/shipping.settings";
 import { DEFAULT_EMAIL_SETTINGS } from "./email/email.settings";
 import { DEFAULT_SMS_SETTINGS } from "./sms/sms.settings";
 import { DEFAULT_SELLER_APPLICATIONS_SETTINGS } from "./seller-applications/seller-applications.settings";
+import { DEFAULT_MOBILE_APP_SETTINGS } from "./mobile-app/mobile-app.settings";
 
 import type { SettingsCategory, SettingsValues } from "./settings.types";
 
@@ -22,4 +23,5 @@ export const DEFAULT_SETTINGS = {
   email: DEFAULT_EMAIL_SETTINGS,
   sms: DEFAULT_SMS_SETTINGS,
   "seller-applications": DEFAULT_SELLER_APPLICATIONS_SETTINGS,
+  "mobile-app": DEFAULT_MOBILE_APP_SETTINGS,
 } satisfies Record<SettingsCategory, SettingsValues>;

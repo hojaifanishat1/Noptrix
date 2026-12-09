@@ -208,6 +208,70 @@ export const login = asyncHandler(async (req: Request, res: Response) => {
 |--------------------------------------------------------------------------
 */
 
+
+/* Mobile native-app authentication */
+
+export const mobileLogin = asyncHandler(async (req: Request, res: Response) => {
+  const { email, password, deviceId } = req.body;
+
+  const result = await loginUser(
+    { email, password },
+    {
+      ...extractRequestMetadata(req),
+      ...(typeof deviceId === "string" ? { deviceId } : {}),
+    },
+  );
+
+  res.status(200).json({
+    success: true,
+    message: "Login successful.",
+    data: {
+      user: result.user,
+      userId: result.userId,
+      accessToken: result.tokens.accessToken,
+      refreshToken: result.tokens.refreshToken,
+      sessionId: result.sessionId,
+      tokenType: "Bearer",
+    },
+  });
+});
+
+export const mobileRefreshToken = asyncHandler(
+  async (req: Request, res: Response) => {
+    const tokens = await refreshUserAccessToken(req.body.refreshToken);
+
+    res.status(200).json({
+      success: true,
+      message: "Access token refreshed successfully.",
+      data: {
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken,
+        sessionId: tokens.sessionId,
+        tokenType: "Bearer",
+      },
+    });
+  },
+);
+
+export const mobileLogout = asyncHandler(async (req: Request, res: Response) => {
+  const userId = getAuthenticatedUserId(req);
+  const { sessionId } = req.body;
+
+  if (typeof sessionId !== "string" || !sessionId.trim()) {
+    throw ApiError.badRequest("Session ID is required.", {
+      code: "SESSION_ID_REQUIRED",
+    });
+  }
+
+  await logoutUser(userId, sessionId);
+
+  res.status(200).json({
+    success: true,
+    message: "Logout successful.",
+    data: { sessionId, loggedOut: true },
+  });
+});
+
 export const refreshToken = asyncHandler(
   async (req: Request, res: Response) => {
     const refreshToken =

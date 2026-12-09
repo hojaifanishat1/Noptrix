@@ -9,6 +9,7 @@ export const SETTINGS_CATEGORIES = [
   "email",
   "sms",
   "seller-applications",
+  "mobile-app",
 ] as const;
 
 export type SettingsCategory = (typeof SETTINGS_CATEGORIES)[number];

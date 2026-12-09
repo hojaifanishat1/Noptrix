@@ -4,6 +4,7 @@ import type { INotification, NotificationDelivery } from "./notification.types";
 
 import {
   NOTIFICATION_CHANNELS,
+  NOTIFICATION_RECIPIENT_TYPES,
   NOTIFICATION_DELIVERY_STATUSES,
   NOTIFICATION_PRIORITIES,
   NOTIFICATION_STATUSES,
@@ -90,7 +91,14 @@ const notificationSchema = new Schema<INotification>(
   {
     recipientId: {
       type: Schema.Types.ObjectId,
-      ref: "User",
+      required: true,
+      index: true,
+    },
+
+    recipientType: {
+      type: String,
+      enum: Object.values(NOTIFICATION_RECIPIENT_TYPES),
+      default: NOTIFICATION_RECIPIENT_TYPES.USER,
       required: true,
       index: true,
     },
