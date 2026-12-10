@@ -2,19 +2,16 @@ import crypto from "node:crypto";
 
 import {
   OTP_CHANNELS,
-  OTP_EXPIRY_SECONDS,
-  OTP_LENGTH,
-  OTP_MAX_ATTEMPTS,
-  OTP_MIN_VALUE,
+   OTP_MIN_VALUE,
   OTP_MAX_VALUE,
   OTP_PURPOSES,
-  OTP_RESEND_COOLDOWN_SECONDS,
-  OTP_RETENTION_SECONDS,
-  getOtpConfig,
+   getOtpConfig,
   isOtpConfigured,
   type OtpChannel,
   type OtpPurpose,
 } from "../config/otp";
+
+import { env } from "../config/env";
 
 import { sendEmail } from "./email.service";
 
@@ -112,11 +109,13 @@ const normalizeDestination = (destination: string): string => {
 
 const validateOtpCode = (code: string): string => {
   const normalizedCode = normalizeString(code);
+  const expectedLength = getOtpConfig().length;
 
-  if (!/^\d{6}$/.test(normalizedCode)) {
-    throw ApiError.badRequest("OTP must be a valid 6-digit code.", {
-      code: "INVALID_OTP_FORMAT",
-    });
+  if (!new RegExp(`^\\d{${expectedLength}}$`).test(normalizedCode)) {
+    throw ApiError.badRequest(
+      `OTP must be a valid ${expectedLength}-digit code.`,
+      { code: "INVALID_OTP_FORMAT" },
+    );
   }
 
   return normalizedCode;
@@ -143,7 +142,7 @@ const validateOtpHash = (hash: string): string => {
 export const generateOtpCode = (): string => {
   const value = crypto.randomInt(OTP_MIN_VALUE, OTP_MAX_VALUE + 1);
 
-  return String(value).padStart(OTP_LENGTH, "0");
+  return String(value).padStart(getOtpConfig().length, "0");
 };
 
 /*
@@ -155,8 +154,9 @@ export const generateOtpCode = (): string => {
 export const hashOtp = (code: string): string => {
   const normalizedCode = validateOtpCode(code);
 
+  // A database-only leak must not allow cheap offline OTP enumeration.
   return crypto
-    .createHash(OTP_HASH_ALGORITHM)
+    .createHmac(OTP_HASH_ALGORITHM, env.JWT_SECRET)
     .update(normalizedCode, "utf8")
     .digest("hex");
 };
@@ -172,17 +172,28 @@ export const compareOtp = (code: string, expectedHash: string): boolean => {
 
   const normalizedHash = validateOtpHash(expectedHash);
 
-  const actualHash = hashOtp(normalizedCode);
-
-  const actualBuffer = Buffer.from(actualHash, "hex");
-
   const expectedBuffer = Buffer.from(normalizedHash, "hex");
+  const currentBuffer = Buffer.from(hashOtp(normalizedCode), "hex");
 
-  if (actualBuffer.length !== expectedBuffer.length) {
-    return false;
-  }
+  // Backward compatibility: accept existing SHA-256 hashes until their
+  // original OTP expires. Newly generated OTPs use HMAC-SHA256.
+  const legacyBuffer = Buffer.from(
+    crypto
+      .createHash(OTP_HASH_ALGORITHM)
+      .update(normalizedCode, "utf8")
+      .digest("hex"),
+    "hex",
+  );
 
-  return crypto.timingSafeEqual(actualBuffer, expectedBuffer);
+  const currentMatch =
+    currentBuffer.length === expectedBuffer.length &&
+    crypto.timingSafeEqual(currentBuffer, expectedBuffer);
+
+  const legacyMatch =
+    legacyBuffer.length === expectedBuffer.length &&
+    crypto.timingSafeEqual(legacyBuffer, expectedBuffer);
+
+  return currentMatch || legacyMatch;
 };
 
 /*
@@ -277,7 +288,7 @@ export const isOtpResendAvailable = (
 export const getRemainingOtpAttempts = (attemptsUsed: number): number => {
   const normalizedAttempts = Math.max(0, Math.floor(attemptsUsed));
 
-  return Math.max(0, OTP_MAX_ATTEMPTS - normalizedAttempts);
+  return Math.max(0, getOtpConfig().maxAttempts - normalizedAttempts);
 };
 
 /*
@@ -439,7 +450,7 @@ export const buildOtpEmail = (
 
   const purposeText = purpose ? purpose.replace(/_/g, " ") : "verification";
 
-  const expiryMinutes = Math.floor(OTP_EXPIRY_SECONDS / 60);
+  const expiryMinutes = Math.floor(getOtpConfig().expirySeconds / 60);
 
   const subject = OTP_EMAIL_DEFAULT_SUBJECT;
 
@@ -541,7 +552,7 @@ export const deliverOtp = async (
         code,
         purpose: purposeText,
         username: input.recipientName?.trim() || "there",
-        expiryMinutes: Math.floor(OTP_EXPIRY_SECONDS / 60),
+        expiryMinutes: Math.floor(getOtpConfig().expirySeconds / 60),
       },
     });
 
@@ -553,7 +564,7 @@ export const deliverOtp = async (
   }
 
   if (channel === OTP_CHANNELS.SMS) {
-    const expiryMinutes = Math.floor(OTP_EXPIRY_SECONDS / 60);
+    const expiryMinutes = Math.floor(getOtpConfig().expirySeconds / 60);
 
     await sendSms({
       to: destination,
@@ -747,11 +758,7 @@ export const assertOtpAttemptsAvailable = (attemptsUsed: number): void => {
 */
 
 export const OTP_POLICY_CONSTANTS = Object.freeze({
-  length: OTP_LENGTH,
-  expirySeconds: OTP_EXPIRY_SECONDS,
-  resendCooldownSeconds: OTP_RESEND_COOLDOWN_SECONDS,
-  maxAttempts: OTP_MAX_ATTEMPTS,
-  retentionSeconds: OTP_RETENTION_SECONDS,
+  ...getOtpConfig(),
 });
 
 /*

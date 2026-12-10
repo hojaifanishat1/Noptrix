@@ -470,6 +470,18 @@ export const assertOnlinePaymentAvailable = (): void => {
     });
   }
 
+  const provider = getPaymentProvider();
+
+  if (!isPaymentProviderAdapterAvailable(provider)) {
+    throw ApiError.internal(
+      `Online payment is unavailable because the ${provider} adapter is not registered.`,
+      {
+        code: "PAYMENT_ADAPTER_NOT_REGISTERED",
+        details: { provider },
+      },
+    );
+  }
+
   if (!isPaymentHealthy()) {
     throw ApiError.internal("Payment service is currently unhealthy.", {
       code: "PAYMENT_SERVICE_UNHEALTHY",

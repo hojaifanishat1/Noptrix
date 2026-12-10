@@ -1,4 +1,5 @@
 import { logger } from "../utils/logger";
+import { env } from "./env";
 
 /*
 |--------------------------------------------------------------------------
@@ -50,7 +51,7 @@ export type OtpPurpose = (typeof OTP_PURPOSES)[keyof typeof OTP_PURPOSES];
 |--------------------------------------------------------------------------
 */
 
-export const OTP_LENGTH = 6;
+export const OTP_LENGTH = env.OTP_LENGTH;
 
 /*
 |--------------------------------------------------------------------------
@@ -62,7 +63,7 @@ export const OTP_LENGTH = 6;
 |--------------------------------------------------------------------------
 */
 
-export const OTP_EXPIRY_SECONDS = 5 * 60;
+export const OTP_EXPIRY_SECONDS = env.OTP_EXPIRES_IN_MINUTES * 60;
 
 /*
 |--------------------------------------------------------------------------
@@ -74,7 +75,7 @@ export const OTP_EXPIRY_SECONDS = 5 * 60;
 |--------------------------------------------------------------------------
 */
 
-export const OTP_RESEND_COOLDOWN_SECONDS = 60;
+export const OTP_RESEND_COOLDOWN_SECONDS = env.OTP_RESEND_COOLDOWN_SECONDS;
 
 /*
 |--------------------------------------------------------------------------
@@ -86,7 +87,7 @@ export const OTP_RESEND_COOLDOWN_SECONDS = 60;
 |--------------------------------------------------------------------------
 */
 
-export const OTP_MAX_ATTEMPTS = 5;
+export const OTP_MAX_ATTEMPTS = env.OTP_MAX_ATTEMPTS;
 
 /*
 |--------------------------------------------------------------------------
@@ -106,9 +107,9 @@ export const OTP_RETENTION_SECONDS = 10 * 60;
 |--------------------------------------------------------------------------
 */
 
-export const OTP_MIN_VALUE = 100000;
+export const OTP_MIN_VALUE = 0;
 
-export const OTP_MAX_VALUE = 999999;
+export const OTP_MAX_VALUE = 10 ** OTP_LENGTH - 1;
 
 /*
 |--------------------------------------------------------------------------

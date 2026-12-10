@@ -3,6 +3,8 @@ import mongoose, { Types } from "mongoose";
 import { ApiError } from "../../utils/ApiError";
 import { OrderModel } from "../orders/order.model";
 import { ReturnModel } from "./return.model";
+import { SellerPayoutModel } from "../seller-payouts/sellerPayout.model";
+import { SellerPayoutAdjustmentModel } from "../seller-payouts/sellerPayoutAdjustment.model";
 import {
   notifyAuthorizedAdministrators,
 } from "../notifications/notification-events.service";
@@ -414,6 +416,51 @@ export const completeReturn = async (returnId: string) => {
 
         orderItem.returnedQuantity =
           (orderItem.returnedQuantity ?? 0) + returnItem.acceptedQuantity;
+
+        // If payout generation already happened, preserve the paid/approved
+        // payout and carry the seller's net return amount forward.
+        if (returnItem.acceptedQuantity > 0 && orderItem.sellerId) {
+          const sourcePayout = await SellerPayoutModel.findOne({
+            sellerId: orderItem.sellerId,
+            orderId: order._id,
+          }).session(session);
+
+          if (sourcePayout) {
+            const returnedGross = Math.round(
+              (
+                (orderItem.lineTotal / orderItem.quantity) *
+                returnItem.acceptedQuantity +
+                Number.EPSILON
+              ) * 100,
+            ) / 100;
+
+            const sellerNetAdjustment = Math.round(
+              (
+                returnedGross *
+                (1 - sourcePayout.commissionRate / 100) +
+                Number.EPSILON
+              ) * 100,
+            ) / 100;
+
+            if (sellerNetAdjustment > 0) {
+              await SellerPayoutAdjustmentModel.create(
+                [{
+                  sellerId: orderItem.sellerId,
+                  orderId: order._id,
+                  returnId: returnRequest._id,
+                  orderItemId: orderItem._id,
+                  sourcePayoutId: sourcePayout._id,
+                  currency: orderItem.currency,
+                  originalAmount: sellerNetAdjustment,
+                  remainingAmount: sellerNetAdjustment,
+                  appliedAmount: 0,
+                  status: "OPEN",
+                }],
+                { session },
+              );
+            }
+          }
+        }
       }
 
       await order.save({ session });

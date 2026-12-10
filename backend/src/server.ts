@@ -372,6 +372,22 @@ const bootstrap = async (): Promise<void> => {
 
     /*
         |--------------------------------------------------------------------------
+        | Automation Schedule Worker Cleanup
+        |--------------------------------------------------------------------------
+        */
+
+    try {
+      await stopAutomationScheduleWorker();
+      logger.info("Automation schedule worker cleanup completed.");
+    } catch (shutdownError) {
+      logger.error(
+        { error: shutdownError },
+        "Automation schedule worker cleanup failed after startup error.",
+      );
+    }
+
+    /*
+        |--------------------------------------------------------------------------
         | Notification Worker Cleanup
         |--------------------------------------------------------------------------
         */

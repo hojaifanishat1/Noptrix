@@ -1,11 +1,11 @@
-import { Types } from "mongoose";
+import mongoose, { Types } from "mongoose";
 
 import { ApiError } from "../../utils/ApiError";
 import OrderModel from "../orders/order.model";
 import { Seller } from "../sellers/seller.model";
 import COD from "../cod/cod.model";
-import RefundModel from "../refunds/refund.model";
 import { SellerPayoutModel } from "./sellerPayout.model";
+import { SellerPayoutAdjustmentModel } from "./sellerPayoutAdjustment.model";
 import {
   notifyAuthorizedAdministrators,
   notifyRecipientOfBusinessEvent,
@@ -38,16 +38,6 @@ export const generateSellerPayouts = async (sellerId?: string) => {
   let skipped = 0;
 
   for (const order of orders) {
-    const successfulRefund = await RefundModel.exists({
-      orderId: order._id,
-      status: "SUCCEEDED",
-    });
-
-    if (successfulRefund) {
-      skipped++;
-      continue;
-    }
-
     if (order.paymentMethod.trim().toLowerCase() === "cod") {
       const codRecord = await COD.findOne({
         orderId: order._id,
@@ -66,7 +56,22 @@ export const generateSellerPayouts = async (sellerId?: string) => {
     >();
 
     for (const item of order.items) {
-      if (!item.sellerId || item.returnedQuantity > 0) continue;
+      if (!item.sellerId) continue;
+
+      const fulfilledQuantity = item.fulfilledQuantity ?? item.quantity;
+      const returnedQuantity = item.returnedQuantity ?? 0;
+      const payableQuantity = Math.max(
+        0,
+        fulfilledQuantity - returnedQuantity,
+      );
+
+      if (payableQuantity === 0) continue;
+
+      const payableGross = roundMoney(
+        (item.lineTotal / item.quantity) * payableQuantity,
+      );
+
+      if (payableGross <= 0) continue;
 
       const id = item.sellerId.toString();
       const current = sellerTotals.get(id);
@@ -79,7 +84,7 @@ export const generateSellerPayouts = async (sellerId?: string) => {
 
       sellerTotals.set(id, {
         grossAmount: roundMoney(
-          (current?.grossAmount ?? 0) + item.lineTotal,
+          (current?.grossAmount ?? 0) + payableGross,
         ),
         currency: item.currency.toUpperCase(),
       });
@@ -114,23 +119,91 @@ export const generateSellerPayouts = async (sellerId?: string) => {
         (totals.grossAmount * seller.commissionRate) / 100,
       );
 
-      const netAmount = roundMoney(
+      const baseNetAmount = roundMoney(
         totals.grossAmount - commissionAmount,
       );
 
+      const session = await mongoose.startSession();
+      let payoutCreated = false;
+
       try {
-        await SellerPayoutModel.create({
-          sellerId: seller._id,
-          orderId: order._id,
-          orderNumber: order.orderNumber,
-          currency: totals.currency,
-          grossAmount: totals.grossAmount,
-          commissionRate: seller.commissionRate,
-          commissionAmount,
-          netAmount,
-          status: "PENDING",
+        await session.withTransaction(async () => {
+          const duplicate = await SellerPayoutModel.findOne({
+            sellerId: seller._id,
+            orderId: order._id,
+          }).session(session);
+
+          if (duplicate) return;
+
+          const adjustments = await SellerPayoutAdjustmentModel.find({
+            sellerId: seller._id,
+            currency: totals.currency,
+            status: { $in: ["OPEN", "PARTIALLY_APPLIED"] },
+            remainingAmount: { $gt: 0 },
+          })
+            .sort({ createdAt: 1, _id: 1 })
+            .session(session);
+
+          let amountAvailable = baseNetAmount;
+          let adjustmentAmount = 0;
+
+          const allocations: Array<{
+            adjustment: (typeof adjustments)[number];
+            applied: number;
+          }> = [];
+
+          for (const adjustment of adjustments) {
+            if (amountAvailable <= 0) break;
+
+            const applied = roundMoney(
+              Math.min(amountAvailable, adjustment.remainingAmount),
+            );
+
+            if (applied <= 0) continue;
+
+            amountAvailable = roundMoney(amountAvailable - applied);
+            adjustmentAmount = roundMoney(adjustmentAmount + applied);
+            allocations.push({ adjustment, applied });
+          }
+
+          const [payout] = await SellerPayoutModel.create(
+            [{
+              sellerId: seller._id,
+              orderId: order._id,
+              orderNumber: order.orderNumber,
+              currency: totals.currency,
+              grossAmount: totals.grossAmount,
+              commissionRate: seller.commissionRate,
+              commissionAmount,
+              adjustmentAmount,
+              netAmount: roundMoney(Math.max(0, baseNetAmount - adjustmentAmount)),
+              status: "PENDING",
+            }],
+            { session },
+          );
+
+          for (const allocation of allocations) {
+            const adjustment = allocation.adjustment;
+            adjustment.remainingAmount = roundMoney(
+              adjustment.remainingAmount - allocation.applied,
+            );
+            adjustment.appliedAmount = roundMoney(
+              adjustment.appliedAmount + allocation.applied,
+            );
+            adjustment.lastAppliedPayoutId = payout._id;
+            adjustment.status =
+              adjustment.remainingAmount <= 0
+                ? "APPLIED"
+                : "PARTIALLY_APPLIED";
+
+            await adjustment.save({ session });
+          }
+
+          payoutCreated = true;
         });
-        created++;
+
+        if (payoutCreated) created++;
+        else skipped++;
       } catch (error) {
         if (
           error &&
@@ -142,6 +215,8 @@ export const generateSellerPayouts = async (sellerId?: string) => {
           continue;
         }
         throw error;
+      } finally {
+        await session.endSession();
       }
     }
   }
