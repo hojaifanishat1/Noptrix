@@ -17,6 +17,7 @@ import {
   createPayment,
   getPaymentMethodAvailability,
 } from "../../services/payment.service";
+import { getPaymentProvider } from "../../config/payment";
 
 type RequestedMethod = "cod" | "online";
 
@@ -45,9 +46,9 @@ function normalizeMethod(value: unknown): RequestedMethod {
 function providerFor(method: RequestedMethod): string {
   if (method === "cod") return "none";
 
-  // The payment service resolves the configured provider.
-  // Do not accept a provider chosen by the public client.
-  return "configured";
+  // Persist the actual configured gateway so webhooks,
+  // reconciliation and admin reporting use the right provider.
+  return getPaymentProvider();
 }
 
 export async function initiateCustomerPayment(input: {
@@ -158,6 +159,22 @@ export async function initiateCustomerPayment(input: {
   if (reserved.reused) {
     const existing = reserved.payment;
 
+    // Do not silently reuse an online reservation that has no
+    // confirmed checkout session. The gateway outcome may be unknown.
+    if (
+      existing.method === "online" &&
+      existing.status === "created" &&
+      !existing.redirectUrl &&
+      !existing.checkoutUrl
+    ) {
+      throw ApiError.conflict(
+        "Payment initiation is incomplete. Verify the existing payment before retrying.",
+        {
+          code: "PAYMENT_INITIATION_INCOMPLETE",
+        },
+      );
+    }
+
     return {
       reused: true,
       payment: {
@@ -176,8 +193,10 @@ export async function initiateCustomerPayment(input: {
 
   const payment = reserved.payment;
 
+  let result: Awaited<ReturnType<typeof createPayment>>;
+
   try {
-    const result = await createPayment({
+    result = await createPayment({
       transactionId: payment.transactionId,
       orderId: order._id.toString(),
       amount,
@@ -188,8 +207,40 @@ export async function initiateCustomerPayment(input: {
         orderNumber: order.orderNumber,
       },
     });
+  } catch (error) {
+    // Only a gateway initiation failure marks the reservation as failed.
+    // Errors after a successful gateway response must not invalidate a
+    // potentially live provider checkout session.
+    const failedPayment = await Payment.updateOne(
+      {
+        _id: payment._id,
+        status: { $in: ["created", "pending"] },
+      },
+      {
+        $set: {
+          status: "failed",
+          failureCode: "PAYMENT_INITIATION_FAILED",
+          failureMessage: "Payment initiation failed.",
+        },
+      },
+    ).exec();
 
-    const response = result.providerResponse;
+    if (failedPayment.modifiedCount > 0) {
+      await notifyPaymentOutcome({
+        paymentId: payment._id,
+        orderId: payment.orderId,
+        customerId: payment.customerId,
+        transactionId: payment.transactionId,
+        amount: payment.amount,
+        currency: payment.currency,
+        status: "failed",
+      });
+    }
+
+    throw error;
+  }
+
+  const response = result.providerResponse;
     const status = result.transaction.status;
 
     const updated = await Payment.findByIdAndUpdate(
@@ -279,34 +330,6 @@ export async function initiateCustomerPayment(input: {
         checkoutUrl: updated.checkoutUrl,
       },
     };
-  } catch (error) {
-    const failedPayment = await Payment.updateOne(
-      {
-        _id: payment._id,
-        status: { $in: ["created", "pending"] },
-      },
-      {
-        $set: {
-          status: "failed",
-          failureCode: "PAYMENT_INITIATION_FAILED",
-          failureMessage: "Payment initiation failed.",
-        },
-      },
-    ).exec();
-    if (failedPayment.modifiedCount > 0) {
-      await notifyPaymentOutcome({
-        paymentId: payment._id,
-        orderId: payment.orderId,
-        customerId: payment.customerId,
-        transactionId: payment.transactionId,
-        amount: payment.amount,
-        currency: payment.currency,
-        status: "failed",
-      });
-    }
-
-    throw error;
-  }
 }
 
 /**

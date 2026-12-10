@@ -19,6 +19,7 @@ export interface SellerPayout {
   grossAmount: number;
   commissionRate: number;
   commissionAmount: number;
+  adjustmentAmount?: number;
   netAmount: number;
   status: SellerPayoutStatus;
   approvedAt?: Date;
@@ -63,6 +64,7 @@ const sellerPayoutSchema = new Schema<SellerPayout>(
     grossAmount: { type: Number, required: true, min: 0 },
     commissionRate: { type: Number, required: true, min: 0, max: 100 },
     commissionAmount: { type: Number, required: true, min: 0 },
+    adjustmentAmount: { type: Number, required: true, min: 0, default: 0 },
     netAmount: { type: Number, required: true, min: 0 },
     status: {
       type: String,

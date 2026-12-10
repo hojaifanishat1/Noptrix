@@ -135,6 +135,33 @@ async function claimEvent(input: {
         if (retry) return retry;
       }
 
+      // Recover events abandoned by a crashed worker.
+      // The status + timestamp condition makes the reclaim atomic.
+      if (existing?.status === "processing") {
+        const staleBefore = new Date(Date.now() - 10 * 60 * 1000);
+
+        const retry = await WebhookEvent.findOneAndUpdate(
+          {
+            _id: existing._id,
+            status: "processing",
+            updatedAt: { $lt: staleBefore },
+          },
+          {
+            $set: {
+              ...input,
+              status: "processing",
+            },
+            $unset: {
+              failureCode: 1,
+              processedAt: 1,
+            },
+          },
+          { new: true },
+        ).exec();
+
+        if (retry) return retry;
+      }
+
       throw ApiError.conflict("This webhook event has already been received.", {
         code: "DUPLICATE_WEBHOOK_EVENT",
       });
@@ -476,6 +503,15 @@ async function validateSslCommerzTransaction(payload: SslCommerzIpnPayload) {
 
   const result = response.data as Record<string, unknown>;
 
+  const apiConnection = String(result.APIConnect ?? "").toUpperCase();
+
+  if (apiConnection !== "DONE") {
+    throw ApiError.unauthorized(
+      "SSLCommerz validation API connection was not successful.",
+      { code: "SSLCOMMERZ_API_CONNECTION_FAILED" },
+    );
+  }
+
   const status = String(result.status ?? "").toUpperCase();
 
   if (!["VALID", "VALIDATED"].includes(status)) {
@@ -484,8 +520,22 @@ async function validateSslCommerzTransaction(payload: SslCommerzIpnPayload) {
     });
   }
 
+  if (String(result.val_id ?? "") !== payload.val_id) {
+    throw ApiError.badRequest("SSLCommerz validation ID mismatch.", {
+      code: "SSLCOMMERZ_VALIDATION_ID_MISMATCH",
+    });
+  }
+
   if (String(result.tran_id ?? "") !== payload.tran_id) {
     throw ApiError.badRequest("SSLCommerz transaction ID mismatch.");
+  }
+
+  // High-risk transactions require manual review. Never auto-confirm them.
+  if (String(result.risk_level ?? "") === "1") {
+    throw ApiError.conflict(
+      "SSLCommerz transaction requires manual risk review.",
+      { code: "SSLCOMMERZ_RISK_REVIEW_REQUIRED" },
+    );
   }
 
   return result;

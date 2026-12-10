@@ -5,6 +5,7 @@ import { dispatchAutomationEvent } from "../automation/automation.service";
 import { OrderModel } from "../orders/order.model";
 import { ReturnModel } from "../returns/return.model";
 import { CancellationModel } from "../cancellations/cancellation.model";
+import { Payment } from "../payments/payment.model";
 import RefundModel from "./refund.model";
 import {
   notifyAuthorizedAdministrators,
@@ -47,6 +48,32 @@ export const createRefund = async (
 
   if (input.amount <= 0 || !Number.isFinite(input.amount)) {
     throw ApiError.badRequest("Refund amount must be greater than zero.");
+  }
+
+  if (input.paymentId) {
+    const payment = await Payment.findOne({
+      _id: toObjectId(input.paymentId),
+      orderId: order._id.toString(),
+      customerId: toObjectId(userId),
+    }).select("_id currency amount method status").lean();
+
+    if (!payment) {
+      throw ApiError.badRequest(
+        "The selected payment does not belong to this order and customer.",
+      );
+    }
+
+    if (payment.currency.toUpperCase() !== "BDT") {
+      throw ApiError.badRequest(
+        "The selected payment currency does not match the refund currency.",
+      );
+    }
+
+    if (input.amount > payment.amount) {
+      throw ApiError.badRequest(
+        "Refund amount cannot exceed the selected payment amount.",
+      );
+    }
   }
 
   if (input.returnId) {

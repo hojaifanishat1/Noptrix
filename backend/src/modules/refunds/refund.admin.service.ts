@@ -175,7 +175,30 @@ export const confirmManualRefund = async (
           session,
         );
 
-        if (linkedPayment?.method === "online") {
+        if (!linkedPayment) {
+          throw ApiError.conflict(
+            "The linked payment record could not be found.",
+          );
+        }
+
+        if (
+          linkedPayment.orderId !== refund.orderId.toString() ||
+          linkedPayment.customerId?.toString() !== refund.userId.toString()
+        ) {
+          throw ApiError.conflict(
+            "The linked payment does not belong to this refund's order and customer.",
+          );
+        }
+
+        if (
+          linkedPayment.currency.toUpperCase() !== refund.currency.toUpperCase()
+        ) {
+          throw ApiError.conflict(
+            "The linked payment currency does not match the refund currency.",
+          );
+        }
+
+        if (linkedPayment.method === "online") {
           throw ApiError.conflict(
             "Online refunds cannot be manually confirmed. Use the payment provider refund flow.",
           );
@@ -309,6 +332,12 @@ export const confirmManualRefund = async (
           ]).session(session);
 
           const refunded = Number(activeRefunds[0]?.amount ?? 0);
+
+          if (refunded > payment.amount + 0.001) {
+            throw ApiError.conflict(
+              "Successful refunds would exceed the original payment amount.",
+            );
+          }
 
           payment.status =
             refunded >= payment.amount
