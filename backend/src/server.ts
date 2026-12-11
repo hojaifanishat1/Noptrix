@@ -363,11 +363,13 @@ const bootstrap = async (): Promise<void> => {
     if (isMailConfiguredStatus()) {
       const mailVerified = await verifyMailConnection();
 
-      if (!mailVerified) {
-        throw new Error("SMTP mail connection verification failed.");
+      if (mailVerified) {
+        logger.info("SMTP mail connection established.");
+      } else {
+        logger.warn(
+          "SMTP is unavailable. API startup will continue; email delivery may fail until SMTP connectivity is restored.",
+        );
       }
-
-      logger.info("SMTP mail connection established.");
     } else {
       logger.warn(
         "SMTP mail is not configured. Email delivery remains unavailable.",
