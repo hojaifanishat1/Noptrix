@@ -3,6 +3,7 @@ import { Request, Response, ErrorRequestHandler } from "express";
 import { ZodError } from "zod";
 
 import { ApiError } from "../utils/ApiError";
+import { logger } from "../utils/logger";
 
 /*
 |--------------------------------------------------------------------------
@@ -337,23 +338,18 @@ const handleJsonParseError = (): ErrorResponse => {
 */
 
 const logError = (error: unknown, req: Request): void => {
-  /*
-   * Keep logging centralized.
-   *
-   * Later this can be connected directly
-   * to the project's logger utility.
-   */
+  const statusCode = getStatusCode(error);
 
-  if (isDevelopment) {
-    console.error("[ERROR]", {
-      method: req.method,
-
-      path: req.originalUrl,
-
-      message: getErrorMessage(error),
-
-      error,
-    });
+  if (statusCode >= 500) {
+    logger.error(
+      {
+        err: error,
+        method: req.method,
+        path: req.path,
+        statusCode,
+      },
+      "Request failed with server error.",
+    );
   }
 };
 
