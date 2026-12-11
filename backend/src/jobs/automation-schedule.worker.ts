@@ -40,15 +40,23 @@ function getConnection(): ConnectionOptions {
 
 const connection = getConnection();
 
-const queue = new Queue(QUEUE_NAME, {
-  connection,
-  defaultJobOptions: {
-    attempts: 3,
-    backoff: { type: "exponential", delay: 5000 },
-    removeOnComplete: { age: 86400, count: 2000 },
-    removeOnFail: { age: 604800, count: 5000 },
-  },
-});
+let queue: Queue | null = null;
+
+const getQueue = (): Queue => {
+  if (!queue) {
+    queue = new Queue(QUEUE_NAME, {
+      connection,
+      defaultJobOptions: {
+        attempts: 3,
+        backoff: { type: "exponential", delay: 5000 },
+        removeOnComplete: { age: 86400, count: 2000 },
+        removeOnFail: { age: 604800, count: 5000 },
+      },
+    });
+  }
+
+  return queue;
+};
 
 let worker: Worker | null = null;
 
@@ -192,7 +200,9 @@ async function processDueSchedules() {
 }
 
 export async function startAutomationScheduleWorker() {
-  await queue.upsertJobScheduler(
+  const schedulerQueue = getQueue();
+
+  await schedulerQueue.upsertJobScheduler(
     "automation-schedules-poll",
     { every: 60_000 },
     { name: "automation-schedules.tick", data: {} },
@@ -223,6 +233,10 @@ export async function stopAutomationScheduleWorker() {
     worker = null;
   }
 
-  await queue.close();
+  if (queue) {
+    await queue.close();
+    queue = null;
+  }
+
   logger.info("Automation schedule worker stopped.");
 }

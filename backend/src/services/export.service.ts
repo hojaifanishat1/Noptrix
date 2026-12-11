@@ -194,11 +194,11 @@ const DEFAULT_CONFIG: ExportServiceConfig = {
 
   maxFileNameLength: 180,
 
-  maxRows: 100_000,
+  maxRows: 5_000,
 
   maxColumns: 100,
 
-  maxExportSizeBytes: 50 * 1024 * 1024,
+  maxExportSizeBytes: 10 * 1024 * 1024,
 };
 
 let exportConfig: ExportServiceConfig = {

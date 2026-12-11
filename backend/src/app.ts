@@ -86,7 +86,7 @@ app.use(
         req as typeof req & {
           rawBody?: Buffer;
         }
-      ).rawBody = Buffer.from(buffer);
+      ).rawBody = buffer;
     },
   }),
 );

@@ -32,6 +32,11 @@ const envSchema = z
 
     PORT: z.coerce.number().int().min(1).max(65535).default(5000),
 
+    ENABLE_BACKGROUND_WORKERS: z
+      .enum(["true", "false"])
+      .default("true")
+      .transform((value) => value === "true"),
+
     API_PREFIX: z.string().trim().min(1).default("/api"),
 
     APP_NAME: z.string().trim().min(1).default("NOPTRIX"),

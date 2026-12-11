@@ -308,21 +308,25 @@ const bootstrap = async (): Promise<void> => {
         |--------------------------------------------------------------------------
         */
 
-    startAnnouncementWorker();
-    await startProductPublishWorker();
+    if (env.ENABLE_BACKGROUND_WORKERS) {
+      startAnnouncementWorker();
+      await startProductPublishWorker();
 
-    logger.info("Announcement worker started.");
+      logger.info("Announcement worker started.");
 
-    /*
-        |--------------------------------------------------------------------------
-        | Notification Worker
-        |--------------------------------------------------------------------------
-        */
+      /*
+          |--------------------------------------------------------------------------
+          | Notification Worker
+          |--------------------------------------------------------------------------
+          */
 
-    startNotificationWorker();
-    await startAutomationScheduleWorker();
+      startNotificationWorker();
+      await startAutomationScheduleWorker();
 
-    logger.info("Notification worker started.");
+      logger.info("Notification worker started.");
+    } else {
+      logger.warn("Background workers are disabled for this instance.");
+    }
 
     /*
         |--------------------------------------------------------------------------
@@ -342,9 +346,11 @@ const bootstrap = async (): Promise<void> => {
       logger.info("Cloudinary connection established.");
     }
 
-    startExportWorker();
-    await startExportExpiryWorker();
-    logger.info("Export worker and expiry cleanup worker started.");
+    if (env.ENABLE_BACKGROUND_WORKERS) {
+      startExportWorker();
+      await startExportExpiryWorker();
+      logger.info("Export worker and expiry cleanup worker started.");
+    }
 
     /*
         |--------------------------------------------------------------------------

@@ -17,7 +17,7 @@ import {
 import { ExportJob } from "./export-job.model";
 import { getExportQueue } from "./export-job.queue";
 
-const MAX_EXPORT_ROWS = 100_000;
+const MAX_EXPORT_ROWS = 5_000;
 const FILE_EXPIRY_HOURS = 24;
 
 type ExportFormat = "csv" | "xlsx" | "json";
