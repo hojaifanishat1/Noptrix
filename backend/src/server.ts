@@ -260,6 +260,27 @@ const bootstrap = async (): Promise<void> => {
     logger.info("Starting NOPTRIX backend...");
 
     /*
+    |--------------------------------------------------------------------------
+    | Start HTTP Server Immediately
+    |--------------------------------------------------------------------------
+    |
+    | Liveness remains available while dependencies initialize.
+    | Readiness checks MongoDB and Redis separately.
+    |--------------------------------------------------------------------------
+    */
+
+    server.listen(env.PORT, () => {
+      logger.info(
+        {
+          port: env.PORT,
+          environment: env.NODE_ENV,
+        },
+        `NOPTRIX API is listening on port ${env.PORT}.`,
+      );
+    });
+
+
+    /*
         |--------------------------------------------------------------------------
         | Database
         |--------------------------------------------------------------------------
@@ -347,21 +368,6 @@ const bootstrap = async (): Promise<void> => {
       );
     }
 
-    /*
-        |--------------------------------------------------------------------------
-        | HTTP Server
-        |--------------------------------------------------------------------------
-        */
-
-    server.listen(env.PORT, () => {
-      logger.info(
-        {
-          port: env.PORT,
-          environment: env.NODE_ENV,
-        },
-        `NOPTRIX API is running on port ${env.PORT}.`,
-      );
-    });
   } catch (error) {
     logger.error(
       {
@@ -369,6 +375,29 @@ const bootstrap = async (): Promise<void> => {
       },
       "NOPTRIX backend failed to start.",
     );
+
+    /*
+    |--------------------------------------------------------------------------
+    | HTTP Server Cleanup
+    |--------------------------------------------------------------------------
+    */
+
+    if (server.listening) {
+      await new Promise<void>((resolve) => {
+        server.close((serverError) => {
+          if (serverError) {
+            logger.error(
+              { error: serverError },
+              "HTTP server cleanup failed after startup error.",
+            );
+          } else {
+            logger.info("HTTP server closed after startup error.");
+          }
+
+          resolve();
+        });
+      });
+    }
 
     /*
         |--------------------------------------------------------------------------

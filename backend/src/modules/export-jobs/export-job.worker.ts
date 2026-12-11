@@ -20,7 +20,7 @@ export const startExportWorker = (): Worker<ExportQueuePayload> => {
     },
     {
       connection: getRedisClient(),
-      concurrency: 2,
+      concurrency: 1,
     },
   );
 

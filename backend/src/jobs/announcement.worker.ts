@@ -104,7 +104,7 @@ export const startAnnouncementWorker = (): Worker<AnnouncementJobData> => {
     {
       connection: redis,
 
-      concurrency: 5,
+      concurrency: 1,
     },
   );
 
@@ -151,7 +151,7 @@ export const startAnnouncementWorker = (): Worker<AnnouncementJobData> => {
     {
       queue: ANNOUNCEMENT_QUEUE_NAME,
 
-      concurrency: 5,
+      concurrency: 1,
     },
     "Announcement worker started.",
   );
