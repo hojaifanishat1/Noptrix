@@ -269,7 +269,7 @@ const bootstrap = async (): Promise<void> => {
     |--------------------------------------------------------------------------
     */
 
-    server.listen(env.PORT, () => {
+    server.listen(env.PORT, "0.0.0.0", () => {
       logger.info(
         {
           port: env.PORT,
