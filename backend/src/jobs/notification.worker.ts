@@ -43,7 +43,7 @@ import type { NotificationJobData } from "./notification.job";
 
 const NOTIFICATION_QUEUE_NAME = "noptrix-notification-queue";
 
-const WORKER_CONCURRENCY = 10;
+const WORKER_CONCURRENCY = 2;
 
 /*
 |--------------------------------------------------------------------------
