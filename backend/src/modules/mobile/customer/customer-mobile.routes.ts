@@ -20,6 +20,7 @@ import {
 
 
 import { authenticate } from "../../../middlewares/auth.middleware";
+import { uploadSingleImage } from "../../../middlewares/upload.middleware";
 import { validate } from "../../../middlewares/validation.middleware";
 
 import {
@@ -41,6 +42,7 @@ import {
 import {
   mobileGetProfileController,
   mobileUpdateProfileController,
+  mobileUploadProfileAvatarController,
 } from "./customer-mobile.profile.controller";
 import {
   mobileCreateCheckoutController,
@@ -155,6 +157,7 @@ router.use(authenticate);
 /* Customer profile */
 router.get("/profile", mobileGetProfileController);
 router.patch("/profile", mobileUpdateProfileController);
+router.post("/profile/avatar", uploadSingleImage, mobileUploadProfileAvatarController);
 
 // Checkout
 router.post("/checkouts", validate(createCheckoutSchema), mobileCreateCheckoutController);
