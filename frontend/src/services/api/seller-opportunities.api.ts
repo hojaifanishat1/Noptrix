@@ -12,26 +12,6 @@ import type {
 } from "@/features/seller-opportunities/seller-opportunity.types";
 
 export const sellerOpportunitiesApi = {
-  // Public: list published opportunities
-  async listPublic(
-    params: SellerOpportunityQuery = {},
-  ): Promise<SellerOpportunityListResult> {
-    const response = await apiClient.get<
-      ApiResponse<SellerOpportunityListResult>
-    >("/seller-opportunities/public", { params });
-
-    return response.data.data;
-  },
-
-  // Public: get opportunity by slug
-  async getPublicBySlug(slug: string): Promise<SellerOpportunity> {
-    const response = await apiClient.get<ApiResponse<SellerOpportunity>>(
-      `/seller-opportunities/public/${encodeURIComponent(slug)}`,
-    );
-
-    return response.data.data;
-  },
-
   // Admin/Owner: list all opportunities
   async list(
     params: SellerOpportunityQuery = {},

@@ -20,8 +20,6 @@ import {
 } from "lucide-react";
 
 import { communicationApi } from "@/services/api/communication.api";
-import { riderMessagesApi } from "@/services/api/rider-messages.api";
-import { riderAuthApi } from "@/services/api/rider-auth.api";
 import { useAuthStore } from "@/stores/auth.store";
 
 import type {
@@ -29,7 +27,7 @@ import type {
   MessageRecipient,
 } from "./message.types";
 
-type Mode = "admin" | "rider";
+type Mode = "admin";
 
 function getError(error: unknown): string {
   if (error instanceof Error) return error.message;
@@ -62,7 +60,6 @@ function dateLabel(value?: string) {
 
 export function RiderChatWorkspace({ mode, participantTypeFilter }: { mode: Mode; participantTypeFilter?: "RIDER" | "SELLER" | "ADMIN_EMPLOYEE" }) {
   const authUser = useAuthStore((state) => state.user);
-  const [riderId, setRiderId] = useState("");
   const [messages, setMessages] = useState<InternalMessage[]>([]);
   const [thread, setThread] = useState<InternalMessage[]>([]);
   const [selectedId, setSelectedId] = useState("");
@@ -83,15 +80,12 @@ export function RiderChatWorkspace({ mode, participantTypeFilter }: { mode: Mode
   const loadInbox = useCallback(async () => {
     try {
       setError("");
-      const result =
-        mode === "admin"
-          ? await communicationApi.getInbox({
-              page: 1,
-              limit: 100,
-              ...(participantTypeFilter ? { participantType: participantTypeFilter } : {}),
-              sort: "newest",
-            })
-          : await riderMessagesApi.getInbox();
+      const result = await communicationApi.getInbox({
+        page: 1,
+        limit: 100,
+        ...(participantTypeFilter ? { participantType: participantTypeFilter } : {}),
+        sort: "newest",
+      });
 
       setMessages(result.messages);
     } catch (err) {
@@ -102,14 +96,6 @@ export function RiderChatWorkspace({ mode, participantTypeFilter }: { mode: Mode
   }, [mode, participantTypeFilter]);
 
   useEffect(() => {
-    if (mode === "rider") {
-      void riderAuthApi.getMe()
-        .then((profile) => setRiderId(profile.riderId))
-        .catch((err) => setError(getError(err)));
-    }
-  }, [mode]);
-
-  useEffect(() => {
     void loadInbox();
 
     const timer = window.setInterval(() => {
@@ -118,12 +104,9 @@ export function RiderChatWorkspace({ mode, participantTypeFilter }: { mode: Mode
       const activeThread = thread[0];
       if (!selectedId || !activeThread) return;
 
-      const request =
-        mode === "admin"
-          ? communicationApi.getThread(activeThread._id)
-          : riderMessagesApi.getThread(activeThread._id);
-
-      void request.then(setThread).catch((err) => setError(getError(err)));
+      void communicationApi.getThread(activeThread._id)
+        .then(setThread)
+        .catch((err) => setError(getError(err)));
     }, 5000);
 
     return () => window.clearInterval(timer);
@@ -151,11 +134,9 @@ export function RiderChatWorkspace({ mode, participantTypeFilter }: { mode: Mode
 
   const filtered = conversations.filter((message) => {
     const otherName =
-      mode === "rider"
-        ? "NOPTRIX Support"
-        : (message.senderId === authUser?.id
-            ? message.recipientName
-            : message.senderName);
+      message.senderId === authUser?.id
+        ? message.recipientName
+        : message.senderName;
     const term = search.trim().toLowerCase();
     return (
       !term ||
@@ -171,10 +152,7 @@ export function RiderChatWorkspace({ mode, participantTypeFilter }: { mode: Mode
     setThreadLoading(true);
     setError("");
     try {
-      const result =
-        mode === "admin"
-          ? await communicationApi.getThread(message._id)
-          : await riderMessagesApi.getThread(message._id);
+      const result = await communicationApi.getThread(message._id);
       setThread(result);
       await loadInbox();
     } catch (err) {
@@ -224,14 +202,6 @@ export function RiderChatWorkspace({ mode, participantTypeFilter }: { mode: Mode
     setSending(true);
     setError("");
     try {
-      if (mode === "rider" && !selectedId) {
-        const created = await riderMessagesApi.create(text);
-        setBody("");
-        await loadInbox();
-        await openThread(created);
-        return;
-      }
-
       if (showNewChat && mode === "admin") {
         if (!selectedRecipient) {
           throw new Error(participantTypeFilter === "RIDER" ? "Select a rider first." : participantTypeFilter === "SELLER" ? "Select a seller first." : "Select a recipient first.");
@@ -249,20 +219,13 @@ export function RiderChatWorkspace({ mode, participantTypeFilter }: { mode: Mode
         if (!selectedId) return;
         const root = thread[0];
         if (!root) return;
-        if (mode === "admin") {
-          await communicationApi.reply(root._id, { body: text });
-        } else {
-          await riderMessagesApi.reply(root._id, text);
-        }
+        await communicationApi.reply(root._id, { body: text });
       }
       setBody("");
       await loadInbox();
       if (selectedId && thread[0]) {
         const rootMessageId = thread[0]._id;
-        const updated =
-          mode === "admin"
-            ? await communicationApi.getThread(rootMessageId)
-            : await riderMessagesApi.getThread(rootMessageId);
+        const updated = await communicationApi.getThread(rootMessageId);
         setThread(updated);
       }
     } catch (err) {
@@ -277,11 +240,9 @@ export function RiderChatWorkspace({ mode, participantTypeFilter }: { mode: Mode
   );
 
   const otherName = selectedConversation
-    ? mode === "rider"
-      ? "NOPTRIX Support"
-      : (selectedConversation.senderId === authUser?.id
-          ? selectedConversation.recipientName
-          : selectedConversation.senderName)
+    ? selectedConversation.senderId === authUser?.id
+      ? selectedConversation.recipientName
+      : selectedConversation.senderName
     : "";
 
   return (
@@ -356,23 +317,16 @@ export function RiderChatWorkspace({ mode, participantTypeFilter }: { mode: Mode
             ) : filtered.map((message) => {
               const active = selectedId === threadKey(message);
               const name =
-                mode === "rider"
-                  ? "NOPTRIX Support"
-                  : (message.senderId === authUser?.id
-                      ? message.recipientName
-                      : message.senderName);
+                message.senderId === authUser?.id
+                  ? message.recipientName
+                  : message.senderName;
               const otherRole =
-                mode === "rider"
-                  ? "Support Team"
-                  : (message.senderId === authUser?.id
-                      ? message.recipientRole
-                      : message.senderRole);
+                message.senderId === authUser?.id
+                  ? message.recipientRole
+                  : message.senderRole;
               const unread =
-                mode === "admin"
-                  ? message.recipientId === authUser?.id &&
-                    message.status === "SENT"
-                  : message.recipientId === riderId &&
-                    message.status === "SENT";
+                message.recipientId === authUser?.id &&
+                message.status === "SENT";
 
               return (
                 <button
@@ -481,10 +435,7 @@ export function RiderChatWorkspace({ mode, participantTypeFilter }: { mode: Mode
                 {threadLoading ? (
                   <p className="m-auto rounded-xl bg-white/80 px-4 py-2 text-sm text-slate-500">Loading conversation...</p>
                 ) : thread.map((message) => {
-                  const mine =
-                    mode === "admin"
-                      ? message.senderId === authUser?.id
-                      : message.senderId === riderId;
+                  const mine = message.senderId === authUser?.id;
 
                   return (
                     <div key={message._id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
@@ -534,37 +485,11 @@ export function RiderChatWorkspace({ mode, participantTypeFilter }: { mode: Mode
                 <MessageCircle className="h-12 w-12" />
               </span>
               <h2 className="text-xl font-semibold text-slate-800">
-                {mode === "rider" ? "Message NOPTRIX Support" : "Your messages"}
+                Your messages
               </h2>
               <p className="mt-2 max-w-sm text-sm text-slate-500">
-                {mode === "rider"
-                  ? "Send your first message to the NOPTRIX Support team."
-                  : "Select a conversation to start chatting."}
+                Select a conversation to start chatting.
               </p>
-              {mode === "rider" && (
-                <form onSubmit={sendMessage} className="mt-5 flex w-full max-w-lg items-end gap-2">
-                  <textarea
-                    value={body}
-                    onChange={(event) => setBody(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" && !event.shiftKey) {
-                        event.preventDefault();
-                        event.currentTarget.form?.requestSubmit();
-                      }
-                    }}
-                    placeholder="Write your message..."
-                    rows={2}
-                    className="min-h-12 flex-1 resize-y rounded-2xl bg-white px-4 py-3 text-left text-sm outline-none ring-1 ring-slate-200 focus:ring-2 focus:ring-emerald-500"
-                  />
-                  <button
-                    type="submit"
-                    disabled={sending || !body.trim()}
-                    className="rounded-full bg-emerald-600 p-3 text-white hover:bg-emerald-700 disabled:opacity-50"
-                  >
-                    <Send className="h-5 w-5" />
-                  </button>
-                </form>
-              )}
             </div>
           )}
         </div>

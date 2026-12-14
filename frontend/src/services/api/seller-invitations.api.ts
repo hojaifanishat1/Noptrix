@@ -13,26 +13,6 @@ export type SellerInvitationStatus =
   | "EXPIRED"
   | "REVOKED";
 
-export interface SellerInvitationPreview {
-  name: string;
-  businessName: string;
-  email: string;
-  phone?: string;
-}
-
-export interface AcceptSellerInvitationInput {
-  token: string;
-  password: string;
-  confirmPassword: string;
-}
-
-export interface AcceptSellerInvitationResult {
-  _id?: string;
-  sellerCode?: string;
-  status: "ACTIVE" | string;
-  onboardingStatus: "IN_PROGRESS" | string;
-}
-
 export interface SellerInvitationApplication {
   _id: string;
   businessName: string;
@@ -109,36 +89,6 @@ export interface SellerInvitationListParams {
 */
 
 export const sellerInvitationsApi = {
-  /*
-  |--------------------------------------------------------------------------
-  | PUBLIC: PREVIEW INVITATION
-  |--------------------------------------------------------------------------
-  */
-
-  async preview(token: string): Promise<SellerInvitationPreview> {
-    const response = await apiClient.get<
-      ApiResponse<SellerInvitationPreview>
-    >(`/seller-invitations/${encodeURIComponent(token)}`);
-
-    return response.data.data;
-  },
-
-  /*
-  |--------------------------------------------------------------------------
-  | PUBLIC: ACCEPT INVITATION
-  |--------------------------------------------------------------------------
-  */
-
-  async accept(
-    input: AcceptSellerInvitationInput,
-  ): Promise<AcceptSellerInvitationResult> {
-    const response = await apiClient.post<
-      ApiResponse<AcceptSellerInvitationResult>
-    >("/seller-invitations/accept", input);
-
-    return response.data.data;
-  },
-
   /*
   |--------------------------------------------------------------------------
   | ADMIN: LIST INVITATIONS
