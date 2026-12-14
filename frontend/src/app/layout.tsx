@@ -1,31 +1,23 @@
 import type { Metadata } from "next";
-
 import "./globals.css";
 
 import { AppProvider } from "@/providers/AppProvider";
 import { ThemeProvider } from "@/providers/ThemeProvider";
 import PlatformFavicon from "@/components/branding/PlatformFavicon";
-import CustomerNavigationGate from "@/components/navigation/CustomerNavigationGate";
 
 export const metadata: Metadata = {
-  title: "NOPTRIX",
-  description: "Professional Ecommerce Platform",
+  title: "NOPTRIX Admin",
+  description: "NOPTRIX Administration Platform",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
-    title: "NOPTRIX",
+    title: "NOPTRIX Admin",
     statusBarStyle: "default",
   },
   icons: {
     icon: [
-      {
-        url: "/favicon.ico?v=4",
-        type: "image/x-icon",
-      },
-      {
-        url: "/noptrix-mark.svg",
-        type: "image/svg+xml",
-      },
+      { url: "/favicon.ico?v=4", type: "image/x-icon" },
+      { url: "/noptrix-mark.svg", type: "image/svg+xml" },
     ],
     apple: "/noptrix-mark.svg",
   },
@@ -42,7 +34,7 @@ export default function RootLayout({
         <ThemeProvider>
           <AppProvider>
             <PlatformFavicon />
-            <CustomerNavigationGate>{children}</CustomerNavigationGate>
+            {children}
           </AppProvider>
         </ThemeProvider>
       </body>
