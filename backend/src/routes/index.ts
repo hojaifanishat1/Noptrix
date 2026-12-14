@@ -59,6 +59,7 @@ import {
 import mobileAppConfigRoutes from "../modules/mobile/app-config/mobile-app-config.routes";
 import mobileAppVersionRoutes from "../modules/mobile/app-version/mobile-app-version.routes";
 import mobileCustomerRoutes from "../modules/mobile/customer/customer-mobile.routes";
+import mobileBannerRoutes from "../modules/mobile/banners/mobile-banner.routes";
 import communicationRoutes from "../modules/communication/communication.routes";
 import liveChatRoutes from "../modules/live-chat/live-chat.routes";
 import supportRoutes from "../modules/support/support.routes";
@@ -222,6 +223,7 @@ router.use("/mobile/rider/devices", riderMobileDeviceRoutes);
 router.use("/mobile/config", mobileAppConfigRoutes);
 router.use("/mobile/app-version", mobileAppVersionRoutes);
 router.use("/mobile/customer", mobileCustomerRoutes);
+router.use("/mobile/banners", mobileBannerRoutes);
 
 
 /*

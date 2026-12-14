@@ -407,15 +407,63 @@ export default function AdminBannersPage() {
               </label>
 
               <label className="space-y-1 text-sm font-medium text-slate-700">
-                Placement *
-                <input
+                Banner Position *
+                <select
                   required
-                  maxLength={80}
-                  value={form.placement}
-                  onChange={(e) => updateField("placement", e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                  placeholder="homepage"
-                />
+                  value={[
+                    "homepage",
+                    "home_top",
+                    "home_after_categories",
+                    "home_middle",
+                    "home_bottom",
+                    "custom",
+                  ].includes(form.placement)
+                    ? form.placement
+                    : "custom"}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    if (value !== "custom") {
+                      updateField("placement", value);
+                    } else {
+                      updateField("placement", "");
+                    }
+                  }}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
+                >
+                  <option value="homepage">Website Homepage (Legacy)</option>
+                  <option value="home_top">Mobile Home - Top</option>
+                  <option value="home_after_categories">Mobile Home - After Categories</option>
+                  <option value="home_middle">Mobile Home - Middle</option>
+                  <option value="home_bottom">Mobile Home - Bottom</option>
+                  <option value="custom">Custom Position</option>
+                </select>
+
+                {(form.placement === "" ||
+                  ![
+                    "homepage",
+                    "home_top",
+                    "home_after_categories",
+                    "home_middle",
+                    "home_bottom",
+                  ].includes(form.placement)) && (
+                  <input
+                    required
+                    maxLength={80}
+                    value={form.placement}
+                    onChange={(e) =>
+                      updateField(
+                        "placement",
+                        e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, "_")
+                      )
+                    }
+                    className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2"
+                    placeholder="Example: home_section_5"
+                  />
+                )}
+
+                <p className="text-xs text-slate-500">
+                  Select a position or enter a custom placement key.
+                </p>
               </label>
 
               <div className="md:col-span-2">

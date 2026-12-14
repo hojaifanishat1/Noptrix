@@ -1674,6 +1674,13 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly AdminNavigationSection[] = [
         icon: Smartphone,
         permission: "settings.read",
       },
+      {
+        id: "mobile-app-settings",
+        label: "Mobile App Updates",
+        href: "/admin/settings/mobile-app",
+        icon: Smartphone,
+        permission: "settings.read",
+      },
     ],
   },
 ];

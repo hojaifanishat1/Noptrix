@@ -8,6 +8,7 @@ export const SETTINGS_CATEGORIES = [
     "shipping",
     "email",
     "sms",
+    "mobile-app",
 ] as const;
 
 export type SettingsCategory =
@@ -160,5 +161,10 @@ export const SETTINGS_CATEGORY_CONFIG: Record<
             { key: "enabled", label: "Enable SMS notifications", type: "boolean" },
             { key: "senderId", label: "Sender ID", type: "text" },
         ],
+    },
+    "mobile-app": {
+        label: "Mobile App Updates",
+        description: "Manage Customer, Seller and Rider app versions.",
+        fields: [],
     },
 };
