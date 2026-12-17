@@ -75,9 +75,6 @@ async function ensureProductAndVariant(input: AddWishlistItemInput) {
         "Variant is invalid, inactive, or belongs to another product",
       );
     }
-  } else if (product.type === "VARIABLE") {
-    throw ApiError.badRequest("Select a variant for this product");
-  }
 
   return { productId, variantId };
 }
