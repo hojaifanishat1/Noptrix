@@ -4,6 +4,7 @@ import { ApiError } from "../../utils/ApiError";
 import ProductModel, { type ProductDocument } from "./product.model";
 import { DeliveryMethodModel } from "../delivery-methods/delivery-method.model";
 import ProductImageModel from "../product-images/image.model";
+import ProductVariantModel from "../product-variants/variant.model";
 import InventoryModel from "../inventory/inventory.model";
 import WarehouseModel from "../warehouses/warehouse.model";
 import StockMovementModel from "../stock-movements/stockMovement.model";
@@ -433,6 +434,83 @@ export async function getProductBySlug(
   }
 
   return product;
+}
+
+
+/**
+ * Customer-facing product details.
+ * Only explicitly approved public fields are returned.
+ */
+export async function getPublicProductDetailsBySlug(slug: string) {
+  const product = await getProductBySlug(slug);
+
+  const images = await ProductImageModel.find({
+    productId: product._id,
+  })
+    .select("_id url alt isPrimary sortOrder")
+    .sort({ isPrimary: -1, sortOrder: 1, createdAt: 1 })
+    .lean()
+    .exec();
+
+  const variants =
+    product.type === "VARIABLE"
+      ? await ProductVariantModel.find({
+          productId: product._id,
+          status: "ACTIVE",
+        })
+          .select("_id title options price compareAtPrice trackInventory stockQuantity sortOrder")
+          .sort({ sortOrder: 1, createdAt: 1 })
+          .lean()
+          .exec()
+      : [];
+
+  const publicImages = images.map((image) => ({
+    id: image._id.toString(),
+    url: image.url,
+    alt: image.alt,
+    isPrimary: image.isPrimary,
+    sortOrder: image.sortOrder,
+  }));
+
+  const publicVariants = variants.map((variant) => ({
+    id: variant._id.toString(),
+    title: variant.title,
+    options:
+      variant.options instanceof Map
+        ? Object.fromEntries(variant.options)
+        : variant.options ?? {},
+    price: variant.price,
+    compareAtPrice: variant.compareAtPrice,
+    availableForSale:
+      !variant.trackInventory || variant.stockQuantity > 0,
+  }));
+
+  return {
+    id: product._id.toString(),
+    name: product.name,
+    slug: product.slug,
+    type: product.type,
+    description: product.description,
+    shortDescription: product.shortDescription,
+    price: product.price,
+    compareAtPrice: product.compareAtPrice,
+    currency: product.currency,
+    availableForSale:
+      !product.trackInventory || product.stockQuantity > 0,
+    requiresShipping: product.requiresShipping,
+    shipping: product.shipping,
+    featured: product.featured,
+    attributes:
+      product.attributes instanceof Map
+        ? Object.fromEntries(product.attributes)
+        : product.attributes ?? {},
+    primaryImage:
+      publicImages.find((image) => image.isPrimary) ??
+      publicImages[0] ??
+      null,
+    images: publicImages,
+    variants: publicVariants,
+  };
 }
 
 export async function listProducts(

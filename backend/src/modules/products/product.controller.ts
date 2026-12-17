@@ -7,7 +7,7 @@ import {
   archiveProduct,
   createProduct,
   getProductById,
-  getProductBySlug,
+  getPublicProductDetailsBySlug,
   listProducts,
   updateProduct,
   updateProductStatus,
@@ -105,7 +105,7 @@ export const getProductController = asyncHandler(
 
 export const getProductBySlugController = asyncHandler(
   async (req: Request, res: Response): Promise<void> => {
-    const product = await getProductBySlug(getParam(req.params.slug, "slug"));
+    const product = await getPublicProductDetailsBySlug(getParam(req.params.slug, "slug"));
 
     res
       .status(200)
