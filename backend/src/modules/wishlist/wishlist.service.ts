@@ -75,6 +75,7 @@ async function ensureProductAndVariant(input: AddWishlistItemInput) {
         "Variant is invalid, inactive, or belongs to another product",
       );
     }
+  }
 
   return { productId, variantId };
 }
