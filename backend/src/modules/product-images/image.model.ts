@@ -9,6 +9,7 @@ import {
 
 export interface ProductImage {
   productId: Types.ObjectId;
+  variantId?: Types.ObjectId;
   url: string;
   publicId?: string;
   alt: string;
@@ -30,6 +31,11 @@ const productImageSchema = new Schema<ProductImage>(
       type: Schema.Types.ObjectId,
       ref: "Product",
       required: true,
+      index: true,
+    },
+    variantId: {
+      type: Schema.Types.ObjectId,
+      ref: "ProductVariant",
       index: true,
     },
     url: {
@@ -56,22 +62,10 @@ const productImageSchema = new Schema<ProductImage>(
       min: 0,
       default: 0,
     },
-    width: {
-      type: Number,
-      min: 1,
-    },
-    height: {
-      type: Number,
-      min: 1,
-    },
-    format: {
-      type: String,
-      trim: true,
-    },
-    bytes: {
-      type: Number,
-      min: 0,
-    },
+    width: { type: Number, min: 1 },
+    height: { type: Number, min: 1 },
+    format: { type: String, trim: true },
+    bytes: { type: Number, min: 0 },
   },
   {
     timestamps: true,
@@ -82,21 +76,17 @@ const productImageSchema = new Schema<ProductImage>(
 
 productImageSchema.index({
   productId: 1,
+  variantId: 1,
   sortOrder: 1,
   createdAt: 1,
 });
 
-productImageSchema.index({
-  productId: 1,
-  isPrimary: 1,
-});
-
 productImageSchema.index(
-  { productId: 1 },
+  { productId: 1, variantId: 1, isPrimary: 1 },
   {
     unique: true,
     partialFilterExpression: { isPrimary: true },
-    name: "uniq_primary_image_per_product",
+    name: "uniq_primary_image_per_product_variant",
   },
 );
 

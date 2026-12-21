@@ -2,6 +2,7 @@ import mongoose, { Types } from "mongoose";
 
 import { ApiError } from "../../utils/ApiError";
 import { OrderModel } from "../orders/order.model";
+import { ProductModel } from "../products/product.model";
 import { ReturnModel } from "./return.model";
 import { SellerPayoutModel } from "../seller-payouts/sellerPayout.model";
 import { SellerPayoutAdjustmentModel } from "../seller-payouts/sellerPayoutAdjustment.model";
@@ -70,6 +71,21 @@ export const createReturn = async (
     );
   }
 
+  const legacyIds = order.items
+    .filter((item) => item.returnable === undefined)
+    .map((item) => item.productId);
+
+  const legacyProducts = legacyIds.length
+    ? await ProductModel.find<{ _id: Types.ObjectId; returnable?: boolean; returnWindowDays?: 7 | 14 | 30 | null }>({ _id: { $in: legacyIds } })
+        .select("_id returnable returnWindowDays")
+        .lean()
+        .exec()
+    : [];
+
+  const legacyProductMap = new Map(
+    legacyProducts.map((product) => [String(product._id), product]),
+  );
+
   const returnItems = input.items.map((requestedItem) => {
     const orderItem = order.items.find(
       (item) => item._id?.toString() === requestedItem.orderItemId,
@@ -78,6 +94,44 @@ export const createReturn = async (
     if (!orderItem) {
       throw ApiError.badRequest(
         `Order item ${requestedItem.orderItemId} does not belong to this order.`,
+      );
+    }
+
+    const legacyProduct = legacyProductMap.get(
+      String(orderItem.productId),
+    );
+
+    const isReturnable =
+      orderItem.returnable ?? legacyProduct?.returnable ?? false;
+    const returnWindowDays =
+      orderItem.returnWindowDays !== undefined
+        ? orderItem.returnWindowDays
+        : (legacyProduct?.returnWindowDays ?? null);
+
+    if (!isReturnable) {
+      throw ApiError.badRequest(
+        `${orderItem.productName} is not eligible for return.`,
+      );
+    }
+
+    if (![7, 14, 30].includes(returnWindowDays as number)) {
+      throw ApiError.badRequest(
+        `Invalid return window for ${orderItem.productName}.`,
+      );
+    }
+
+    if (!order.deliveredAt) {
+      throw ApiError.badRequest("Order delivery date is missing.");
+    }
+
+    const deadline = new Date(
+      order.deliveredAt.getTime() +
+        (returnWindowDays as number) * 24 * 60 * 60 * 1000,
+    );
+
+    if (Date.now() > deadline.getTime()) {
+      throw ApiError.badRequest(
+        `Return window expired for ${orderItem.productName}.`,
       );
     }
 

@@ -41,6 +41,8 @@ export interface Product {
   shortDescription?: string;
   type: ProductType;
   status: ProductStatus;
+  returnable?: boolean;
+  returnWindowDays?: 7 | 14 | 30 | null;
   visibility?: ProductVisibility;
   publishAt?: string | null;
   publishedAt?: string;
@@ -82,6 +84,8 @@ export interface ProductInput {
   shortDescription?: string;
   type?: ProductType;
   status?: ProductStatus;
+  returnable?: boolean;
+  returnWindowDays?: 7 | 14 | 30 | null;
   visibility?: ProductVisibility;
   publishAt?: string | null;
   sku?: string;

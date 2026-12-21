@@ -334,6 +334,8 @@ export const createOrderFromCheckout = async (
           productName: item.productName,
           ...(item.variantName ? { variantName: item.variantName } : {}),
           quantity: item.quantity,
+          returnable: item.returnable,
+          returnWindowDays: item.returnWindowDays,
           trackInventory: item.trackInventory !== false,
           allowOverselling: item.allowOverselling === true,
           inventoryAllocations: [],

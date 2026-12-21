@@ -1,6 +1,7 @@
 export interface ProductImage {
   _id: string;
   productId: string;
+  variantId?: string;
   url: string;
   publicId?: string;
   alt: string;
@@ -36,6 +37,7 @@ export interface ImageUploadInput {
   files: File[];
   alt?: string;
   primaryIndex?: number;
+  variantId?: string;
 }
 
 export interface VariableProduct {

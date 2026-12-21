@@ -282,6 +282,8 @@ export async function getSearchSuggestions(
 
   const products = await ProductModel.find({
     status: "ACTIVE",
+    role: { $ne: "CHILD" },
+    price: { $exists: true },
     $and: [
       {
         $or: [{ archivedAt: { $exists: false } }, { archivedAt: null }],
@@ -296,12 +298,16 @@ export async function getSearchSuggestions(
     .limit(Math.min(10, Math.max(1, limit)))
     .lean();
 
-  return products.map((product) => ({
-    name: product.name,
-    slug: product.slug,
-    price: product.price,
-    currency: product.currency,
-  }));
+  return products.flatMap((product) => {
+    if (typeof product.price !== "number") return [];
+
+    return [{
+      name: product.name,
+      slug: product.slug,
+      price: product.price,
+      currency: product.currency,
+    }];
+  });
 }
 
 export async function getPopularSearches(limit = 10) {

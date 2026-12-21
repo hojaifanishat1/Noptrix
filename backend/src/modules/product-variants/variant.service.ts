@@ -93,12 +93,19 @@ async function ensureVariableProduct(productId: string) {
   }
 
   const product = await ProductModel.findById(productId)
-    .select("type")
+    .select("role type")
     .lean()
     .exec();
 
   if (!product) {
     throw ApiError.notFound("Product not found.");
+  }
+
+  if ((product.role ?? "STANDALONE") === "PARENT") {
+    throw ApiError.badRequest(
+      "Parent products cannot have variants. Manage variants on child products.",
+      { code: "PARENT_VARIANTS_NOT_ALLOWED" },
+    );
   }
 
   if (product.type !== "VARIABLE") {

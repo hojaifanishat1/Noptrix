@@ -60,6 +60,8 @@ export interface OrderItem {
   variantName?: string;
   imageUrl?: string;
   quantity: number;
+  returnable?: boolean;
+  returnWindowDays?: 7 | 14 | 30 | null;
   trackInventory?: boolean;
   allowOverselling?: boolean;
   inventoryAllocations?: Array<{

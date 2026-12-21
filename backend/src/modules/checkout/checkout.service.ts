@@ -8,6 +8,7 @@ import type { Address } from "../addresses/address.types";
 import { CartModel } from "../cart/cart.model";
 import type { CartItem } from "../cart/cart.types";
 import { InventoryModel } from "../inventory/inventory.model";
+import { WarehouseModel } from "../warehouses/warehouse.model";
 import { ProductModel } from "../products/product.model";
 import ProductVariantModel from "../product-variants/variant.model";
 import type { ProductVariantDocument } from "../product-variants/variant.model";
@@ -91,10 +92,52 @@ const getPurchasableItem = async (
 
   const product = await productQuery;
 
-  if (!product || product.archivedAt || product.status !== "ACTIVE") {
+  if (
+    !product ||
+    product.archivedAt ||
+    product.status !== "ACTIVE" ||
+    product.visibility === "HIDDEN"
+  ) {
     throw ApiError.badRequest(
       `Product "${cartItem.productName}" is no longer available.`,
     );
+  }
+
+  const role = product.role ?? "STANDALONE";
+  let returnPolicyProduct = product;
+
+  if (role === "PARENT") {
+    throw ApiError.badRequest(
+      `Select a color for "${product.name}" before checkout.`,
+    );
+  }
+
+  if (role === "CHILD") {
+    if (!product.parentProductId) {
+      throw ApiError.badRequest(
+        `Product "${product.name}" has no valid parent.`,
+      );
+    }
+
+    let parentQuery = ProductModel.findById(product.parentProductId);
+
+    if (session) parentQuery = parentQuery.session(session);
+
+    const parent = await parentQuery;
+
+    if (
+      !parent ||
+      parent.role !== "PARENT" ||
+      parent.status !== "ACTIVE" ||
+      parent.archivedAt ||
+      parent.visibility === "HIDDEN"
+    ) {
+      throw ApiError.badRequest(
+        `Product "${product.name}" is no longer available.`,
+      );
+    }
+
+    returnPolicyProduct = parent;
   }
 
   let variant: ProductVariantDocument | null = null;
@@ -135,10 +178,24 @@ const getPurchasableItem = async (
 
   let availableQuantity = 0;
   if (trackInventory) {
+    let warehouseQuery = WarehouseModel.find({
+      status: "ACTIVE",
+    }).select("_id");
+
+    if (session) {
+      warehouseQuery = warehouseQuery.session(session);
+    }
+
+    const activeWarehouses = await warehouseQuery.lean();
+    const activeWarehouseIds = activeWarehouses.map(
+      (warehouse) => warehouse._id,
+    );
+
     const inventoryQuery = InventoryModel.aggregate<{ available: number }>([
       {
         $match: {
           productId: product._id,
+          warehouseId: { $in: activeWarehouseIds },
           ...(variant
             ? { variantId: variant._id }
             : { variantId: { $exists: false } }),
@@ -168,11 +225,30 @@ const getPurchasableItem = async (
     throw ApiError.badRequest(`Insufficient stock for "${product.name}".`);
   }
 
-  const price = Number(variant?.price ?? product.price);
+  const now = new Date();
 
-  if (!Number.isFinite(price) || price < 0) {
+  const saleIsActive =
+    product.salePrice !== undefined &&
+    (!product.saleStartsAt || product.saleStartsAt <= now) &&
+    (!product.saleEndsAt || product.saleEndsAt > now);
+
+  const rawPrice =
+    variant?.price ??
+    (saleIsActive ? product.salePrice : product.price);
+
+  const price = Number(rawPrice);
+
+  if (
+    rawPrice === undefined ||
+    !Number.isFinite(price) ||
+    price < 0
+  ) {
     throw ApiError.badRequest(`Invalid price for "${product.name}".`);
   }
+
+  const effectiveCompareAtPrice =
+    variant?.compareAtPrice ??
+    (saleIsActive ? product.price : product.compareAtPrice);
 
   const currency = String(product.currency || "BDT").toUpperCase();
 
@@ -185,16 +261,17 @@ const getPurchasableItem = async (
     productName: String(product.name),
     ...(variant?.title ? { variantName: String(variant.title) } : {}),
     quantity,
+    returnable: returnPolicyProduct.returnable === true,
+    returnWindowDays:
+      returnPolicyProduct.returnable === true
+        ? (returnPolicyProduct.returnWindowDays ?? null)
+        : null,
     trackInventory,
     allowOverselling:
       trackInventory && !variant && product.inventoryPolicy === "CONTINUE",
     unitPrice: roundMoney(price),
-    ...((variant?.compareAtPrice ?? product.compareAtPrice) != null
-      ? {
-          compareAtPrice: Number(
-            variant?.compareAtPrice ?? product.compareAtPrice,
-          ),
-        }
+    ...(effectiveCompareAtPrice != null
+      ? { compareAtPrice: Number(effectiveCompareAtPrice) }
       : {}),
     currency,
     lineSubtotal: roundMoney(price * quantity),

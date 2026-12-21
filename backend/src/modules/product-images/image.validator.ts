@@ -17,6 +17,7 @@ export const imageUploadBodySchema = z
   .object({
     alt: z.string().trim().max(250).optional(),
     primaryIndex: z.coerce.number().int().min(0).max(19).optional(),
+    variantId: mongoIdSchema.optional(),
   })
   .strict();
 
@@ -34,6 +35,7 @@ export const imageUpdateBodySchema = z
 export const imageListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
+  variantId: mongoIdSchema.optional(),
 });
 
 export type ImageUploadBody = z.infer<typeof imageUploadBodySchema>;

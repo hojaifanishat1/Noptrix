@@ -2,6 +2,8 @@ import mongoose, { Types } from "mongoose";
 
 import { ApiError } from "../../utils/ApiError";
 import ProductModel from "../products/product.model";
+import { InventoryModel } from "../inventory/inventory.model";
+import { WarehouseModel } from "../warehouses/warehouse.model";
 import ProductVariantModel from "../product-variants/variant.model";
 import { CartModel } from "./cart.model";
 
@@ -46,25 +48,6 @@ function recalculateCart(cart: {
   );
 }
 
-function assertAvailableStock(
-  quantity: number,
-  trackInventory: boolean,
-  stockQuantity: number,
-  inventoryPolicy: string,
-) {
-  if (
-    trackInventory &&
-    inventoryPolicy !== "CONTINUE" &&
-    quantity > stockQuantity
-  ) {
-    throw ApiError.conflict("Insufficient stock", {
-      details: {
-        requestedQuantity: quantity,
-        availableQuantity: stockQuantity,
-      },
-    });
-  }
-}
 
 async function getPurchasableItem(input: AddCartItemInput) {
   validateQuantity(input.quantity);
@@ -77,8 +60,40 @@ async function getPurchasableItem(input: AddCartItemInput) {
     throw ApiError.notFound("Product not found");
   }
 
-  if (product.status !== "ACTIVE" || product.archivedAt) {
+  if (
+    product.status !== "ACTIVE" ||
+    product.archivedAt ||
+    product.visibility === "HIDDEN"
+  ) {
     throw ApiError.badRequest("Product is not available for purchase");
+  }
+
+  const role = product.role ?? "STANDALONE";
+
+  if (role === "PARENT") {
+    throw ApiError.badRequest(
+      "Select a color before adding this product to your cart.",
+    );
+  }
+
+  if (role === "CHILD") {
+    if (!product.parentProductId) {
+      throw ApiError.badRequest("This child product has no valid parent.");
+    }
+
+    const parent = await ProductModel.findById(product.parentProductId).lean();
+
+    if (
+      !parent ||
+      parent.role !== "PARENT" ||
+      parent.status !== "ACTIVE" ||
+      parent.archivedAt ||
+      parent.visibility === "HIDDEN"
+    ) {
+      throw ApiError.badRequest(
+        "This product is no longer available for purchase.",
+      );
+    }
   }
 
   let variant: InstanceType<typeof ProductVariantModel> | null = null;
@@ -99,25 +114,76 @@ async function getPurchasableItem(input: AddCartItemInput) {
     throw ApiError.badRequest("A variant must be selected");
   }
 
-  const price = variant?.price ?? product.price;
-  const compareAtPrice = variant?.compareAtPrice ?? product.compareAtPrice;
+  const now = new Date();
+
+  const saleIsActive =
+    product.salePrice !== undefined &&
+    (!product.saleStartsAt || product.saleStartsAt <= now) &&
+    (!product.saleEndsAt || product.saleEndsAt > now);
+
+  const price =
+    variant?.price ??
+    (saleIsActive ? product.salePrice : product.price);
+
+  const compareAtPrice =
+    variant?.compareAtPrice ??
+    (saleIsActive ? product.price : product.compareAtPrice);
 
   const trackInventory = variant
     ? variant.trackInventory
     : product.trackInventory;
 
-  const stockQuantity = variant ? variant.stockQuantity : product.stockQuantity;
-
-  if (!Number.isFinite(price) || price < 0) {
+  if (price === undefined || !Number.isFinite(price) || price < 0) {
     throw ApiError.badRequest("Product has an invalid price");
   }
 
-  assertAvailableStock(
-    input.quantity,
-    trackInventory,
-    stockQuantity,
-    variant ? "DENY" : product.inventoryPolicy,
-  );
+  if (trackInventory) {
+    const activeWarehouses = await WarehouseModel.find({
+      status: "ACTIVE",
+    })
+      .select("_id")
+      .lean();
+
+    const activeWarehouseIds = activeWarehouses.map(
+      (warehouse) => warehouse._id,
+    );
+
+    const inventoryQuery = InventoryModel.aggregate<{ available: number }>([
+      {
+        $match: {
+          productId: product._id,
+          warehouseId: { $in: activeWarehouseIds },
+          ...(variant
+            ? { variantId: variant._id }
+            : { variantId: { $exists: false } }),
+        },
+      },
+      {
+        $group: {
+          _id: null,
+          available: {
+            $sum: { $subtract: ["$quantity", "$reservedQuantity"] },
+          },
+        },
+      },
+    ]);
+
+    const [inventory] = await inventoryQuery.exec();
+    const availableQuantity = inventory?.available ?? 0;
+
+    if (
+      (variant || product.inventoryPolicy !== "CONTINUE") &&
+      (!Number.isSafeInteger(availableQuantity) ||
+        input.quantity > availableQuantity)
+    ) {
+      throw ApiError.conflict("Insufficient stock", {
+        details: {
+          requestedQuantity: input.quantity,
+          availableQuantity,
+        },
+      });
+    }
+  }
 
   return {
     productId: product._id,

@@ -119,6 +119,13 @@ const orderItemSchema = new Schema(
         message: "Quantity must be an integer.",
       },
     },
+    returnable: {
+      type: Boolean,
+    },
+    returnWindowDays: {
+      type: Number,
+      enum: [7, 14, 30, null],
+    },
     trackInventory: {
       type: Boolean,
       default: true,

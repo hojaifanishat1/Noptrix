@@ -7,7 +7,12 @@ export const PRODUCT_TYPES = [
   "SERVICE",
 ] as const;
 
+
 export type ProductType = (typeof PRODUCT_TYPES)[number];
+
+export const PRODUCT_ROLES = ["STANDALONE", "PARENT", "CHILD"] as const;
+export type ProductRole = (typeof PRODUCT_ROLES)[number];
+
 
 export const PRODUCT_STATUSES = [
   "DRAFT",
@@ -48,6 +53,8 @@ export interface ProductInput {
   description?: string;
   shortDescription?: string;
 
+  role?: ProductRole;
+  parentProductId?: string;
   type?: ProductType;
   status?: ProductStatus;
   visibility?: ProductVisibility;
@@ -62,7 +69,7 @@ export interface ProductInput {
   brandId?: string;
   collectionIds?: string[];
 
-  price: number;
+  price?: number;
   compareAtPrice?: number;
   costPrice?: number;
   salePrice?: number | null;
@@ -77,6 +84,9 @@ export interface ProductInput {
   lowStockThreshold?: number;
   inventoryPolicy?: InventoryPolicy;
   inventoryWarehouseId?: string;
+
+  returnable?: boolean;
+  returnWindowDays?: 7 | 14 | 30 | null;
 
   requiresShipping?: boolean;
   deliveryMethodIds?: string[];
@@ -103,6 +113,7 @@ export interface ProductListQuery {
 
   status?: ProductStatus;
   type?: ProductType;
+  role?: ProductRole;
 
   categoryId?: string;
   subcategoryId?: string;

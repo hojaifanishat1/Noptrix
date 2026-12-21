@@ -180,16 +180,75 @@ export async function createProduct(input: ProductInput, actorId?: string) {
   const { inventoryWarehouseId, tagIds = [], ...productInput } = input;
   const name = input.name.trim();
   const slug = normalizeSlug(input.slug || name);
+  const role = input.role ?? "STANDALONE";
+
+  if (role === "PARENT") {
+    if (
+      input.parentProductId ||
+      input.price !== undefined ||
+      input.compareAtPrice !== undefined ||
+      input.salePrice !== undefined ||
+      input.costPrice !== undefined ||
+      inventoryWarehouseId ||
+      input.trackInventory === true ||
+      (input.stockQuantity !== undefined && input.stockQuantity > 0)
+    ) {
+      throw ApiError.badRequest(
+        "Parent products cannot have their own price or inventory.",
+      );
+    }
+  } else {
+    if (input.price === undefined) {
+      throw ApiError.badRequest(
+        "Price is required for standalone and child products.",
+      );
+    }
+
+    if (role === "CHILD") {
+      if (!input.parentProductId) {
+        throw ApiError.badRequest(
+          "A parent product is required for child products.",
+        );
+      }
+
+      if (!Types.ObjectId.isValid(input.parentProductId)) {
+        throw ApiError.badRequest("Invalid parent product ID.");
+      }
+
+      const parent = await ProductModel.findOne({
+        _id: input.parentProductId,
+        role: "PARENT",
+        status: { $ne: "ARCHIVED" },
+      })
+        .select("_id")
+        .lean()
+        .exec();
+
+      if (!parent) {
+        throw ApiError.badRequest(
+          "The selected parent product does not exist or is not a valid parent.",
+        );
+      }
+    } else if (input.parentProductId) {
+      throw ApiError.badRequest(
+        "Standalone products cannot have a parent product.",
+      );
+    }
+  }
 
   if (!slug) {
     throw ApiError.badRequest("A valid product slug is required.");
   }
 
-  validatePriceRelationship(input.price, input.compareAtPrice);
+  if (role !== "PARENT") {
+    validatePriceRelationship(input.price, input.compareAtPrice);
+  }
+
   if (
+    role !== "PARENT" &&
     input.salePrice !== undefined &&
     input.salePrice !== null &&
-    input.salePrice >= input.price
+    input.salePrice >= input.price!
   ) {
     throw ApiError.badRequest(
       "Sale price must be less than the regular price.",
@@ -218,6 +277,7 @@ export async function createProduct(input: ProductInput, actorId?: string) {
 
   const payload: Record<string, unknown> = {
     ...productInput,
+    role,
     name,
     slug,
     status:
@@ -231,6 +291,16 @@ export async function createProduct(input: ProductInput, actorId?: string) {
     tags: [...new Set((input.tags ?? []).map((tag) => tag.trim()))],
     collectionIds: input.collectionIds ?? [],
   };
+
+  if (role === "PARENT") {
+    delete payload.price;
+    delete payload.compareAtPrice;
+    delete payload.salePrice;
+    delete payload.costPrice;
+    delete payload.inventoryWarehouseId;
+    payload.trackInventory = false;
+    payload.stockQuantity = 0;
+  }
 
   if (actorId && Types.ObjectId.isValid(actorId)) {
     payload.createdBy = new Types.ObjectId(actorId);
@@ -444,72 +514,140 @@ export async function getProductBySlug(
 export async function getPublicProductDetailsBySlug(slug: string) {
   const product = await getProductBySlug(slug);
 
-  const images = await ProductImageModel.find({
-    productId: product._id,
-  })
-    .select("_id url alt isPrimary sortOrder")
-    .sort({ isPrimary: -1, sortOrder: 1, createdAt: 1 })
-    .lean()
-    .exec();
+  const buildPublicProduct = async (item: ProductDocument) => {
+    const images = await ProductImageModel.find({
+      productId: item._id,
+    })
+      .select("_id url alt isPrimary sortOrder")
+      .sort({ isPrimary: -1, sortOrder: 1, createdAt: 1 })
+      .lean()
+      .exec();
 
-  const variants =
-    product.type === "VARIABLE"
-      ? await ProductVariantModel.find({
-          productId: product._id,
-          status: "ACTIVE",
-        })
-          .select("_id title options price compareAtPrice trackInventory stockQuantity sortOrder")
-          .sort({ sortOrder: 1, createdAt: 1 })
-          .lean()
-          .exec()
-      : [];
+    const variants =
+      item.type === "VARIABLE"
+        ? await ProductVariantModel.find({
+            productId: item._id,
+            status: "ACTIVE",
+          })
+            .select(
+              "_id title options price compareAtPrice trackInventory stockQuantity sortOrder",
+            )
+            .sort({ sortOrder: 1, createdAt: 1 })
+            .lean()
+            .exec()
+        : [];
 
-  const publicImages = images.map((image) => ({
-    id: image._id.toString(),
-    url: image.url,
-    alt: image.alt,
-    isPrimary: image.isPrimary,
-    sortOrder: image.sortOrder,
-  }));
+    const publicImages = images.map((image) => ({
+      id: image._id.toString(),
+      url: image.url,
+      alt: image.alt,
+      isPrimary: image.isPrimary,
+      sortOrder: image.sortOrder,
+    }));
 
-  const publicVariants = variants.map((variant) => ({
-    id: variant._id.toString(),
-    title: variant.title,
-    options:
-      variant.options instanceof Map
-        ? Object.fromEntries(variant.options)
-        : variant.options ?? {},
-    price: variant.price,
-    compareAtPrice: variant.compareAtPrice,
-    availableForSale:
-      !variant.trackInventory || variant.stockQuantity > 0,
-  }));
+    const publicVariants = variants.map((variant) => ({
+      id: variant._id.toString(),
+      title: variant.title,
+      options:
+        variant.options instanceof Map
+          ? Object.fromEntries(variant.options)
+          : variant.options ?? {},
+      price: variant.price,
+      compareAtPrice: variant.compareAtPrice,
+      availableForSale:
+        !variant.trackInventory || variant.stockQuantity > 0,
+    }));
+
+    const now = new Date();
+    const saleIsActive =
+      item.salePrice !== undefined &&
+      (!item.saleStartsAt || item.saleStartsAt <= now) &&
+      (!item.saleEndsAt || item.saleEndsAt > now);
+
+    const attributes =
+      item.attributes instanceof Map
+        ? Object.fromEntries(item.attributes)
+        : item.attributes ?? {};
+
+    const effectivePrice = saleIsActive
+      ? item.salePrice
+      : item.price;
+
+    const effectiveCompareAtPrice = saleIsActive
+      ? item.price
+      : item.compareAtPrice;
+
+    const availableForSale =
+      item.type === "VARIABLE"
+        ? publicVariants.some((variant) => variant.availableForSale)
+        : !item.trackInventory || item.stockQuantity > 0;
+
+    return {
+      id: item._id.toString(),
+      name: item.name,
+      slug: item.slug,
+      role: item.role ?? "STANDALONE",
+      type: item.type,
+      description: item.description,
+      shortDescription: item.shortDescription,
+      price: effectivePrice,
+      compareAtPrice: effectiveCompareAtPrice,
+      currency: item.currency,
+      availableForSale,
+      requiresShipping: item.requiresShipping,
+      shipping: item.shipping,
+      featured: item.featured,
+      attributes,
+      color: attributes.color ?? attributes.Color ?? null,
+      primaryImage:
+        publicImages.find((image) => image.isPrimary) ??
+        publicImages[0] ??
+        null,
+      images: publicImages,
+      variants: publicVariants,
+    };
+  };
+
+  const publicProduct = await buildPublicProduct(product);
+
+  if ((product.role ?? "STANDALONE") !== "PARENT") {
+    return publicProduct;
+  }
+
+  const children = await ProductModel.find({
+    parentProductId: product._id,
+    role: "CHILD",
+    status: "ACTIVE",
+    $or: [
+      { visibility: "VISIBLE" },
+      { visibility: { $exists: false } },
+    ],
+    $and: [
+      { $or: [{ archivedAt: { $exists: false } }, { archivedAt: null }] },
+    ],
+  }).sort({ sortOrder: 1, createdAt: 1 });
+
+  const publicChildren = await Promise.all(
+    children.map((child) => buildPublicProduct(child)),
+  );
+
+  const availablePrices = publicChildren
+    .filter((child) => child.availableForSale)
+    .map((child) => child.price)
+    .filter((price): price is number => typeof price === "number");
 
   return {
-    id: product._id.toString(),
-    name: product.name,
-    slug: product.slug,
-    type: product.type,
-    description: product.description,
-    shortDescription: product.shortDescription,
-    price: product.price,
-    compareAtPrice: product.compareAtPrice,
-    currency: product.currency,
-    availableForSale:
-      !product.trackInventory || product.stockQuantity > 0,
-    requiresShipping: product.requiresShipping,
-    shipping: product.shipping,
-    featured: product.featured,
-    attributes:
-      product.attributes instanceof Map
-        ? Object.fromEntries(product.attributes)
-        : product.attributes ?? {},
-    primaryImage:
-      publicImages.find((image) => image.isPrimary) ??
-      publicImages[0] ??
-      null,
-    images: publicImages,
-    variants: publicVariants,
+    ...publicProduct,
+    price: undefined,
+    compareAtPrice: undefined,
+    availableForSale: publicChildren.some(
+      (child) => child.availableForSale,
+    ),
+    startingPrice:
+      availablePrices.length > 0
+        ? Math.min(...availablePrices)
+        : null,
+    children: publicChildren,
   };
 }
 
@@ -526,6 +664,7 @@ export async function listProducts(
 
   if (options.publicOnly) {
     filter.status = "ACTIVE";
+    filter.role = { $ne: "CHILD" };
   } else if (query.status) {
     filter.status = query.status;
   } else {
@@ -720,13 +859,55 @@ export async function updateProduct(
     throw ApiError.conflict("Archived products cannot be edited.");
   }
 
-  const nextPrice = productInput.price ?? product.price;
+  const role = product.role ?? "STANDALONE";
+
+  if (productInput.role !== undefined && productInput.role !== role) {
+    throw ApiError.badRequest(
+      "Product role cannot be changed after creation.",
+    );
+  }
+
+  if (
+    productInput.parentProductId !== undefined &&
+    String(productInput.parentProductId) !== String(product.parentProductId ?? "")
+  ) {
+    throw ApiError.badRequest(
+      "Parent product relationship cannot be changed after creation.",
+    );
+  }
+
+  if (
+    role === "PARENT" &&
+    (
+      productInput.price !== undefined ||
+      productInput.compareAtPrice !== undefined ||
+      productInput.salePrice !== undefined ||
+      productInput.costPrice !== undefined ||
+      productInput.trackInventory === true
+    )
+  ) {
+    throw ApiError.badRequest(
+      "Parent products cannot have their own price or inventory.",
+    );
+  }
+
+  const nextPrice =
+    productInput.price !== undefined ? productInput.price : product.price;
+
   const nextCompareAt =
     productInput.compareAtPrice !== undefined
       ? productInput.compareAtPrice
       : product.compareAtPrice;
 
-  validatePriceRelationship(nextPrice, nextCompareAt);
+  if (role !== "PARENT") {
+    if (nextPrice === undefined) {
+      throw ApiError.badRequest(
+        "Price is required for standalone and child products.",
+      );
+    }
+
+    validatePriceRelationship(nextPrice, nextCompareAt);
+  }
 
   const nextSalePrice =
     productInput.salePrice !== undefined
@@ -742,8 +923,10 @@ export async function updateProduct(
       : product.saleEndsAt;
 
   if (
+    role !== "PARENT" &&
     nextSalePrice !== undefined &&
     nextSalePrice !== null &&
+    nextPrice !== undefined &&
     nextSalePrice >= nextPrice
   ) {
     throw ApiError.badRequest(
@@ -945,6 +1128,24 @@ export async function updateProductStatus(
     throw ApiError.conflict(
       "Archived products cannot be reactivated through status update.",
     );
+  }
+
+  if (
+    status === "ARCHIVED" &&
+    (product.role ?? "STANDALONE") === "PARENT"
+  ) {
+    const activeChildren = await ProductModel.countDocuments({
+      parentProductId: product._id,
+      role: "CHILD",
+      status: "ACTIVE",
+      $or: [{ archivedAt: { $exists: false } }, { archivedAt: null }],
+    });
+
+    if (activeChildren > 0) {
+      throw ApiError.conflict(
+        "This parent product cannot be archived while it has active child products.",
+      );
+    }
   }
 
   product.status = status;

@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Edit,
+  ImageIcon,
   Plus,
   RefreshCw,
   Search,
@@ -19,6 +20,7 @@ import {
 
 import { inventoryAdminApi } from "@/services/api/inventory-admin.api";
 import { productVariantsAdminApi } from "@/services/api/product-variants-admin.api";
+import VariantImageManager from "@/components/admin/products/VariantImageManager";
 
 import type {
   Inventory,
@@ -120,6 +122,8 @@ export default function AdminProductVariantsPage() {
   const [stockLoading, setStockLoading] = useState(false);
   const [stockSaving, setStockSaving] = useState(false);
   const [stockError, setStockError] = useState("");
+  const [imageManagerVariant, setImageManagerVariant] =
+    useState<ProductVariant | null>(null);
 
   const loadProducts = useCallback(async () => {
     setLoadingProducts(true);
@@ -870,6 +874,15 @@ export default function AdminProductVariantsPage() {
                         <div className="flex items-center gap-3">
                           <button
                             type="button"
+                            disabled={!productId || actionId === variant._id}
+                            onClick={() => setImageManagerVariant(variant)}
+                            className="inline-flex items-center gap-1 font-semibold text-violet-700 hover:underline disabled:opacity-50"
+                          >
+                            <ImageIcon className="h-3.5 w-3.5" />
+                            Images
+                          </button>
+                          <button
+                            type="button"
                             disabled={saving || actionId === variant._id}
                             onClick={() => void openEdit(variant)}
                             className="inline-flex items-center gap-1 font-semibold text-blue-700 hover:underline disabled:opacity-50"
@@ -1256,6 +1269,15 @@ export default function AdminProductVariantsPage() {
           </section>
         </div>
       ), document.body)}
+
+      {imageManagerVariant && productId && (
+        <VariantImageManager
+          productId={productId}
+          variantId={imageManagerVariant._id}
+          variantTitle={imageManagerVariant.title}
+          onClose={() => setImageManagerVariant(null)}
+        />
+      )}
 
       {stockEditorVariant && (
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/50 p-4 sm:items-center">

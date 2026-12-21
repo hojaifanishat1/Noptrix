@@ -11,12 +11,14 @@ import {
   INVENTORY_POLICIES,
   PRODUCT_STATUSES,
   PRODUCT_TYPES,
+  PRODUCT_ROLES,
   PRODUCT_VISIBILITIES,
   type InventoryPolicy,
   type ProductSEO,
   type ProductShipping,
   type ProductStatus,
   type ProductType,
+  type ProductRole,
   type ProductVisibility,
 } from "./product.types";
 
@@ -27,6 +29,8 @@ export interface Product {
   description?: string;
   shortDescription?: string;
 
+  role: ProductRole;
+  parentProductId?: Types.ObjectId;
   type: ProductType;
   status: ProductStatus;
   visibility: ProductVisibility;
@@ -42,7 +46,7 @@ export interface Product {
   brandId?: Types.ObjectId;
   collectionIds: Types.ObjectId[];
 
-  price: number;
+  price?: number;
   compareAtPrice?: number;
   costPrice?: number;
   salePrice?: number;
@@ -55,6 +59,8 @@ export interface Product {
   lowStockThreshold: number;
   inventoryPolicy: InventoryPolicy;
 
+  returnable: boolean;
+  returnWindowDays: 7 | 14 | 30 | null;
   requiresShipping: boolean;
   deliveryMethodIds: Types.ObjectId[];
   shipping: ProductShipping;
@@ -138,6 +144,20 @@ const productSchema = new Schema<Product>(
       maxlength: 500,
     },
 
+    role: {
+      type: String,
+      enum: PRODUCT_ROLES,
+      default: "STANDALONE",
+      required: true,
+      index: true,
+    },
+
+    parentProductId: {
+      type: Schema.Types.ObjectId,
+      ref: "Product",
+      index: true,
+    },
+
     type: {
       type: String,
       enum: PRODUCT_TYPES,
@@ -216,7 +236,6 @@ const productSchema = new Schema<Product>(
 
     price: {
       type: Number,
-      required: true,
       min: 0,
     },
 
@@ -274,6 +293,18 @@ const productSchema = new Schema<Product>(
       type: String,
       enum: INVENTORY_POLICIES,
       default: "DENY",
+    },
+
+    returnable: {
+      type: Boolean,
+      default: false,
+      required: true,
+    },
+
+    returnWindowDays: {
+      type: Number,
+      enum: [7, 14, 30, null],
+      default: null,
     },
 
     requiresShipping: {
