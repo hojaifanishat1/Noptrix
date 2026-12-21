@@ -6,6 +6,7 @@ import {
   deleteFromCloudinary,
 } from "../../services/cloudinary.service";
 import ProductModel from "../products/product.model";
+import ProductVariantModel from "../product-variants/variant.model";
 import ProductImageModel from "./image.model";
 
 import type {
@@ -26,14 +27,49 @@ function toObjectId(value: string, label: string): Types.ObjectId {
   return new Types.ObjectId(value);
 }
 
-async function ensureProductExists(productId: string): Promise<void> {
-  const id = toObjectId(productId, "product ID");
+function imageScope(
+  productId: Types.ObjectId,
+  variantId?: Types.ObjectId,
+) {
+  return {
+    productId,
+    ...(variantId
+      ? { variantId }
+      : { variantId: { $exists: false } }),
+  };
+}
 
-  const exists = await ProductModel.exists({ _id: id });
+async function ensureProductExists(productId: string): Promise<void> {
+  const exists = await ProductModel.exists({
+    _id: toObjectId(productId, "product ID"),
+  });
 
   if (!exists) {
     throw ApiError.notFound("Product not found.");
   }
+}
+
+async function ensureVariantBelongsToProduct(
+  productId: Types.ObjectId,
+  variantId: string,
+): Promise<Types.ObjectId> {
+  const variantObjectId = toObjectId(variantId, "variant ID");
+
+  const variant = await ProductVariantModel.findOne({
+    _id: variantObjectId,
+    productId,
+  })
+    .select("_id")
+    .lean()
+    .exec();
+
+  if (!variant) {
+    throw ApiError.badRequest(
+      "The selected variant does not belong to this product.",
+    );
+  }
+
+  return variantObjectId;
 }
 
 async function getImageOrFail(productId: string, imageId: string) {
@@ -52,29 +88,24 @@ async function getImageOrFail(productId: string, imageId: string) {
   return image;
 }
 
-/**
- * A single product should have at most one primary image.
- * This service-level operation is not a substitute for a transaction;
- * the production database should also be tested for concurrent updates.
- */
 async function makePrimary(
   productId: Types.ObjectId,
   imageId: Types.ObjectId,
+  variantId?: Types.ObjectId,
 ): Promise<void> {
+  const scope = imageScope(productId, variantId);
   const session = await ProductImageModel.db.startSession();
 
   try {
     await session.withTransaction(async () => {
-      // Clear the previous primary inside the transaction.
-      // If promotion fails, the transaction rolls back the previous state.
       await ProductImageModel.updateMany(
-        { productId, isPrimary: true, _id: { $ne: imageId } },
+        { ...scope, isPrimary: true, _id: { $ne: imageId } },
         { $set: { isPrimary: false } },
         { session },
       ).exec();
 
       const result = await ProductImageModel.updateOne(
-        { productId, _id: imageId },
+        { ...scope, _id: imageId },
         { $set: { isPrimary: true } },
         { session },
       ).exec();
@@ -88,10 +119,6 @@ async function makePrimary(
   }
 }
 
-/**
- * If Cloudinary upload fails midway, remove assets already uploaded.
- * If cleanup itself fails, the remaining asset needs reconciliation.
- */
 async function cleanupUploadedAssets(assets: UploadedAsset[]): Promise<void> {
   await Promise.allSettled(
     assets.map((asset) => deleteFromCloudinary(asset.publicId, "image")),
@@ -121,17 +148,19 @@ export async function uploadProductImages(
 
   const productObjectId = toObjectId(productId, "product ID");
 
-  const existingCount = await ProductImageModel.countDocuments({
-    productId: productObjectId,
-  }).exec();
+  const variantObjectId = input.variantId
+    ? await ensureVariantBelongsToProduct(productObjectId, input.variantId)
+    : undefined;
 
-  const existingPrimary = await ProductImageModel.findOne({
-    productId: productObjectId,
-    isPrimary: true,
-  })
-    .select("_id")
-    .lean()
-    .exec();
+  const scope = imageScope(productObjectId, variantObjectId);
+
+  const [existingCount, existingPrimary] = await Promise.all([
+    ProductImageModel.countDocuments(scope).exec(),
+    ProductImageModel.findOne({ ...scope, isPrimary: true })
+      .select("_id")
+      .lean()
+      .exec(),
+  ]);
 
   const assets: UploadedAsset[] = [];
 
@@ -150,7 +179,9 @@ export async function uploadProductImages(
           mimeType: file.mimetype,
         },
         {
-          folder: `noptrix/products/${productId}`,
+          folder: variantObjectId
+            ? `noptrix/products/${productId}/variants/${variantObjectId.toString()}`
+            : `noptrix/products/${productId}`,
           resourceType: "image",
           useUniqueFilename: true,
         },
@@ -169,14 +200,12 @@ export async function uploadProductImages(
 
   const documents = assets.map((asset, index) => ({
     productId: productObjectId,
+    ...(variantObjectId ? { variantId: variantObjectId } : {}),
     url: asset.secureUrl,
     publicId: asset.publicId,
     alt: input.alt?.trim() ?? "",
-    isPrimary: shouldSetPrimary
-      ? input.primaryIndex !== undefined
-        ? index === input.primaryIndex
-        : index === 0
-      : false,
+    // Set the primary image after insertion to avoid unique-index conflicts.
+    isPrimary: false,
     sortOrder: existingCount + index,
     width: asset.width,
     height: asset.height,
@@ -190,23 +219,25 @@ export async function uploadProductImages(
     created = await ProductImageModel.insertMany(documents);
 
     if (shouldSetPrimary) {
-      const primaryIndex = input.primaryIndex ?? 0;
-      const primaryImage = created[primaryIndex];
+      const primaryImage = created[input.primaryIndex ?? 0];
 
       if (!primaryImage) {
         throw ApiError.internal("Unable to select the primary image.");
       }
 
-      await makePrimary(productObjectId, primaryImage._id as Types.ObjectId);
+      await makePrimary(
+        productObjectId,
+        primaryImage._id as Types.ObjectId,
+        variantObjectId,
+      );
     }
 
     return created;
   } catch (error) {
-    // Compensate for failed persistence or primary-image update.
     if (created.length > 0) {
       await ProductImageModel.deleteMany({
         _id: { $in: created.map((image) => image._id) },
-        productId: productObjectId,
+        ...scope,
       })
         .exec()
         .catch(() => undefined);
@@ -214,13 +245,9 @@ export async function uploadProductImages(
 
     await cleanupUploadedAssets(assets);
 
-    // Restore the previous primary image if it still exists.
     if (existingPrimary?._id) {
       await ProductImageModel.updateOne(
-        {
-          _id: existingPrimary._id,
-          productId: productObjectId,
-        },
+        { _id: existingPrimary._id, ...scope },
         { $set: { isPrimary: true } },
       )
         .exec()
@@ -237,10 +264,12 @@ export async function listProductImages(
 ) {
   await ensureProductExists(productId);
 
-  const filter = {
-    productId: toObjectId(productId, "product ID"),
-  };
+  const productObjectId = toObjectId(productId, "product ID");
+  const variantObjectId = query.variantId
+    ? await ensureVariantBelongsToProduct(productObjectId, query.variantId)
+    : undefined;
 
+  const filter = imageScope(productObjectId, variantObjectId);
   const skip = (query.page - 1) * query.limit;
 
   const [items, total] = await Promise.all([
@@ -250,7 +279,6 @@ export async function listProductImages(
       .limit(query.limit)
       .lean()
       .exec(),
-
     ProductImageModel.countDocuments(filter).exec(),
   ]);
 
@@ -276,38 +304,36 @@ export async function updateProductImage(
   input: ImageUpdateBody,
 ) {
   const image = await getImageOrFail(productId, imageId);
+  const variantId = image.variantId as Types.ObjectId | undefined;
 
   if (input.isPrimary === true) {
-    await makePrimary(image.productId, image._id as Types.ObjectId);
-
+    await makePrimary(image.productId, image._id as Types.ObjectId, variantId);
     image.isPrimary = true;
   } else if (input.isPrimary === false && image.isPrimary) {
-    // Promote another image before unsetting the current primary image.
+    const scope = imageScope(image.productId, variantId);
+
     const replacement = await ProductImageModel.findOne({
-      productId: image.productId,
+      ...scope,
       _id: { $ne: image._id },
     })
       .sort({ sortOrder: 1, createdAt: 1, _id: 1 })
       .exec();
 
     if (replacement) {
-      await makePrimary(image.productId, replacement._id as Types.ObjectId);
+      await makePrimary(
+        image.productId,
+        replacement._id as Types.ObjectId,
+        variantId,
+      );
     }
 
-    // The in-memory document must match the database update.
     image.isPrimary = false;
   }
 
-  if (input.alt !== undefined) {
-    image.alt = input.alt.trim();
-  }
-
-  if (input.sortOrder !== undefined) {
-    image.sortOrder = input.sortOrder;
-  }
+  if (input.alt !== undefined) image.alt = input.alt.trim();
+  if (input.sortOrder !== undefined) image.sortOrder = input.sortOrder;
 
   await image.save();
-
   return image;
 }
 
@@ -316,6 +342,8 @@ export async function deleteProductImage(productId: string, imageId: string) {
 
   const deletedImageId = image._id.toString();
   const productObjectId = image.productId;
+  const variantId = image.variantId as Types.ObjectId | undefined;
+  const scope = imageScope(productObjectId, variantId);
   const publicId = image.publicId;
   const wasPrimary = image.isPrimary;
 
@@ -324,15 +352,16 @@ export async function deleteProductImage(productId: string, imageId: string) {
   let nextPrimaryImageId: string | null = null;
 
   if (wasPrimary) {
-    const nextImage = await ProductImageModel.findOne({
-      productId: productObjectId,
-    })
+    const nextImage = await ProductImageModel.findOne(scope)
       .sort({ sortOrder: 1, createdAt: 1, _id: 1 })
       .exec();
 
     if (nextImage) {
-      await makePrimary(productObjectId, nextImage._id as Types.ObjectId);
-
+      await makePrimary(
+        productObjectId,
+        nextImage._id as Types.ObjectId,
+        variantId,
+      );
       nextPrimaryImageId = nextImage._id.toString();
     }
   }

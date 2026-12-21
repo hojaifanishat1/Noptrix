@@ -108,6 +108,15 @@ const checkoutItemSnapshotSchema = new Schema(
         message: "Quantity must be an integer.",
       },
     },
+    returnable: {
+      type: Boolean,
+      required: true,
+    },
+    returnWindowDays: {
+      type: Number,
+      enum: [7, 14, 30, null],
+      default: null,
+    },
     trackInventory: {
       type: Boolean,
       required: true,
@@ -359,6 +368,7 @@ checkoutSchema.index(
   { expiresAt: 1 },
   {
     expireAfterSeconds: 0,
+    partialFilterExpression: { status: "PENDING" },
     name: "checkout_expiry_ttl",
   },
 );

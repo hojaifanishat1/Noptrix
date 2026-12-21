@@ -46,6 +46,8 @@ export interface CheckoutItemSnapshot {
   variantName?: string;
   quantity: number;
   weightKg?: number;
+  returnable: boolean;
+  returnWindowDays: 7 | 14 | 30 | null;
   trackInventory: boolean;
   allowOverselling: boolean;
   unitPrice: number;

@@ -4,6 +4,7 @@ import {
   INVENTORY_POLICIES,
   PRODUCT_STATUSES,
   PRODUCT_TYPES,
+  PRODUCT_ROLES,
   PRODUCT_VISIBILITIES,
 } from "./product.types";
 
@@ -50,6 +51,8 @@ const productBaseSchema = z
     description: z.string().trim().max(30000).optional(),
     shortDescription: z.string().trim().max(500).optional(),
 
+    role: z.enum(PRODUCT_ROLES).optional(),
+    parentProductId: objectIdSchema.optional(),
     type: z.enum(PRODUCT_TYPES).optional(),
     status: z.enum(PRODUCT_STATUSES).optional(),
     visibility: z.enum(PRODUCT_VISIBILITIES).optional(),
@@ -65,7 +68,7 @@ const productBaseSchema = z
     collectionIds: z.array(objectIdSchema).max(100).optional(),
     tagIds: z.array(objectIdSchema).max(100).optional(),
 
-    price: z.number().finite().min(0),
+    price: z.number().finite().min(0).optional(),
     compareAtPrice: z.number().finite().min(0).optional(),
     costPrice: z.number().finite().min(0).optional(),
     salePrice: z.number().finite().min(0).nullable().optional(),
@@ -78,6 +81,13 @@ const productBaseSchema = z
     stockQuantity: z.number().int().min(0).optional(),
     lowStockThreshold: z.number().int().min(0).optional(),
     inventoryPolicy: z.enum(INVENTORY_POLICIES).optional(),
+
+    returnable: z.boolean().optional(),
+    returnWindowDays: z.union([
+      z.literal(7),
+      z.literal(14),
+      z.literal(30),
+    ]).nullable().optional(),
 
     requiresShipping: z.boolean().optional(),
     deliveryMethodIds: z.array(z.string().regex(/^[a-f\d]{24}$/i, "Invalid delivery method ID")).max(20).optional(),
@@ -100,7 +110,23 @@ export const createProductSchema = z
         inventoryWarehouseId: objectIdSchema.optional(),
       })
       .superRefine((data, ctx) => {
+        if (data.returnable === true && !data.returnWindowDays) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["returnWindowDays"],
+            message: "Select a return window for returnable products.",
+          });
+        }
+
+        if (data.returnable === false && data.returnWindowDays != null) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["returnWindowDays"],
+            message: "Non-returnable products must have a null return window.",
+          });
+        }
         if (
+          data.price !== undefined &&
           data.compareAtPrice !== undefined &&
           data.compareAtPrice <= data.price
         ) {
@@ -111,7 +137,11 @@ export const createProductSchema = z
           });
         }
 
-        if (data.trackInventory !== false && !data.inventoryWarehouseId) {
+        if (
+          data.role !== "PARENT" &&
+          data.trackInventory !== false &&
+          !data.inventoryWarehouseId
+        ) {
           ctx.addIssue({
             code: "custom",
             path: ["inventoryWarehouseId"],
@@ -157,6 +187,7 @@ export const createProductSchema = z
         if (
           data.salePrice !== undefined &&
           data.salePrice !== null &&
+          data.price !== undefined &&
           data.salePrice >= data.price
         ) {
           ctx.addIssue({
@@ -281,6 +312,7 @@ export const listProductsSchema = z
 
         status: z.enum(PRODUCT_STATUSES).optional(),
         type: z.enum(PRODUCT_TYPES).optional(),
+        role: z.enum(PRODUCT_ROLES).optional(),
 
         categoryId: objectIdSchema.optional(),
         subcategoryId: objectIdSchema.optional(),

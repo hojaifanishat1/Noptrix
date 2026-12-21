@@ -15,7 +15,6 @@ export const productImagesAdminApi = {
     const response = await apiClient.get<ApiResponse<VariableProduct>>(
       `/products/${productId}`,
     );
-
     return response.data.data;
   },
 
@@ -31,7 +30,6 @@ export const productImagesAdminApi = {
         },
       },
     );
-
     return response.data.data;
   },
 
@@ -39,13 +37,17 @@ export const productImagesAdminApi = {
     productId: string,
     page = 1,
     limit = 20,
+    variantId?: string,
   ): Promise<ProductImageListResult> {
     const response = await apiClient.get<
       ApiResponse<ProductImageListResult>
     >(`/product-images/${productId}`, {
-      params: { page, limit },
+      params: {
+        page,
+        limit,
+        ...(variantId ? { variantId } : {}),
+      },
     });
-
     return response.data.data;
   },
 
@@ -56,7 +58,6 @@ export const productImagesAdminApi = {
     const response = await apiClient.get<ApiResponse<ProductImage>>(
       `/product-images/${productId}/${imageId}`,
     );
-
     return response.data.data;
   },
 
@@ -66,9 +67,7 @@ export const productImagesAdminApi = {
   ): Promise<ProductImage[]> {
     const formData = new FormData();
 
-    input.files.forEach((file) => {
-      formData.append("images", file);
-    });
+    input.files.forEach((file) => formData.append("images", file));
 
     if (input.alt !== undefined) {
       formData.append("alt", input.alt);
@@ -78,11 +77,14 @@ export const productImagesAdminApi = {
       formData.append("primaryIndex", String(input.primaryIndex));
     }
 
+    if (input.variantId) {
+      formData.append("variantId", input.variantId);
+    }
+
     const response = await apiClient.post<ApiResponse<ProductImage[]>>(
       `/product-images/${productId}`,
       formData,
     );
-
     return response.data.data;
   },
 
@@ -95,7 +97,6 @@ export const productImagesAdminApi = {
       `/product-images/${productId}/${imageId}`,
       input,
     );
-
     return response.data.data;
   },
 

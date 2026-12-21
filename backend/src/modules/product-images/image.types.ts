@@ -8,16 +8,19 @@ export interface ProductImageInput {
   alt?: string;
   isPrimary?: boolean;
   sortOrder?: number;
+  variantId?: string;
 }
 
 export interface ProductImageListQuery {
   page: number;
   limit: number;
+  variantId?: string;
 }
 
 export interface ProductImageRecord {
   _id: Types.ObjectId;
   productId: Types.ObjectId;
+  variantId?: Types.ObjectId;
   url: string;
   publicId?: string;
   alt: string;

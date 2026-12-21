@@ -20,7 +20,10 @@ import {
 } from "lucide-react";
 
 import { productsAdminApi } from "@/services/api/products-admin.api";
-import { deliveryAdminApi, type DeliveryMethodRecord } from "@/services/api/delivery-admin.api";
+import {
+  deliveryAdminApi,
+  type DeliveryMethodRecord,
+} from "@/services/api/delivery-admin.api";
 import { DataTable, TablePagination } from "@/components/tables";
 import {
   ActionMenu,
@@ -83,6 +86,8 @@ type FormState = {
   inventoryWarehouseId: string;
   inventoryPolicy: InventoryPolicy;
   requiresShipping: boolean;
+  returnable: boolean;
+  returnWindowDays: "7" | "14" | "30";
   weight: string;
   weightUnit: "g" | "kg";
   length: string;
@@ -152,6 +157,8 @@ const initialForm: FormState = {
   inventoryWarehouseId: "",
   inventoryPolicy: "DENY",
   requiresShipping: true,
+  returnable: false,
+  returnWindowDays: "7",
   weight: "",
   weightUnit: "kg",
   length: "",
@@ -223,8 +230,8 @@ function getActiveSalePrice(product: Product): number | undefined {
     typeof salePrice !== "number" ||
     !Number.isFinite(salePrice) ||
     salePrice < 0 ||
-    !Number.isFinite(startsAt) && product.saleStartsAt ||
-    !Number.isFinite(endsAt) && product.saleEndsAt
+    (!Number.isFinite(startsAt) && product.saleStartsAt) ||
+    (!Number.isFinite(endsAt) && product.saleEndsAt)
   ) {
     return undefined;
   }
@@ -261,7 +268,10 @@ function createForm(product?: Product): FormState {
         ? ""
         : String(product.compareAtPrice),
     costPrice: product.costPrice === undefined ? "" : String(product.costPrice),
-    salePrice: product.salePrice === undefined || product.salePrice === null ? "" : String(product.salePrice),
+    salePrice:
+      product.salePrice === undefined || product.salePrice === null
+        ? ""
+        : String(product.salePrice),
     saleStartsAt: toDateTimeLocal(product.saleStartsAt),
     saleEndsAt: toDateTimeLocal(product.saleEndsAt),
     currency: product.currency ?? "BDT",
@@ -271,6 +281,9 @@ function createForm(product?: Product): FormState {
     inventoryWarehouseId: "",
     inventoryPolicy: product.inventoryPolicy ?? "DENY",
     requiresShipping: product.requiresShipping ?? true,
+    returnable: product.returnable ?? false,
+    returnWindowDays: String(product.returnWindowDays ?? 7) as
+      "7" | "14" | "30",
     weight:
       product.shipping?.weight === undefined
         ? ""
@@ -474,7 +487,9 @@ export default function AdminProductsPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [activeWizardStep, setActiveWizardStep] = useState(0);
   const [form, setForm] = useState<FormState>({ ...initialForm });
-  const [deliveryMethods, setDeliveryMethods] = useState<DeliveryMethodRecord[]>([]);
+  const [deliveryMethods, setDeliveryMethods] = useState<
+    DeliveryMethodRecord[]
+  >([]);
   const [deliveryMethodsLoading, setDeliveryMethodsLoading] = useState(false);
   const [deliveryMethodsError, setDeliveryMethodsError] = useState("");
   const [selectedImages, setSelectedImages] = useState<File[]>([]);
@@ -515,7 +530,9 @@ export default function AdminProductsPage() {
           sort: "priority",
         });
         if (!cancelled) {
-          setDeliveryMethods(result.items.filter((method) => method.status === "ACTIVE"));
+          setDeliveryMethods(
+            result.items.filter((method) => method.status === "ACTIVE"),
+          );
         }
       } catch (loadError) {
         if (!cancelled) {
@@ -526,7 +543,9 @@ export default function AdminProductsPage() {
       }
     }
     void loadDeliveryMethods();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const loadActiveAttributes = useCallback(async () => {
@@ -1223,9 +1242,14 @@ export default function AdminProductsPage() {
           }
         : {}),
       requiresShipping: form.requiresShipping,
-      deliveryMethodIds: form.type === "DIGITAL" || !form.requiresShipping
-        ? []
-        : form.deliveryMethodIds,
+      returnable: form.returnable,
+      returnWindowDays: form.returnable
+        ? (Number(form.returnWindowDays) as 7 | 14 | 30)
+        : null,
+      deliveryMethodIds:
+        form.type === "DIGITAL" || !form.requiresShipping
+          ? []
+          : form.deliveryMethodIds,
       shipping: {
         required: form.requiresShipping,
         weight: numberOrUndefined(form.weight),
@@ -1530,630 +1554,686 @@ export default function AdminProductsPage() {
 
   return (
     <div className="mx-auto w-full max-w-[1500px] space-y-6 p-4 sm:p-6 lg:p-8">
-      {!modalOpen && <>
-      <header className="relative isolate flex flex-col justify-between gap-5 overflow-hidden rounded-3xl border border-border bg-card p-6 shadow-sm transition-colors sm:flex-row sm:items-center sm:p-8">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-primary/5 blur-3xl" />
-        <div className="relative z-10">
-          <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-primary">
-            Catalog / Product management
-          </p>
-          <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
-            Products
-          </h1>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
-            Manage your catalog, pricing, inventory and product visibility from one workspace.
-          </p>
-        </div>
-
-        {canCreate && (
-          <button
-            type="button"
-            onClick={openCreate}
-            disabled={Boolean(pendingImageProductId)}
-            className="relative z-10 inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3.5 text-sm font-bold text-primary-foreground shadow-md shadow-primary/15 transition-all duration-200 hover:-translate-y-0.5 hover:brightness-95 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Plus size={18} />
-            Create Product
-          </button>
-        )}
-      </header>
-
-      {createdProduct && (
-        <section className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
-          <p className="font-semibold">
-            {createdProduct.name} was created. Continue product setup:
-          </p>
-          <div className="flex flex-wrap gap-x-4 gap-y-2">
-            {createdProduct.type === "VARIABLE" && (
-              <Link
-                href={`/admin/product-variants?productId=${createdProduct.id}`}
-                className="font-medium underline"
-              >
-                Manage variants
-              </Link>
-            )}
-            <Link
-              href={`/admin/product-images?productId=${createdProduct.id}`}
-              className="font-medium underline"
-            >
-              Manage images
-            </Link>
-            <Link
-              href={`/admin/product-tags?productId=${createdProduct.id}`}
-              className="font-medium underline"
-            >
-              Manage tags
-            </Link>
-            <Link
-              href={`/admin/inventory?productId=${createdProduct.id}`}
-              className="font-medium underline"
-            >
-              Manage inventory
-            </Link>
-          </div>
-          {createdProduct.setupWarning && (
-            <p
-              role="alert"
-              className="rounded-md bg-amber-100 p-3 text-amber-900"
-            >
-              {createdProduct.setupWarning}
-            </p>
-          )}
-          {pendingImageProductId && (
-            <button
-              type="button"
-              disabled={uploadingInitialImages}
-              onClick={() => void retryInitialImageUpload()}
-              className="font-semibold underline disabled:opacity-50"
-            >
-              {uploadingInitialImages
-                ? "Retrying image upload..."
-                : "Retry image upload"}
-            </button>
-          )}
-        </section>
-      )}
-
-      {error && (
-        <p
-          role="alert"
-          className="rounded-lg bg-red-50 p-3 text-sm text-red-700"
-        >
-          {error}
-        </p>
-      )}
-
-      {relatedOptionsError && (
-        <p
-          role="alert"
-          className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800"
-        >
-          Some product options could not be loaded: {relatedOptionsError}
-        </p>
-      )}
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="group relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg">
-          <div className="absolute inset-y-0 left-0 w-1 bg-primary/70" />
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">Total Products</p>
-              <p className="mt-3 text-3xl font-extrabold tracking-tight text-foreground tabular-nums">{total}</p>
-              <p className="mt-1 text-xs text-muted-foreground">Products in your catalog</p>
-            </div>
-            <span className="rounded-xl border border-primary/15 bg-primary/10 px-3 py-2 text-xs font-bold text-primary">ALL</span>
-          </div>
-        </div>
-
-        <div className="group relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg">
-          <div className="absolute inset-y-0 left-0 w-1 bg-sky-500/70" />
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">Loaded Products</p>
-              <p className="mt-3 text-3xl font-extrabold tracking-tight text-foreground tabular-nums">{products.length}</p>
-              <p className="mt-1 text-xs text-muted-foreground">Products on this page</p>
-            </div>
-            <span className="rounded-xl border border-sky-500/15 bg-sky-500/10 px-3 py-2 text-xs font-bold text-sky-600 dark:text-sky-400">PAGE</span>
-          </div>
-        </div>
-
-        <div className="group relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg">
-          <div className="absolute inset-y-0 left-0 w-1 bg-amber-500/70" />
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">Featured on Page</p>
-              <p className="mt-3 text-3xl font-extrabold tracking-tight text-foreground tabular-nums">
-                {products.filter((product) => product.featured).length}
+      {!modalOpen && (
+        <>
+          <header className="relative isolate flex flex-col justify-between gap-5 overflow-hidden rounded-3xl border border-border bg-card p-6 shadow-sm transition-colors sm:flex-row sm:items-center sm:p-8">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-primary/5 blur-3xl"
+            />
+            <div className="relative z-10">
+              <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-primary">
+                Catalog / Product management
               </p>
-              <p className="mt-1 text-xs text-muted-foreground">Featured products in current results</p>
+              <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
+                Products
+              </h1>
+              <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
+                Manage your catalog, pricing, inventory and product visibility
+                from one workspace.
+              </p>
             </div>
-            <span className="rounded-xl border border-amber-500/15 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-600 dark:text-amber-400">TOP</span>
-          </div>
-        </div>
-      </div>
 
-      <div className="space-y-5 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-          <div>
-            <h2 className="text-base font-bold tracking-tight text-foreground">Find products</h2>
-            <p className="mt-1 text-xs text-muted-foreground">Search, filter and organize your catalog</p>
-          </div>
-          <span className="rounded-full border border-border bg-muted/60 px-3 py-1.5 text-xs font-semibold text-muted-foreground">
-            {activeFilters.length} active {activeFilters.length === 1 ? "filter" : "filters"}
-          </span>
-        </div>
-
-        <div className="relative">
-          <Search
-            size={18}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-          />
-          <input
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
-              setPage(1);
-            }}
-            placeholder="Search product name, SKU, barcode..."
-            aria-label="Search product name, SKU, or barcode"
-            className="h-12 w-full rounded-xl border border-border bg-background py-3 pl-11 pr-4 text-sm text-foreground shadow-sm outline-none transition-all duration-200 placeholder:text-muted-foreground focus:border-primary focus:ring-4 focus:ring-primary/10"
-          />
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 [&>select]:min-h-11 [&>select]:rounded-xl [&>select]:border-border [&>select]:bg-background [&>select]:text-sm [&>select]:shadow-sm [&>select]:transition-colors [&>select]:hover:border-primary/40 [&>select]:focus:border-primary [&>select]:focus:ring-2 [&>select]:focus:ring-primary/10">
-          <select
-            aria-label="Filter by product status"
-            value={status}
-            onChange={(event) => {
-              setStatus(event.target.value as "" | ProductStatus);
-              setPage(1);
-            }}
-            className={inputClass}
-          >
-            <option value="">All Statuses</option>
-            <option value="DRAFT">Draft</option>
-            <option value="ACTIVE">Active</option>
-            <option value="INACTIVE">Inactive</option>
-            <option value="ARCHIVED">Archived</option>
-          </select>
-
-          <select
-            aria-label="Filter by product type"
-            value={type}
-            onChange={(event) => {
-              setType(event.target.value as "" | ProductType);
-              setPage(1);
-            }}
-            className={inputClass}
-          >
-            <option value="">All Types</option>
-            <option value="SIMPLE">Simple</option>
-            <option value="VARIABLE">Variable</option>
-            <option value="DIGITAL">Digital</option>
-            <option value="SERVICE">Service</option>
-          </select>
-
-          <select
-            aria-label="Filter by category"
-            value={categoryFilter}
-            onChange={(event) => {
-              setCategoryFilter(event.target.value);
-              setPage(1);
-            }}
-            className={inputClass}
-          >
-            <option value="">All Categories</option>
-            {categories.map((item) => (
-              <option key={item._id} value={item._id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-
-          <select
-            aria-label="Filter by brand"
-            value={brandFilter}
-            onChange={(event) => {
-              setBrandFilter(event.target.value);
-              setPage(1);
-            }}
-            className={inputClass}
-          >
-            <option value="">All Brands</option>
-            {brands.map((item) => (
-              <option key={item._id} value={item._id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-
-          <select
-            aria-label="Filter by featured status"
-            value={featuredFilter}
-            onChange={(event) => {
-              setFeaturedFilter(event.target.value);
-              setPage(1);
-            }}
-            className={inputClass}
-          >
-            <option value="">Featured: All</option>
-            <option value="true">Featured</option>
-            <option value="false">Not Featured</option>
-          </select>
-
-          <select
-            aria-label="Filter by stock status"
-            value={stockFilter}
-            onChange={(event) => {
-              setStockFilter(event.target.value);
-              setPage(1);
-            }}
-            className={inputClass}
-          >
-            <option value="">Stock: All</option>
-            <option value="true">In Stock</option>
-            <option value="false">Out of Stock</option>
-          </select>
-
-          <select
-            aria-label="Sort products by"
-            value={sortBy}
-            onChange={(event) => {
-              setSortBy(event.target.value as ProductFilters["sortBy"]);
-              setPage(1);
-            }}
-            className={inputClass}
-          >
-            <option value="createdAt">Created Date</option>
-            <option value="updatedAt">Updated Date</option>
-            <option value="name">Name</option>
-            <option value="price">Price</option>
-            <option value="sortOrder">Sort Order</option>
-          </select>
-
-          <select
-            aria-label="Sort order"
-            value={sortOrder}
-            onChange={(event) => {
-              setSortOrder(event.target.value as "asc" | "desc");
-              setPage(1);
-            }}
-            className={inputClass}
-          >
-            <option value="desc">Descending</option>
-            <option value="asc">Ascending</option>
-          </select>
-        </div>
-
-        {activeFilters.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2" aria-label="Active filters">
-            <span className="text-xs font-medium text-gray-500">
-              Active filters
-            </span>
-            {activeFilters.map((filter) => (
-              <Badge
-                key={filter.id}
-                variant="outline"
-                className="gap-1.5 py-1 pl-2.5 pr-1.5 text-xs"
+            {canCreate && (
+              <button
+                type="button"
+                onClick={openCreate}
+                disabled={Boolean(pendingImageProductId)}
+                className="relative z-10 inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3.5 text-sm font-bold text-primary-foreground shadow-md shadow-primary/15 transition-all duration-200 hover:-translate-y-0.5 hover:brightness-95 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <span className="max-w-48 truncate">{filter.label}</span>
+                <Plus size={18} />
+                Create Product
+              </button>
+            )}
+          </header>
+
+          {createdProduct && (
+            <section className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+              <p className="font-semibold">
+                {createdProduct.name} was created. Continue product setup:
+              </p>
+              <div className="flex flex-wrap gap-x-4 gap-y-2">
+                {createdProduct.type === "VARIABLE" && (
+                  <Link
+                    href={`/admin/product-variants?productId=${createdProduct.id}`}
+                    className="font-medium underline"
+                  >
+                    Manage variants
+                  </Link>
+                )}
+                <Link
+                  href={`/admin/product-images?productId=${createdProduct.id}`}
+                  className="font-medium underline"
+                >
+                  Manage images
+                </Link>
+                <Link
+                  href={`/admin/product-tags?productId=${createdProduct.id}`}
+                  className="font-medium underline"
+                >
+                  Manage tags
+                </Link>
+                <Link
+                  href={`/admin/inventory?productId=${createdProduct.id}`}
+                  className="font-medium underline"
+                >
+                  Manage inventory
+                </Link>
+              </div>
+              {createdProduct.setupWarning && (
+                <p
+                  role="alert"
+                  className="rounded-md bg-amber-100 p-3 text-amber-900"
+                >
+                  {createdProduct.setupWarning}
+                </p>
+              )}
+              {pendingImageProductId && (
                 <button
                   type="button"
-                  aria-label={`Remove ${filter.label} filter`}
-                  onClick={() => {
-                    filter.clear();
-                    setPage(1);
-                  }}
-                  className="rounded-full p-0.5 text-gray-500 hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:hover:bg-gray-800 dark:hover:text-white"
+                  disabled={uploadingInitialImages}
+                  onClick={() => void retryInitialImageUpload()}
+                  className="font-semibold underline disabled:opacity-50"
                 >
-                  <X aria-hidden="true" className="h-3 w-3" />
+                  {uploadingInitialImages
+                    ? "Retrying image upload..."
+                    : "Retry image upload"}
                 </button>
-              </Badge>
-            ))}
-          </div>
-        )}
-
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {activeFilters.length > 0 ? (
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
-            >
-              Reset Filters
-            </button>
-          ) : (
-            <span />
+              )}
+            </section>
           )}
-          <button
-            type="button"
-            onClick={() => void loadProducts()}
-            disabled={loading}
-            className="inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:hover:bg-gray-800"
-          >
-            <RefreshCw
-              size={16}
-              className={loading ? "animate-spin motion-reduce:animate-none" : ""}
-            />
-            Refresh
-          </button>
-        </div>
-      </div>
 
-      <div className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-lg shadow-black/[0.035] ring-1 ring-border/30 transition-shadow duration-300 dark:shadow-black/20">
-        <DataTable
-        columns={[
-          {
-            key: "product",
-            header: "Product",
-            width: "23%",
-            className: "min-w-[210px] align-middle",
-            cell: (product) => (
-              <div className="group flex min-w-[200px] items-center gap-3 rounded-xl py-1">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/80 bg-background shadow-sm transition-all duration-300 group-hover:border-primary/40 group-hover:shadow-md">
-                  {product.primaryImage?.url ? (
-                    <Image
-                      src={product.primaryImage.url}
-                      alt={product.primaryImage.alt?.trim() || product.name}
-                      width={48}
-                      height={48}
-                      sizes="48px"
-                      unoptimized
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <Package size={21} className="text-muted-foreground transition-transform duration-200 group-hover:scale-110" />
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-bold tracking-tight text-foreground transition-colors group-hover:text-primary">
-                    {product.name}
-                  </p>
-                  <p className="mt-1.5 truncate text-xs font-medium text-muted-foreground">
-                    {product.slug}
-                  </p>
-                  {product.featured && (
-                    <span className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-amber-500/20 bg-amber-500/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                      <Star size={12} fill="currentColor" />
-                      Featured
-                    </span>
-                  )}
-                </div>
-              </div>
-            ),
-          },
-          {
-            key: "sku",
-            header: "SKU",
-            width: "10%",
-            cell: (product) => (
-              <span className="inline-flex whitespace-nowrap rounded-lg border border-border/70 bg-muted/40 px-2.5 py-1.5 font-mono text-[11px] font-bold tracking-wide text-foreground shadow-sm">
-                {product.sku || "—"}
-              </span>
-            ),
-          },
-          {
-            key: "category",
-            header: "Category",
-            width: "12%",
-            className: "min-w-0 whitespace-nowrap align-middle",
-            cell: (product) => (
-              <span className="inline-flex max-w-[170px] items-center truncate rounded-lg border border-border/70 bg-muted/30 px-3 py-2 text-xs font-bold text-foreground">
-                {selectedCategoryName(product)}
-              </span>
-            ),
-          },
-          {
-            key: "type",
-            header: "Type",
-            width: "9%",
-            cell: (product) => (
-              <span className="inline-flex rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-primary shadow-sm">
-                {product.type}
-              </span>
-            ),
-          },
-          {
-            key: "price",
-            header: "Price",
-            width: "10%",
-            className: "min-w-0 whitespace-nowrap align-middle",
-            cell: (product) => (
-              <span className="whitespace-nowrap text-sm font-bold tabular-nums text-foreground">
-                {product.price} {product.currency ?? "BDT"}
-              </span>
-            ),
-          },
-          {
-            key: "salePrice",
-            header: "Sale price",
-            width: "10%",
-            className: "min-w-0 whitespace-nowrap align-middle",
-            cell: (product) => {
-              const salePrice = getActiveSalePrice(product);
+          {error && (
+            <p
+              role="alert"
+              className="rounded-lg bg-red-50 p-3 text-sm text-red-700"
+            >
+              {error}
+            </p>
+          )}
 
-              return salePrice !== undefined ? (
-                <div className="flex flex-col items-start gap-1">
-                  <span className="text-sm font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">
-                    {salePrice} {product.currency ?? "BDT"}
-                  </span>
-                  <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
-                    Active sale
-                  </span>
+          {relatedOptionsError && (
+            <p
+              role="alert"
+              className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800"
+            >
+              Some product options could not be loaded: {relatedOptionsError}
+            </p>
+          )}
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="group relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg">
+              <div className="absolute inset-y-0 left-0 w-1 bg-primary/70" />
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">
+                    Total Products
+                  </p>
+                  <p className="mt-3 text-3xl font-extrabold tracking-tight text-foreground tabular-nums">
+                    {total}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Products in your catalog
+                  </p>
                 </div>
-              ) : (
-                <span className="text-xs font-medium text-muted-foreground">—</span>
-              );
-            },
-          },
-          {
-            key: "stock",
-            header: "Stock",
-            width: "9%",
-            className: "min-w-0 whitespace-nowrap align-middle tabular-nums",
-            cell: (product) =>
-              product.type !== "VARIABLE" && product.trackInventory === false ? (
-                <span className="inline-flex items-center gap-2 rounded-full border border-border bg-muted/40 px-3 py-2 text-[11px] font-semibold text-muted-foreground">
-                  <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/60" />
-                  Not tracked
+                <span className="rounded-xl border border-primary/15 bg-primary/10 px-3 py-2 text-xs font-bold text-primary">
+                  ALL
                 </span>
-              ) : (
-                <div className="flex min-w-[90px] flex-col items-start gap-1.5">
-                  <span className={`inline-flex min-w-14 items-center justify-center rounded-lg border px-3 py-1.5 text-xs font-extrabold tabular-nums ${
-                    (product.stockQuantity ?? 0) > 0
-                      ? "border-emerald-500/15 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                      : "border-red-500/15 bg-red-500/10 text-red-600 dark:text-red-400"
-                  }`}>
-                    {product.stockQuantity ?? 0}
-                  </span>
-                  <span className={`inline-flex items-center gap-1.5 text-[10px] font-bold ${
-                    (product.stockQuantity ?? 0) > 0
-                      ? "text-emerald-600 dark:text-emerald-400"
-                      : "text-red-600 dark:text-red-400"
-                  }`}>
-                    <span className={`h-1.5 w-1.5 rounded-full ${
-                      (product.stockQuantity ?? 0) > 0 ? "bg-emerald-500" : "bg-red-500"
-                    }`} />
-                    {(product.stockQuantity ?? 0) > 0 ? "In stock" : "Out of stock"}
-                  </span>
-                </div>
-              ),
-          },
-          {
-            key: "status",
-            header: "Status",
-            width: "10%",
-            cell: (product) => {
-              const tone: StatusTone =
-                product.status === "ACTIVE"
-                  ? "success"
-                  : product.status === "DRAFT"
-                    ? "warning"
-                    : product.status === "ARCHIVED"
-                      ? "danger"
-                      : "default";
+              </div>
+            </div>
 
-              return canUpdate ? (
-                <select
-                  value={product.status}
-                  disabled={product.status === "ARCHIVED"}
-                  onChange={(event) =>
-                    void handleStatusChange(
-                      product,
-                      event.target.value as ProductStatus,
-                    )
-                  }
-                  className="w-full min-w-0 max-w-[104px] cursor-pointer rounded-lg border border-border/80 bg-background px-2 py-2 text-xs font-bold text-foreground shadow-sm outline-none transition-all hover:border-primary/50 hover:bg-muted/30 focus:border-primary focus:ring-2 focus:ring-primary/10 disabled:cursor-not-allowed disabled:opacity-50"
-                  aria-label={`Change status for ${product.name}`}
+            <div className="group relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg">
+              <div className="absolute inset-y-0 left-0 w-1 bg-sky-500/70" />
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">
+                    Loaded Products
+                  </p>
+                  <p className="mt-3 text-3xl font-extrabold tracking-tight text-foreground tabular-nums">
+                    {products.length}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Products on this page
+                  </p>
+                </div>
+                <span className="rounded-xl border border-sky-500/15 bg-sky-500/10 px-3 py-2 text-xs font-bold text-sky-600 dark:text-sky-400">
+                  PAGE
+                </span>
+              </div>
+            </div>
+
+            <div className="group relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg">
+              <div className="absolute inset-y-0 left-0 w-1 bg-amber-500/70" />
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">
+                    Featured on Page
+                  </p>
+                  <p className="mt-3 text-3xl font-extrabold tracking-tight text-foreground tabular-nums">
+                    {products.filter((product) => product.featured).length}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Featured products in current results
+                  </p>
+                </div>
+                <span className="rounded-xl border border-amber-500/15 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-600 dark:text-amber-400">
+                  TOP
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-5 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+              <div>
+                <h2 className="text-base font-bold tracking-tight text-foreground">
+                  Find products
+                </h2>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Search, filter and organize your catalog
+                </p>
+              </div>
+              <span className="rounded-full border border-border bg-muted/60 px-3 py-1.5 text-xs font-semibold text-muted-foreground">
+                {activeFilters.length} active{" "}
+                {activeFilters.length === 1 ? "filter" : "filters"}
+              </span>
+            </div>
+
+            <div className="relative">
+              <Search
+                size={18}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+              />
+              <input
+                value={search}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
+                placeholder="Search product name, SKU, barcode..."
+                aria-label="Search product name, SKU, or barcode"
+                className="h-12 w-full rounded-xl border border-border bg-background py-3 pl-11 pr-4 text-sm text-foreground shadow-sm outline-none transition-all duration-200 placeholder:text-muted-foreground focus:border-primary focus:ring-4 focus:ring-primary/10"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 [&>select]:min-h-11 [&>select]:rounded-xl [&>select]:border-border [&>select]:bg-background [&>select]:text-sm [&>select]:shadow-sm [&>select]:transition-colors [&>select]:hover:border-primary/40 [&>select]:focus:border-primary [&>select]:focus:ring-2 [&>select]:focus:ring-primary/10">
+              <select
+                aria-label="Filter by product status"
+                value={status}
+                onChange={(event) => {
+                  setStatus(event.target.value as "" | ProductStatus);
+                  setPage(1);
+                }}
+                className={inputClass}
+              >
+                <option value="">All Statuses</option>
+                <option value="DRAFT">Draft</option>
+                <option value="ACTIVE">Active</option>
+                <option value="INACTIVE">Inactive</option>
+                <option value="ARCHIVED">Archived</option>
+              </select>
+
+              <select
+                aria-label="Filter by product type"
+                value={type}
+                onChange={(event) => {
+                  setType(event.target.value as "" | ProductType);
+                  setPage(1);
+                }}
+                className={inputClass}
+              >
+                <option value="">All Types</option>
+                <option value="SIMPLE">Simple</option>
+                <option value="VARIABLE">Variable</option>
+                <option value="DIGITAL">Digital</option>
+                <option value="SERVICE">Service</option>
+              </select>
+
+              <select
+                aria-label="Filter by category"
+                value={categoryFilter}
+                onChange={(event) => {
+                  setCategoryFilter(event.target.value);
+                  setPage(1);
+                }}
+                className={inputClass}
+              >
+                <option value="">All Categories</option>
+                {categories.map((item) => (
+                  <option key={item._id} value={item._id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Filter by brand"
+                value={brandFilter}
+                onChange={(event) => {
+                  setBrandFilter(event.target.value);
+                  setPage(1);
+                }}
+                className={inputClass}
+              >
+                <option value="">All Brands</option>
+                {brands.map((item) => (
+                  <option key={item._id} value={item._id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Filter by featured status"
+                value={featuredFilter}
+                onChange={(event) => {
+                  setFeaturedFilter(event.target.value);
+                  setPage(1);
+                }}
+                className={inputClass}
+              >
+                <option value="">Featured: All</option>
+                <option value="true">Featured</option>
+                <option value="false">Not Featured</option>
+              </select>
+
+              <select
+                aria-label="Filter by stock status"
+                value={stockFilter}
+                onChange={(event) => {
+                  setStockFilter(event.target.value);
+                  setPage(1);
+                }}
+                className={inputClass}
+              >
+                <option value="">Stock: All</option>
+                <option value="true">In Stock</option>
+                <option value="false">Out of Stock</option>
+              </select>
+
+              <select
+                aria-label="Sort products by"
+                value={sortBy}
+                onChange={(event) => {
+                  setSortBy(event.target.value as ProductFilters["sortBy"]);
+                  setPage(1);
+                }}
+                className={inputClass}
+              >
+                <option value="createdAt">Created Date</option>
+                <option value="updatedAt">Updated Date</option>
+                <option value="name">Name</option>
+                <option value="price">Price</option>
+                <option value="sortOrder">Sort Order</option>
+              </select>
+
+              <select
+                aria-label="Sort order"
+                value={sortOrder}
+                onChange={(event) => {
+                  setSortOrder(event.target.value as "asc" | "desc");
+                  setPage(1);
+                }}
+                className={inputClass}
+              >
+                <option value="desc">Descending</option>
+                <option value="asc">Ascending</option>
+              </select>
+            </div>
+
+            {activeFilters.length > 0 && (
+              <div
+                className="flex flex-wrap items-center gap-2"
+                aria-label="Active filters"
+              >
+                <span className="text-xs font-medium text-gray-500">
+                  Active filters
+                </span>
+                {activeFilters.map((filter) => (
+                  <Badge
+                    key={filter.id}
+                    variant="outline"
+                    className="gap-1.5 py-1 pl-2.5 pr-1.5 text-xs"
+                  >
+                    <span className="max-w-48 truncate">{filter.label}</span>
+                    <button
+                      type="button"
+                      aria-label={`Remove ${filter.label} filter`}
+                      onClick={() => {
+                        filter.clear();
+                        setPage(1);
+                      }}
+                      className="rounded-full p-0.5 text-gray-500 hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:hover:bg-gray-800 dark:hover:text-white"
+                    >
+                      <X aria-hidden="true" className="h-3 w-3" />
+                    </button>
+                  </Badge>
+                ))}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {activeFilters.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
                 >
-                  <option value="DRAFT">Draft</option>
-                  <option value="ACTIVE">Active</option>
-                  <option value="INACTIVE">Inactive</option>
-                  {product.status === "ARCHIVED" && (
-                    <option value="ARCHIVED">Archived</option>
-                  )}
-                </select>
+                  Reset Filters
+                </button>
               ) : (
-                <StatusBadge status={product.status} tone={tone} />
-              );
-            },
-          },
-          {
-            key: "actions",
-            header: "Actions",
-            width: "7%",
-            className: "text-right align-middle",
-            headerClassName: "text-right",
-            cell: (product) =>
-              (canUpdate || canDelete) && (
-                <div className="flex justify-end">
-                  <ActionMenu label={`Actions for ${product.name}`}>
-                    {canUpdate && (
-                      <button
-                        type="button"
+                <span />
+              )}
+              <button
+                type="button"
+                onClick={() => void loadProducts()}
+                disabled={loading}
+                className="inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:hover:bg-gray-800"
+              >
+                <RefreshCw
+                  size={16}
+                  className={
+                    loading ? "animate-spin motion-reduce:animate-none" : ""
+                  }
+                />
+                Refresh
+              </button>
+            </div>
+          </div>
+
+          <div className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-lg shadow-black/[0.035] ring-1 ring-border/30 transition-shadow duration-300 dark:shadow-black/20">
+            <DataTable
+              columns={[
+                {
+                  key: "product",
+                  header: "Product",
+                  width: "23%",
+                  className: "min-w-[210px] align-middle",
+                  cell: (product) => (
+                    <div className="group flex min-w-[200px] items-center gap-3 rounded-xl py-1">
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/80 bg-background shadow-sm transition-all duration-300 group-hover:border-primary/40 group-hover:shadow-md">
+                        {product.primaryImage?.url ? (
+                          <Image
+                            src={product.primaryImage.url}
+                            alt={
+                              product.primaryImage.alt?.trim() || product.name
+                            }
+                            width={48}
+                            height={48}
+                            sizes="48px"
+                            unoptimized
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <Package
+                            size={21}
+                            className="text-muted-foreground transition-transform duration-200 group-hover:scale-110"
+                          />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold tracking-tight text-foreground transition-colors group-hover:text-primary">
+                          {product.name}
+                        </p>
+                        <p className="mt-1.5 truncate text-xs font-medium text-muted-foreground">
+                          {product.slug}
+                        </p>
+                        {product.featured && (
+                          <span className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-amber-500/20 bg-amber-500/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                            <Star size={12} fill="currentColor" />
+                            Featured
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ),
+                },
+                {
+                  key: "sku",
+                  header: "SKU",
+                  width: "10%",
+                  cell: (product) => (
+                    <span className="inline-flex whitespace-nowrap rounded-lg border border-border/70 bg-muted/40 px-2.5 py-1.5 font-mono text-[11px] font-bold tracking-wide text-foreground shadow-sm">
+                      {product.sku || "—"}
+                    </span>
+                  ),
+                },
+                {
+                  key: "category",
+                  header: "Category",
+                  width: "12%",
+                  className: "min-w-0 whitespace-nowrap align-middle",
+                  cell: (product) => (
+                    <span className="inline-flex max-w-[170px] items-center truncate rounded-lg border border-border/70 bg-muted/30 px-3 py-2 text-xs font-bold text-foreground">
+                      {selectedCategoryName(product)}
+                    </span>
+                  ),
+                },
+                {
+                  key: "type",
+                  header: "Type",
+                  width: "9%",
+                  cell: (product) => (
+                    <span className="inline-flex rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-primary shadow-sm">
+                      {product.type}
+                    </span>
+                  ),
+                },
+                {
+                  key: "price",
+                  header: "Price",
+                  width: "10%",
+                  className: "min-w-0 whitespace-nowrap align-middle",
+                  cell: (product) => (
+                    <span className="whitespace-nowrap text-sm font-bold tabular-nums text-foreground">
+                      {product.price} {product.currency ?? "BDT"}
+                    </span>
+                  ),
+                },
+                {
+                  key: "salePrice",
+                  header: "Sale price",
+                  width: "10%",
+                  className: "min-w-0 whitespace-nowrap align-middle",
+                  cell: (product) => {
+                    const salePrice = getActiveSalePrice(product);
+
+                    return salePrice !== undefined ? (
+                      <div className="flex flex-col items-start gap-1">
+                        <span className="text-sm font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">
+                          {salePrice} {product.currency ?? "BDT"}
+                        </span>
+                        <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                          Active sale
+                        </span>
+                      </div>
+                    ) : (
+                      <span className="text-xs font-medium text-muted-foreground">
+                        —
+                      </span>
+                    );
+                  },
+                },
+                {
+                  key: "stock",
+                  header: "Stock",
+                  width: "9%",
+                  className:
+                    "min-w-0 whitespace-nowrap align-middle tabular-nums",
+                  cell: (product) =>
+                    product.type !== "VARIABLE" &&
+                    product.trackInventory === false ? (
+                      <span className="inline-flex items-center gap-2 rounded-full border border-border bg-muted/40 px-3 py-2 text-[11px] font-semibold text-muted-foreground">
+                        <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/60" />
+                        Not tracked
+                      </span>
+                    ) : (
+                      <div className="flex min-w-[90px] flex-col items-start gap-1.5">
+                        <span
+                          className={`inline-flex min-w-14 items-center justify-center rounded-lg border px-3 py-1.5 text-xs font-extrabold tabular-nums ${
+                            (product.stockQuantity ?? 0) > 0
+                              ? "border-emerald-500/15 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                              : "border-red-500/15 bg-red-500/10 text-red-600 dark:text-red-400"
+                          }`}
+                        >
+                          {product.stockQuantity ?? 0}
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1.5 text-[10px] font-bold ${
+                            (product.stockQuantity ?? 0) > 0
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : "text-red-600 dark:text-red-400"
+                          }`}
+                        >
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              (product.stockQuantity ?? 0) > 0
+                                ? "bg-emerald-500"
+                                : "bg-red-500"
+                            }`}
+                          />
+                          {(product.stockQuantity ?? 0) > 0
+                            ? "In stock"
+                            : "Out of stock"}
+                        </span>
+                      </div>
+                    ),
+                },
+                {
+                  key: "status",
+                  header: "Status",
+                  width: "10%",
+                  cell: (product) => {
+                    const tone: StatusTone =
+                      product.status === "ACTIVE"
+                        ? "success"
+                        : product.status === "DRAFT"
+                          ? "warning"
+                          : product.status === "ARCHIVED"
+                            ? "danger"
+                            : "default";
+
+                    return canUpdate ? (
+                      <select
+                        value={product.status}
                         disabled={product.status === "ARCHIVED"}
-                        onClick={() => void openEdit(product)}
-                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50"
+                        onChange={(event) =>
+                          void handleStatusChange(
+                            product,
+                            event.target.value as ProductStatus,
+                          )
+                        }
+                        className="w-full min-w-0 max-w-[104px] cursor-pointer rounded-lg border border-border/80 bg-background px-2 py-2 text-xs font-bold text-foreground shadow-sm outline-none transition-all hover:border-primary/50 hover:bg-muted/30 focus:border-primary focus:ring-2 focus:ring-primary/10 disabled:cursor-not-allowed disabled:opacity-50"
+                        aria-label={`Change status for ${product.name}`}
                       >
-                        <Pencil aria-hidden="true" className="h-4 w-4" />
-                        Edit product
-                      </button>
-                    )}
-                    {canDelete && (
-                      <button
-                        type="button"
-                        disabled={product.status === "ARCHIVED"}
-                        onClick={() => setProductToArchive(product)}
-                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        <Archive aria-hidden="true" className="h-4 w-4" />
-                        Archive product
-                      </button>
-                    )}
-                  </ActionMenu>
-                </div>
-              ),
-          },
-        ]}
-        data={products}
-        getRowKey={(product) => product._id}
-        loading={loading}
-        emptyMessage="Try changing your filters or create a product."
-        defaultDensity="comfortable"
-        appearance="premium"
-        showSummary={false}
-        />
+                        <option value="DRAFT">Draft</option>
+                        <option value="ACTIVE">Active</option>
+                        <option value="INACTIVE">Inactive</option>
+                        {product.status === "ARCHIVED" && (
+                          <option value="ARCHIVED">Archived</option>
+                        )}
+                      </select>
+                    ) : (
+                      <StatusBadge status={product.status} tone={tone} />
+                    );
+                  },
+                },
+                {
+                  key: "actions",
+                  header: "Actions",
+                  width: "7%",
+                  className: "text-right align-middle",
+                  headerClassName: "text-right",
+                  cell: (product) =>
+                    (canUpdate || canDelete) && (
+                      <div className="flex justify-end">
+                        <ActionMenu label={`Actions for ${product.name}`}>
+                          {canUpdate && (
+                            <button
+                              type="button"
+                              disabled={product.status === "ARCHIVED"}
+                              onClick={() => void openEdit(product)}
+                              className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              <Pencil aria-hidden="true" className="h-4 w-4" />
+                              Edit product
+                            </button>
+                          )}
+                          {canDelete && (
+                            <button
+                              type="button"
+                              disabled={product.status === "ARCHIVED"}
+                              onClick={() => setProductToArchive(product)}
+                              className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              <Archive aria-hidden="true" className="h-4 w-4" />
+                              Archive product
+                            </button>
+                          )}
+                        </ActionMenu>
+                      </div>
+                    ),
+                },
+              ]}
+              data={products}
+              getRowKey={(product) => product._id}
+              loading={loading}
+              emptyMessage="Try changing your filters or create a product."
+              defaultDensity="comfortable"
+              appearance="premium"
+              showSummary={false}
+            />
 
-        <TablePagination
-          page={page}
-          totalPages={totalPages}
-          totalItems={total}
-          pageSize={20}
-          onPageChange={setPage}
-          disabled={loading}
-        />
-      </div>
+            <TablePagination
+              page={page}
+              totalPages={totalPages}
+              totalItems={total}
+              pageSize={20}
+              onPageChange={setPage}
+              disabled={loading}
+            />
+          </div>
 
-      <ConfirmDialog
-        open={productToArchive !== null}
-        title="Archive product?"
-        description={
-          productToArchive
-            ? `Archive "${productToArchive.name}"? Archived products cannot be edited or reactivated through the status endpoint.`
-            : undefined
-        }
-        confirmLabel="Archive product"
-        destructive
-        loading={archiving}
-        onConfirm={confirmArchive}
-        onCancel={() => {
-          if (!archiving) setProductToArchive(null);
-        }}
-      />
-
-      </>}
+          <ConfirmDialog
+            open={productToArchive !== null}
+            title="Archive product?"
+            description={
+              productToArchive
+                ? `Archive "${productToArchive.name}"? Archived products cannot be edited or reactivated through the status endpoint.`
+                : undefined
+            }
+            confirmLabel="Archive product"
+            destructive
+            loading={archiving}
+            onConfirm={confirmArchive}
+            onCancel={() => {
+              if (!archiving) setProductToArchive(null);
+            }}
+          />
+        </>
+      )}
 
       {modalOpen && (
         <section className="mx-auto w-full max-w-[1200px] overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-            <div className="flex items-center justify-between gap-3 border-b border-border bg-muted/20 px-4 py-5 sm:px-6 lg:px-8">
-              <div>
-                <h2 className="text-xl font-bold">
-                  {editingId ? "Edit Product" : "Create Product"}
-                </h2>
-                <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Configure product information and settings.
-                </p>
-              </div>
-
-              <button
-                onClick={() => setModalOpen(false)}
-                className="rounded-lg p-2 hover:bg-gray-100 dark:hover:bg-gray-800"
-              >
-                <X size={20} />
-              </button>
+          <div className="flex items-center justify-between gap-3 border-b border-border bg-muted/20 px-4 py-5 sm:px-6 lg:px-8">
+            <div>
+              <h2 className="text-xl font-bold">
+                {editingId ? "Edit Product" : "Create Product"}
+              </h2>
+              <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Configure product information and settings.
+              </p>
             </div>
 
-            <div className="border-b border-border bg-muted/10 px-4 py-4 sm:px-6 lg:px-8">
+            <button
+              onClick={() => setModalOpen(false)}
+              className="rounded-lg p-2 hover:bg-gray-100 dark:hover:bg-gray-800"
+            >
+              <X size={20} />
+            </button>
+          </div>
+
+          <div className="border-b border-border bg-muted/10 px-4 py-4 sm:px-6 lg:px-8">
             <div className="mb-3 flex items-center justify-between gap-3">
               <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Product setup progress
@@ -2195,1537 +2275,1597 @@ export default function AdminProductsPage() {
                         : "border-border bg-card text-muted-foreground hover:border-primary/30 hover:bg-muted/50"
                   }`}
                 >
-                  <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[11px] ${
-                    activeWizardStep === index
-                      ? "bg-primary text-primary-foreground"
-                      : index < activeWizardStep
-                        ? "bg-primary/15 text-primary"
-                        : "bg-muted text-muted-foreground"
-                  }`}>
+                  <span
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[11px] ${
+                      activeWizardStep === index
+                        ? "bg-primary text-primary-foreground"
+                        : index < activeWizardStep
+                          ? "bg-primary/15 text-primary"
+                          : "bg-muted text-muted-foreground"
+                    }`}
+                  >
                     {index + 1}
                   </span>
                   <span className="truncate">{step}</span>
                 </button>
               ))}
             </nav>
-            </div>
+          </div>
 
-            <form noValidate onSubmit={handleSubmit} className="space-y-7 px-4 py-6 sm:px-6 lg:px-8">
-              <section
-                className={activeWizardStep === 0 ? "space-y-4" : "hidden"}
-              >
-                <div className="mb-5">
-                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">01 / Product details</p>
-                  <h3 className="mt-1 text-lg font-bold tracking-tight text-foreground">Basic Information</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">Start with a clear name, product type and customer-facing description.</p>
-                </div>
-
-                <div className="grid gap-4 md:grid-cols-2">
-                  <Field label="Product Name *">
-                    <input
-                      required
-                      minLength={2}
-                      maxLength={180}
-                      value={form.name}
-                      onChange={(event) =>
-                        updateForm("name", event.target.value)
-                      }
-                      className={inputClass}
-                    />
-                  </Field>
-
-                  <Field label="Slug">
-                    <input
-                      maxLength={200}
-                      value={form.slug}
-                      onChange={(event) =>
-                        updateForm("slug", event.target.value)
-                      }
-                      className={inputClass}
-                      placeholder="product-slug"
-                    />
-                  </Field>
-
-                  <Field label="Product Type">
-                    <select
-                      value={form.type}
-                      onChange={(event) =>
-                        changeProductType(event.target.value as ProductType)
-                      }
-                      className={inputClass}
-                    >
-                      <option value="SIMPLE">Simple</option>
-                      <option value="VARIABLE">Variable</option>
-                      <option value="DIGITAL">Digital</option>
-                      <option value="SERVICE">Service</option>
-                    </select>
-                  </Field>
-                </div>
-
-                <Field label="Short Description">
-                  <textarea
-                    rows={2}
-                    maxLength={500}
-                    value={form.shortDescription}
-                    onChange={(event) =>
-                      updateForm("shortDescription", event.target.value)
-                    }
-                    className={inputClass}
-                  />
-                </Field>
-
-                <Field label="Full Description">
-                  <textarea
-                    rows={5}
-                    maxLength={30000}
-                    value={form.description}
-                    onChange={(event) =>
-                      updateForm("description", event.target.value)
-                    }
-                    className={inputClass}
-                  />
-                </Field>
-              </section>
-
-              <section
-                className={activeWizardStep === 1 ? "space-y-4" : "hidden"}
-              >
-                <h3 className="border-b pb-2 font-semibold dark:border-gray-700">
-                  Product Classification
-                </h3>
-
-                <div className="grid gap-4 md:grid-cols-2">
-                  <Field label="Category *">
-                    <select
-                      required
-                      value={form.categoryId}
-                      onChange={(event) => {
-                        updateForm("categoryId", event.target.value);
-                        updateForm("subcategoryId", "");
-                      }}
-                      className={inputClass}
-                    >
-                      <option value="">Select category</option>
-                      {categories.map((item) => (
-                        <option key={item._id} value={item._id}>
-                          {item.name}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-                  {categories.length === 0 && (
-                    <p className="text-xs text-gray-500">
-                      No categories loaded.{" "}
-                      <Link
-                        href="/admin/categories"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="font-medium text-blue-600 underline"
-                      >
-                        Manage categories
-                      </Link>
-                    </p>
-                  )}
-
-                  <Field label="Subcategory">
-                    <select
-                      value={form.subcategoryId}
-                      onChange={(event) =>
-                        updateForm("subcategoryId", event.target.value)
-                      }
-                      className={inputClass}
-                    >
-                      <option value="">Select subcategory</option>
-                      {availableSubcategories.map((item) => (
-                        <option key={item._id} value={item._id}>
-                          {item.name}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-
-                  <Field label="Brand">
-                    <select
-                      value={form.brandId}
-                      onChange={(event) =>
-                        updateForm("brandId", event.target.value)
-                      }
-                      className={inputClass}
-                    >
-                      <option value="">Select brand</option>
-                      {brands.map((item) => (
-                        <option key={item._id} value={item._id}>
-                          {item.name}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-                  {brands.length === 0 && (
-                    <p className="text-xs text-gray-500">
-                      No brands loaded.{" "}
-                      <Link
-                        href="/admin/brands"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="font-medium text-blue-600 underline"
-                      >
-                        Manage brands
-                      </Link>
-                    </p>
-                  )}
-
-                  <Field label="Seller ID (optional)">
-                    <input
-                      value={form.sellerId}
-                      onChange={(event) =>
-                        updateForm("sellerId", event.target.value)
-                      }
-                      className={inputClass}
-                    />
-                  </Field>
-                </div>
-
-                <MultiSelectDropdown
-                  label="Collections"
-                  options={collections.map((item) => ({
-                    id: item._id,
-                    label: item.name,
-                  }))}
-                  selectedIds={form.collectionIds}
-                  onChange={(selectedIds) =>
-                    updateForm("collectionIds", selectedIds)
-                  }
-                  emptyMessage={
-                    <>
-                      No collections available.{" "}
-                      <Link
-                        href="/admin/collections"
-                        className="font-medium text-blue-600 underline"
-                      >
-                        Create a collection
-                      </Link>
-                    </>
-                  }
-                />
-              </section>
-
-              <section
-                className={activeWizardStep === 0 ? "space-y-4" : "hidden"}
-              >
-                <div className="mb-5">
-                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">02 / Commercial details</p>
-                  <h3 className="mt-1 text-lg font-bold tracking-tight text-foreground">Pricing</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">Set your regular price, costs and optional promotional pricing.</p>
-                </div>
-
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                  <Field label="Price *">
-                    <input
-                      required
-                      type="number"
-                      min={0}
-                      step="any"
-                      value={form.price}
-                      onChange={(event) =>
-                        updateForm("price", event.target.value)
-                      }
-                      className={inputClass}
-                    />
-                  </Field>
-
-                  <Field label="Compare-at Price">
-                    <input
-                      type="number"
-                      min={0}
-                      step="any"
-                      value={form.compareAtPrice}
-                      onChange={(event) =>
-                        updateForm("compareAtPrice", event.target.value)
-                      }
-                      className={inputClass}
-                    />
-                  </Field>
-
-                  <Field label="Cost Price">
-                    <input
-                      type="number"
-                      min={0}
-                      step="any"
-                      value={form.costPrice}
-                      onChange={(event) =>
-                        updateForm("costPrice", event.target.value)
-                      }
-                      className={inputClass}
-                    />
-                  </Field>
-
-                  <Field label="Currency">
-                    <input
-                      maxLength={3}
-                      minLength={3}
-                      value={form.currency}
-                      onChange={(event) =>
-                        updateForm("currency", event.target.value.toUpperCase())
-                      }
-                      className={inputClass}
-                    />
-                  </Field>
-                  <Field label="Scheduled sale price">
-                    <input
-                      type="number"
-                      min={0}
-                      step="any"
-                      value={form.salePrice}
-                      onChange={(event) =>
-                        updateForm("salePrice", event.target.value)
-                      }
-                      className={inputClass}
-                      placeholder="Optional"
-                    />
-                  </Field>
-                  <Field label="Sale starts">
-                    <input
-                      type="datetime-local"
-                      value={form.saleStartsAt}
-                      onChange={(event) =>
-                        updateForm("saleStartsAt", event.target.value)
-                      }
-                      className={inputClass}
-                      disabled={!form.salePrice}
-                    />
-                  </Field>
-                  <Field label="Sale ends">
-                    <input
-                      type="datetime-local"
-                      value={form.saleEndsAt}
-                      onChange={(event) =>
-                        updateForm("saleEndsAt", event.target.value)
-                      }
-                      className={inputClass}
-                      disabled={!form.salePrice}
-                    />
-                  </Field>
-                </div>
-                <p className="text-xs text-gray-500">
-                  Leave sale dates blank to make the sale price effective
-                  immediately and keep it active until changed.
+          <form
+            noValidate
+            onSubmit={handleSubmit}
+            className="space-y-7 px-4 py-6 sm:px-6 lg:px-8"
+          >
+            <section
+              className={activeWizardStep === 0 ? "space-y-4" : "hidden"}
+            >
+              <div className="mb-5">
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">
+                  01 / Product details
                 </p>
-              </section>
-
-              <section
-                className={activeWizardStep === 0 ? "space-y-4" : "hidden"}
-              >
-                <div className="mb-5">
-                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">03 / Product identity</p>
-                  <h3 className="mt-1 text-lg font-bold tracking-tight text-foreground">Product Identifiers</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">Add SKU, barcode and display order to keep your catalog organized.</p>
-                </div>
-
-                <div className="grid gap-4 md:grid-cols-3">
-                  <Field label="SKU">
-                    <input
-                      maxLength={100}
-                      value={form.sku}
-                      onChange={(event) =>
-                        updateForm("sku", event.target.value)
-                      }
-                      className={inputClass}
-                    />
-                  </Field>
-
-                  <Field label="Barcode">
-                    <input
-                      maxLength={100}
-                      value={form.barcode}
-                      onChange={(event) =>
-                        updateForm("barcode", event.target.value)
-                      }
-                      className={inputClass}
-                    />
-                  </Field>
-
-                  <Field label="Sort Order">
-                    <input
-                      type="number"
-                      min={-100000}
-                      max={100000}
-                      value={form.sortOrder}
-                      onChange={(event) =>
-                        updateForm("sortOrder", event.target.value)
-                      }
-                      className={inputClass}
-                    />
-                  </Field>
-                </div>
-              </section>
-
-              <section
-                className={activeWizardStep === 6 ? "space-y-4" : "hidden"}
-              >
-                <h3 className="border-b pb-2 font-semibold dark:border-gray-700">
-                  Inventory
+                <h3 className="mt-1 text-lg font-bold tracking-tight text-foreground">
+                  Basic Information
                 </h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Start with a clear name, product type and customer-facing
+                  description.
+                </p>
+              </div>
 
-                {form.type === "VARIABLE" ? (
-                  <p className="rounded-lg bg-blue-50 p-3 text-sm text-blue-800 dark:bg-blue-950/30 dark:text-blue-200">
-                    Inventory is managed per variant. Set stock levels for each
-                    option below.
-                  </p>
-                ) : (
-                  <label className="flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={form.trackInventory}
-                      disabled={Boolean(editingId)}
-                      onChange={(event) =>
-                        updateForm("trackInventory", event.target.checked)
-                      }
-                    />
-                    Track inventory
-                  </label>
-                )}
-
-                {editingId && form.type !== "VARIABLE" && (
-                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    Manage warehouse stock and adjustments on the{" "}
-                    <a
-                      href="/admin/inventory"
-                      className="font-medium text-blue-600 underline dark:text-blue-400"
-                    >
-                      Inventory page
-                    </a>
-                    .
-                  </p>
-                )}
-
-                {!editingId &&
-                  form.type !== "VARIABLE" &&
-                  form.trackInventory && (
-                    <>
-                      <Field label="Initial Stock Warehouse *">
-                        <select
-                          required
-                          value={form.inventoryWarehouseId}
-                          disabled={
-                            warehousesLoading || warehouses.length === 0
-                          }
-                          onChange={(event) =>
-                            updateForm(
-                              "inventoryWarehouseId",
-                              event.target.value,
-                            )
-                          }
-                          className={inputClass}
-                        >
-                          <option value="">
-                            {warehousesLoading
-                              ? "Loading warehouses..."
-                              : "Select warehouse"}
-                          </option>
-                          {warehouses.map((warehouse) => (
-                            <option key={warehouse._id} value={warehouse._id}>
-                              {warehouse.name} ({warehouse.code})
-                              {warehouse.isDefault ? " — Default" : ""}
-                            </option>
-                          ))}
-                        </select>
-                      </Field>
-                      {warehouseError && (
-                        <p role="alert" className="text-sm text-red-600">
-                          Could not load warehouses: {warehouseError}
-                        </p>
-                      )}
-                      {!warehousesLoading &&
-                        !warehouseError &&
-                        warehouses.length === 0 && (
-                          <p className="text-sm text-amber-700 dark:text-amber-400">
-                            Create an active warehouse before adding an
-                            inventory-tracked product.{" "}
-                            <a
-                              href="/admin/warehouses"
-                              className="font-medium underline"
-                            >
-                              Manage warehouses
-                            </a>
-                          </p>
-                        )}
-                    </>
-                  )}
-
-                {form.type !== "VARIABLE" && (
-                  <div className="grid gap-4 md:grid-cols-3">
-                    <Field label="Stock Quantity">
-                      <input
-                        type="number"
-                        min={0}
-                        disabled={!form.trackInventory || Boolean(editingId)}
-                        value={form.stockQuantity}
-                        onChange={(event) =>
-                          updateForm("stockQuantity", event.target.value)
-                        }
-                        className={inputClass}
-                      />
-                    </Field>
-
-                    <Field label="Low Stock Threshold">
-                      <input
-                        type="number"
-                        min={0}
-                        disabled={!form.trackInventory || Boolean(editingId)}
-                        value={form.lowStockThreshold}
-                        onChange={(event) =>
-                          updateForm("lowStockThreshold", event.target.value)
-                        }
-                        className={inputClass}
-                      />
-                    </Field>
-
-                    <Field label="Inventory Policy">
-                      <select
-                        value={form.inventoryPolicy}
-                        disabled={!form.trackInventory || Boolean(editingId)}
-                        onChange={(event) =>
-                          updateForm(
-                            "inventoryPolicy",
-                            event.target.value as InventoryPolicy,
-                          )
-                        }
-                        className={inputClass}
-                      >
-                        <option value="DENY">Deny when out of stock</option>
-                        <option value="CONTINUE">Continue selling</option>
-                      </select>
-                    </Field>
-                  </div>
-                )}
-              </section>
-
-              <section
-                className={activeWizardStep === 6 ? "space-y-4" : "hidden"}
-              >
-                <h3 className="border-b pb-2 font-semibold dark:border-gray-700">
-                  Shipping
-                </h3>
-
-                <label className="flex items-center gap-2 text-sm">
+              <div className="grid gap-4 md:grid-cols-2">
+                <Field label="Product Name *">
                   <input
-                    type="checkbox"
-                    checked={form.requiresShipping}
-                    onChange={(event) =>
-                      updateForm("requiresShipping", event.target.checked)
-                    }
-                  />
-                  This product requires shipping
-                </label>
-
-                <div className="space-y-3 rounded-lg border border-gray-200 p-4 dark:border-gray-700">
-                  <div>
-                    <h4 className="text-sm font-semibold text-gray-900 dark:text-white">
-                      Minutes Delivery Methods
-                    </h4>
-                    <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                      Select the active delivery methods available for this product.
-                    </p>
-                  </div>
-
-                  {deliveryMethodsLoading && (
-                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Loading delivery methods...</p>
-                  )}
-
-                  {deliveryMethodsError && (
-                    <p className="text-sm text-red-600">{deliveryMethodsError}</p>
-                  )}
-
-                  {!deliveryMethodsLoading && !deliveryMethodsError && deliveryMethods.length === 0 && (
-                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      No active delivery methods found. Activate a method in Delivery Methods settings first.
-                    </p>
-                  )}
-
-                  {deliveryMethods.length > 0 && (
-                    <div className="grid gap-2 sm:grid-cols-2">
-                      {deliveryMethods.map((method) => (
-                        <label
-                          key={method._id}
-                          className="flex items-start gap-3 rounded-lg border border-gray-200 p-3 text-sm dark:border-gray-700"
-                        >
-                          <input
-                            type="checkbox"
-                            className="mt-0.5"
-                            checked={form.deliveryMethodIds.includes(method._id)}
-                            disabled={form.type === "DIGITAL" || !form.requiresShipping}
-                            onChange={(event) => {
-                              const selected = event.target.checked
-                                ? [...form.deliveryMethodIds, method._id]
-                                : form.deliveryMethodIds.filter((id) => id !== method._id);
-                              updateForm("deliveryMethodIds", selected);
-                            }}
-                          />
-                          <span className="min-w-0">
-                            <span className="block font-medium text-gray-800 dark:text-gray-200">
-                              {method.name}
-                            </span>
-                            <span className="block text-xs text-gray-500">
-                              {method.code} · {method.estimatedMinMinutes}–{method.estimatedMaxMinutes} minutes
-                            </span>
-                          </span>
-                        </label>
-                      ))}
-                    </div>
-                  )}
-
-                  {(form.type === "DIGITAL" || !form.requiresShipping) && (
-                    <p className="text-xs text-amber-700 dark:text-amber-400">
-                      Enable shipping and use a non-digital product type to select delivery methods.
-                    </p>
-                  )}
-                </div>
-
-                <div className="grid gap-4 md:grid-cols-3">
-                  <Field label="Weight">
-                    <input
-                      type="number"
-                      min={0}
-                      step="any"
-                      disabled={!form.requiresShipping}
-                      value={form.weight}
-                      onChange={(event) =>
-                        updateForm("weight", event.target.value)
-                      }
-                      className={inputClass}
-                    />
-                  </Field>
-
-                  <Field label="Weight Unit">
-                    <select
-                      disabled={!form.requiresShipping}
-                      value={form.weightUnit}
-                      onChange={(event) =>
-                        updateForm(
-                          "weightUnit",
-                          event.target.value as "g" | "kg",
-                        )
-                      }
-                      className={inputClass}
-                    >
-                      <option value="g">Gram</option>
-                      <option value="kg">Kilogram</option>
-                    </select>
-                  </Field>
-
-                  <Field label="Dimension Unit">
-                    <select
-                      disabled={!form.requiresShipping}
-                      value={form.dimensionUnit}
-                      onChange={(event) =>
-                        updateForm(
-                          "dimensionUnit",
-                          event.target.value as "cm" | "m",
-                        )
-                      }
-                      className={inputClass}
-                    >
-                      <option value="cm">Centimeter</option>
-                      <option value="m">Meter</option>
-                    </select>
-                  </Field>
-
-                  {(["length", "width", "height"] as const).map((key) => (
-                    <Field
-                      key={key}
-                      label={key[0].toUpperCase() + key.slice(1)}
-                    >
-                      <input
-                        type="number"
-                        min={0}
-                        step="any"
-                        disabled={!form.requiresShipping}
-                        value={form[key]}
-                        onChange={(event) =>
-                          updateForm(key, event.target.value)
-                        }
-                        className={inputClass}
-                      />
-                    </Field>
-                  ))}
-                </div>
-
-                {form.type === "DIGITAL" && (
-                  <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-700">
-                    Digital products cannot require shipping. Disable shipping
-                    before saving.
-                  </p>
-                )}
-              </section>
-
-              <section
-                className={activeWizardStep === 2 ? "space-y-4" : "hidden"}
-              >
-                <h3 className="border-b pb-2 font-semibold dark:border-gray-700">
-                  Tags and Attributes
-                </h3>
-
-                <Field label="Search keywords (comma separated)">
-                  <input
-                    value={form.tagsText}
-                    onChange={(event) =>
-                      updateForm("tagsText", event.target.value)
-                    }
+                    required
+                    minLength={2}
+                    maxLength={180}
+                    value={form.name}
+                    onChange={(event) => updateForm("name", event.target.value)}
                     className={inputClass}
-                    placeholder="summer, trending, new"
                   />
                 </Field>
 
-                <MultiSelectDropdown
-                  label="Managed product tags"
-                  options={managedTags.map((tag) => ({
-                    id: tag._id,
-                    label: tag.name,
-                  }))}
-                  selectedIds={form.tagIds}
-                  onChange={(selectedIds) => updateForm("tagIds", selectedIds)}
-                  emptyMessage={
-                    <>
-                      No managed tags available.{" "}
-                      <Link
-                        href="/admin/product-tags"
-                        className="font-medium text-blue-600 underline"
-                      >
-                        Create product tags
-                      </Link>
-                    </>
+                <Field label="Slug">
+                  <input
+                    maxLength={200}
+                    value={form.slug}
+                    onChange={(event) => updateForm("slug", event.target.value)}
+                    className={inputClass}
+                    placeholder="product-slug"
+                  />
+                </Field>
+
+                <Field label="Product Type">
+                  <select
+                    value={form.type}
+                    onChange={(event) =>
+                      changeProductType(event.target.value as ProductType)
+                    }
+                    className={inputClass}
+                  >
+                    <option value="SIMPLE">Simple</option>
+                    <option value="VARIABLE">Variable</option>
+                    <option value="DIGITAL">Digital</option>
+                    <option value="SERVICE">Service</option>
+                  </select>
+                </Field>
+              </div>
+
+              <Field label="Short Description">
+                <textarea
+                  rows={2}
+                  maxLength={500}
+                  value={form.shortDescription}
+                  onChange={(event) =>
+                    updateForm("shortDescription", event.target.value)
                   }
+                  className={inputClass}
                 />
-                {relatedOptionsError.includes("product tags") && (
-                  <p className="text-sm text-amber-700">
-                    Tag options may be incomplete.{" "}
-                    <Link
-                      href="/admin/product-tags"
-                      className="font-medium underline"
-                    >
-                      Manage product tags
-                    </Link>
-                  </p>
-                )}
+              </Field>
 
-                <div className="space-y-3">
-                  <div>
-                    <span className={labelClass}>Product attributes</span>
-                    <p className="text-xs text-gray-500">
-                      Choose attribute names here. For variable products, choose
-                      their values in the Variants step.
-                    </p>
-                  </div>
+              <Field label="Full Description">
+                <textarea
+                  rows={5}
+                  maxLength={30000}
+                  value={form.description}
+                  onChange={(event) =>
+                    updateForm("description", event.target.value)
+                  }
+                  className={inputClass}
+                />
+              </Field>
+            </section>
 
-                  <Field label="Add an attribute">
-                    <select
-                      value=""
-                      onChange={(event) => {
-                        const attribute = attributes.find(
-                          (item) => item._id === event.target.value,
-                        );
-                        if (!attribute) return;
+            <section
+              className={activeWizardStep === 1 ? "space-y-4" : "hidden"}
+            >
+              <h3 className="border-b pb-2 font-semibold dark:border-gray-700">
+                Product Classification
+              </h3>
 
-                        const isVariantOption =
-                          form.type === "VARIABLE" &&
-                          (attribute.type === "SELECT" ||
-                            attribute.type === "MULTI_SELECT") &&
-                          attribute.options.length > 0;
-
-                        if (isVariantOption) {
-                          setVariantAttributeIds((current) =>
-                            current.includes(attribute._id)
-                              ? current
-                              : [...current, attribute._id],
-                          );
-                          setVariantSelections((current) => ({
-                            ...current,
-                            [attribute._id]: [],
-                          }));
-                          setVariantDrafts([]);
-                          setVariantBuilderError("");
-                        } else {
-                          updateForm("attributes", {
-                            ...form.attributes,
-                            [attribute.slug]:
-                              getAttributeInitialValue(attribute),
-                          });
-                        }
-                      }}
-                      className={inputClass}
-                    >
-                      <option value="">Choose an attribute...</option>
-                      {attributes
-                        .filter(
-                          (attribute) =>
-                            !Object.prototype.hasOwnProperty.call(
-                              form.attributes,
-                              attribute.slug,
-                            ) && !variantAttributeIds.includes(attribute._id),
-                        )
-                        .map((attribute) => (
-                          <option key={attribute._id} value={attribute._id}>
-                            {attribute.name}
-                            {attribute.isVariant ? " — Variant option" : ""}
-                            {attribute.isRequired ? " — Required" : ""}
-                          </option>
-                        ))}
-                    </select>
-                  </Field>
-
-                  {attributes
-                    .filter(
-                      (attribute) =>
-                        Object.prototype.hasOwnProperty.call(
-                          form.attributes,
-                          attribute.slug,
-                        ) ||
-                        isSelectedVariantAttribute(
-                          form,
-                          attribute,
-                          variantAttributeIds,
-                        ),
-                    )
-                    .map((attribute) => {
-                      const value = form.attributes[attribute.slug];
-                      const updateAttributeValue = (nextValue: unknown) =>
-                        updateForm("attributes", {
-                          ...form.attributes,
-                          [attribute.slug]: nextValue,
-                        });
-
-                      return (
-                        <div
-                          key={attribute._id}
-                          className="grid gap-3 rounded-lg border p-3 dark:border-gray-700 sm:grid-cols-[1fr_auto] sm:items-end"
-                        >
-                          {isSelectedVariantAttribute(
-                            form,
-                            attribute,
-                            variantAttributeIds,
-                          ) ? (
-                            <div>
-                              <span className={labelClass}>
-                                {attribute.name}
-                              </span>
-                            </div>
-                          ) : (
-                            <Field label={attribute.name}>
-                              {attribute.type === "SELECT" ? (
-                                <select
-                                  value={typeof value === "string" ? value : ""}
-                                  onChange={(event) =>
-                                    updateAttributeValue(event.target.value)
-                                  }
-                                  className={inputClass}
-                                >
-                                  <option value="">
-                                    Choose {attribute.name}
-                                  </option>
-                                  {attribute.options.map((option) => (
-                                    <option key={option} value={option}>
-                                      {option}
-                                    </option>
-                                  ))}
-                                </select>
-                              ) : attribute.type === "MULTI_SELECT" ? (
-                                <select
-                                  multiple
-                                  size={Math.min(
-                                    Math.max(attribute.options.length, 2),
-                                    5,
-                                  )}
-                                  value={
-                                    Array.isArray(value)
-                                      ? value.map(String)
-                                      : []
-                                  }
-                                  onChange={(event) =>
-                                    updateAttributeValue(
-                                      Array.from(
-                                        event.currentTarget.selectedOptions,
-                                        (option) => option.value,
-                                      ),
-                                    )
-                                  }
-                                  className={inputClass}
-                                >
-                                  {attribute.options.map((option) => (
-                                    <option key={option} value={option}>
-                                      {option}
-                                    </option>
-                                  ))}
-                                </select>
-                              ) : attribute.type === "BOOLEAN" ? (
-                                <select
-                                  value={
-                                    typeof value === "boolean"
-                                      ? String(value)
-                                      : ""
-                                  }
-                                  onChange={(event) =>
-                                    updateAttributeValue(
-                                      event.target.value === "true",
-                                    )
-                                  }
-                                  className={inputClass}
-                                >
-                                  <option value="">Choose an option</option>
-                                  <option value="true">Yes</option>
-                                  <option value="false">No</option>
-                                </select>
-                              ) : (
-                                <input
-                                  type={
-                                    attribute.type === "NUMBER"
-                                      ? "number"
-                                      : "text"
-                                  }
-                                  step={
-                                    attribute.type === "NUMBER"
-                                      ? "any"
-                                      : undefined
-                                  }
-                                  value={
-                                    typeof value === "string" ||
-                                    typeof value === "number"
-                                      ? value
-                                      : ""
-                                  }
-                                  onChange={(event) =>
-                                    updateAttributeValue(
-                                      attribute.type === "NUMBER" &&
-                                        event.target.value !== ""
-                                        ? Number(event.target.value)
-                                        : event.target.value,
-                                    )
-                                  }
-                                  className={inputClass}
-                                />
-                              )}
-                            </Field>
-                          )}
-                          <button
-                            type="button"
-                            disabled={attribute.isRequired}
-                            onClick={() => {
-                              const nextAttributes = { ...form.attributes };
-                              delete nextAttributes[attribute.slug];
-                              updateForm("attributes", nextAttributes);
-                              if (
-                                isSelectedVariantAttribute(
-                                  form,
-                                  attribute,
-                                  variantAttributeIds,
-                                )
-                              ) {
-                                setVariantAttributeIds((current) =>
-                                  current.filter((id) => id !== attribute._id),
-                                );
-                                setVariantSelections((current) => {
-                                  const next = { ...current };
-                                  delete next[attribute._id];
-                                  return next;
-                                });
-                                setVariantDrafts([]);
-                              }
-                            }}
-                            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border px-3 text-sm text-gray-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
-                            aria-label={`Remove ${attribute.name}`}
-                          >
-                            <X size={15} />
-                            Remove
-                          </button>
-                        </div>
-                      );
-                    })}
-
-                  {attributes.length === 0 && (
-                    <p className="rounded-lg bg-gray-50 p-3 text-sm text-gray-600 dark:bg-gray-800 dark:text-gray-300">
-                      {relatedOptionsError.includes("attributes")
-                        ? "Could not load active attributes. Existing values will be preserved. "
-                        : "No active attributes found. "}
-                      <Link
-                        href="/admin/attributes/new"
-                        className="font-medium text-blue-600 underline"
-                      >
-                        Create an attribute
-                      </Link>
-                    </p>
-                  )}
-
-                  {Object.keys(form.attributes).some(
-                    (key) =>
-                      !attributes.some((attribute) => attribute.slug === key),
-                  ) && (
-                    <details className="rounded-lg border p-3 text-sm dark:border-gray-700">
-                      <summary className="cursor-pointer font-medium">
-                        Existing custom attributes are preserved
-                      </summary>
-                      <pre className="mt-2 overflow-x-auto whitespace-pre-wrap text-xs text-gray-500">
-                        {JSON.stringify(
-                          Object.fromEntries(
-                            Object.entries(form.attributes).filter(
-                              ([key]) =>
-                                !attributes.some(
-                                  (attribute) => attribute.slug === key,
-                                ),
-                            ),
-                          ),
-                          null,
-                          2,
-                        )}
-                      </pre>
-                    </details>
-                  )}
-                </div>
-              </section>
-
-              {!editingId && form.type === "VARIABLE" && (
-                <section
-                  className={activeWizardStep === 3 ? "space-y-4" : "hidden"}
-                >
-                  <div className="border-b pb-2 dark:border-gray-700">
-                    <h3 className="font-semibold">Product Variants</h3>
-                    <p className="mt-1 text-xs text-gray-500">
-                      Attributes selected in the Attributes step appear here.
-                      Choose their values, then set SKU, price, and stock per
-                      variant.
-                    </p>
-                  </div>
-
-                  {variantAttributes.length === 0 ? (
-                    <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
-                      {attributes.some(
-                        (attribute) =>
-                          (attribute.type === "SELECT" ||
-                            attribute.type === "MULTI_SELECT") &&
-                          attribute.options.length > 0,
-                      ) ? (
-                        <>
-                          Add an active variant attribute in the Attributes step
-                          first.
-                        </>
-                      ) : (
-                        <>
-                          Create an active Select or Multi-select attribute
-                          marked as a variant option first.{" "}
-                          <Link
-                            href="/admin/attributes/new"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="font-medium underline"
-                          >
-                            Create variant attribute
-                          </Link>
-                        </>
-                      )}
-                    </p>
-                  ) : (
-                    <>
-                      <div className="space-y-3">
-                        {variantAttributes.map((attribute) => {
-                          const selectedValues =
-                            variantSelections[attribute._id] ?? [];
-
-                          return (
-                            <div
-                              key={attribute._id}
-                              className="rounded-lg border p-3 dark:border-gray-700"
-                            >
-                              <div className="text-sm font-medium">
-                                {attribute.name}
-                                <span className="text-xs font-normal text-gray-500">
-                                  {" "}
-                                  Choose values
-                                </span>
-                              </div>
-                              <div className="mt-3 flex flex-wrap gap-2">
-                                {attribute.options.map((option) => (
-                                  <label
-                                    key={option}
-                                    className="flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm dark:border-gray-700"
-                                  >
-                                    <input
-                                      type="checkbox"
-                                      checked={selectedValues.includes(option)}
-                                      onChange={(event) => {
-                                        setVariantSelections((current) => ({
-                                          ...current,
-                                          [attribute._id]: event.target.checked
-                                            ? [...selectedValues, option]
-                                            : selectedValues.filter(
-                                                (value) => value !== option,
-                                              ),
-                                        }));
-                                        setVariantDrafts([]);
-                                        setVariantBuilderError("");
-                                      }}
-                                    />
-                                    {option}
-                                  </label>
-                                ))}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={generateVariantDrafts}
-                        className="rounded-lg border border-blue-200 px-4 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-300 dark:hover:bg-blue-950/30"
-                      >
-                        {variantDrafts.length > 0
-                          ? "Regenerate variants"
-                          : "Generate variant combinations"}
-                      </button>
-                    </>
-                  )}
-
-                  {variantBuilderError && (
-                    <p role="alert" className="text-sm text-red-600">
-                      {variantBuilderError}
-                    </p>
-                  )}
-
-                  {variantDrafts.length > 0 && (
-                    <div className="space-y-3">
-                      <p className="text-sm font-medium">
-                        {variantDrafts.length} variant
-                        {variantDrafts.length === 1 ? "" : "s"} generated
-                      </p>
-                      {variantDrafts.map((variant, index) => (
-                        <div
-                          key={`${JSON.stringify(variant.options)}-${index}`}
-                          className="space-y-3 rounded-xl border p-4 dark:border-gray-700"
-                        >
-                          <div className="flex items-center justify-between gap-3">
-                            <p className="font-medium">
-                              {Object.entries(variant.options)
-                                .map(([name, value]) => `${name}: ${value}`)
-                                .join(" / ")}
-                            </p>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setVariantDrafts((current) =>
-                                  current.filter(
-                                    (_, draftIndex) => draftIndex !== index,
-                                  ),
-                                )
-                              }
-                              className="inline-flex items-center gap-1 text-xs text-red-600"
-                              aria-label={`Remove variant ${variant.title}`}
-                            >
-                              <X size={14} />
-                              Remove
-                            </button>
-                          </div>
-                          <label className="flex items-center gap-2 text-sm">
-                            <input
-                              type="checkbox"
-                              checked={variant.trackInventory}
-                              onChange={(event) =>
-                                updateVariantDraft(
-                                  index,
-                                  "trackInventory",
-                                  event.target.checked,
-                                )
-                              }
-                            />
-                            Track inventory for this variant
-                          </label>
-                          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                            <Field label="Variant title">
-                              <input
-                                required
-                                value={variant.title}
-                                onChange={(event) =>
-                                  updateVariantDraft(
-                                    index,
-                                    "title",
-                                    event.target.value,
-                                  )
-                                }
-                                className={inputClass}
-                              />
-                            </Field>
-                            <Field label="SKU">
-                              <input
-                                value={variant.sku}
-                                onChange={(event) =>
-                                  updateVariantDraft(
-                                    index,
-                                    "sku",
-                                    event.target.value,
-                                  )
-                                }
-                                className={inputClass}
-                              />
-                            </Field>
-                            <Field label="Barcode">
-                              <input
-                                value={variant.barcode}
-                                onChange={(event) =>
-                                  updateVariantDraft(
-                                    index,
-                                    "barcode",
-                                    event.target.value,
-                                  )
-                                }
-                                className={inputClass}
-                              />
-                            </Field>
-                            <Field label="Price">
-                              <input
-                                required
-                                type="number"
-                                min={0}
-                                step="any"
-                                value={variant.price}
-                                onChange={(event) =>
-                                  updateVariantDraft(
-                                    index,
-                                    "price",
-                                    event.target.value,
-                                  )
-                                }
-                                className={inputClass}
-                              />
-                            </Field>
-                            <Field label="Compare-at price">
-                              <input
-                                type="number"
-                                min={0}
-                                step="any"
-                                value={variant.compareAtPrice}
-                                onChange={(event) =>
-                                  updateVariantDraft(
-                                    index,
-                                    "compareAtPrice",
-                                    event.target.value,
-                                  )
-                                }
-                                className={inputClass}
-                              />
-                            </Field>
-                            <Field label="Cost price">
-                              <input
-                                type="number"
-                                min={0}
-                                step="any"
-                                value={variant.costPrice}
-                                onChange={(event) =>
-                                  updateVariantDraft(
-                                    index,
-                                    "costPrice",
-                                    event.target.value,
-                                  )
-                                }
-                                className={inputClass}
-                              />
-                            </Field>
-                            <Field label="Low stock threshold">
-                              <input
-                                type="number"
-                                min={0}
-                                step={1}
-                                disabled={!variant.trackInventory}
-                                value={variant.lowStockThreshold}
-                                onChange={(event) =>
-                                  updateVariantDraft(
-                                    index,
-                                    "lowStockThreshold",
-                                    event.target.value,
-                                  )
-                                }
-                                className={inputClass}
-                              />
-                            </Field>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+              <div className="grid gap-4 md:grid-cols-2">
+                <Field label="Category *">
+                  <select
+                    required
+                    value={form.categoryId}
+                    onChange={(event) => {
+                      updateForm("categoryId", event.target.value);
+                      updateForm("subcategoryId", "");
+                    }}
+                    className={inputClass}
+                  >
+                    <option value="">Select category</option>
+                    {categories.map((item) => (
+                      <option key={item._id} value={item._id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                {categories.length === 0 && (
                   <p className="text-xs text-gray-500">
-                    Product and variants are saved in sequence. If a variant
-                    cannot be saved, the product remains available and you can
-                    finish setup from Product Variants.
-                  </p>
-                </section>
-              )}
-              {(editingId || form.type !== "VARIABLE") &&
-                activeWizardStep === 3 && (
-                  <section className="space-y-3 rounded-xl border p-4 dark:border-gray-700">
-                    <h3 className="font-semibold">Product Variants</h3>
-                    {editingId ? (
-                      <p className="text-sm text-gray-600 dark:text-gray-300">
-                        Manage existing variants after saving product changes.{" "}
-                        <Link
-                          href={`/admin/product-variants?productId=${editingId}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-medium text-blue-600 underline"
-                        >
-                          Open Product Variants
-                        </Link>
-                      </p>
-                    ) : (
-                      <p className="text-sm text-gray-600 dark:text-gray-300">
-                        This is a {form.type.toLowerCase()} product, so it
-                        doesn&apos;t need product variants. Change Product Type
-                        to Variable in Basic Info if this item has options.
-                      </p>
-                    )}
-                  </section>
-                )}
-
-              {!editingId && (
-                <section
-                  className={activeWizardStep === 4 ? "space-y-4" : "hidden"}
-                >
-                  <h3 className="border-b pb-2 font-semibold dark:border-gray-700">
-                    Product Images
-                  </h3>
-                  <Field label="Images (optional, up to 20 files, 10 MB each)">
-                    <input
-                      type="file"
-                      accept="image/*"
-                      multiple
-                      onChange={(event) => {
-                        handleImageSelection(
-                          Array.from(event.currentTarget.files ?? []),
-                        );
-                      }}
-                      className={inputClass}
-                    />
-                  </Field>
-                  {selectedImages.length > 0 && (
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-                      {selectedImages.map((file, index) => (
-                        <div
-                          key={`${file.name}-${file.lastModified}-${index}`}
-                          className="overflow-hidden rounded-lg border dark:border-gray-700"
-                        >
-                          <div className="relative aspect-square bg-gray-100 dark:bg-gray-800">
-                            <Image
-                              src={imagePreviews[index] ?? ""}
-                              alt={`Product image preview: ${file.name}`}
-                              fill
-                              unoptimized
-                              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
-                              className="object-cover"
-                            />
-                          </div>
-                          <div className="space-y-2 p-2">
-                            <p className="truncate text-xs" title={file.name}>
-                              {file.name}
-                            </p>
-                            <div className="flex items-center justify-between gap-1">
-                              <button
-                                type="button"
-                                onClick={() => setPrimaryImageIndex(index)}
-                                className={`rounded px-2 py-1 text-xs ${
-                                  primaryImageIndex === index
-                                    ? "bg-blue-600 text-white"
-                                    : "border dark:border-gray-700"
-                                }`}
-                              >
-                                {primaryImageIndex === index
-                                  ? "Primary"
-                                  : "Set primary"}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const nextPreviews = imagePreviews.filter(
-                                    (_, imageIndex) => imageIndex !== index,
-                                  );
-                                  const removedPreview = imagePreviews[index];
-                                  if (removedPreview) {
-                                    URL.revokeObjectURL(removedPreview);
-                                  }
-                                  imagePreviewRef.current = nextPreviews;
-                                  setSelectedImages((current) =>
-                                    current.filter(
-                                      (_, imageIndex) => imageIndex !== index,
-                                    ),
-                                  );
-                                  setImagePreviews(nextPreviews);
-                                  setPrimaryImageIndex((current) =>
-                                    current === index
-                                      ? 0
-                                      : current > index
-                                        ? current - 1
-                                        : current,
-                                  );
-                                }}
-                                aria-label={`Remove ${file.name}`}
-                                className="rounded p-1 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800"
-                              >
-                                <X size={15} />
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  <p className="text-xs text-gray-500">
-                    Choose image files from your device. Images upload after
-                    product creation; select which one should be primary.
-                  </p>
-                </section>
-              )}
-              {editingId && activeWizardStep === 4 && (
-                <section className="space-y-3 rounded-xl border p-4 dark:border-gray-700">
-                  <h3 className="font-semibold">Product Images</h3>
-                  <p className="text-sm text-gray-600 dark:text-gray-300">
-                    Manage existing product images from the dedicated image
-                    library.{" "}
+                    No categories loaded.{" "}
                     <Link
-                      href={`/admin/product-images?productId=${editingId}`}
+                      href="/admin/categories"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="font-medium text-blue-600 underline"
                     >
-                      Open Product Images
+                      Manage categories
                     </Link>
                   </p>
-                </section>
+                )}
+
+                <Field label="Subcategory">
+                  <select
+                    value={form.subcategoryId}
+                    onChange={(event) =>
+                      updateForm("subcategoryId", event.target.value)
+                    }
+                    className={inputClass}
+                  >
+                    <option value="">Select subcategory</option>
+                    {availableSubcategories.map((item) => (
+                      <option key={item._id} value={item._id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+
+                <Field label="Brand">
+                  <select
+                    value={form.brandId}
+                    onChange={(event) =>
+                      updateForm("brandId", event.target.value)
+                    }
+                    className={inputClass}
+                  >
+                    <option value="">Select brand</option>
+                    {brands.map((item) => (
+                      <option key={item._id} value={item._id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                {brands.length === 0 && (
+                  <p className="text-xs text-gray-500">
+                    No brands loaded.{" "}
+                    <Link
+                      href="/admin/brands"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium text-blue-600 underline"
+                    >
+                      Manage brands
+                    </Link>
+                  </p>
+                )}
+
+                <Field label="Seller ID (optional)">
+                  <input
+                    value={form.sellerId}
+                    onChange={(event) =>
+                      updateForm("sellerId", event.target.value)
+                    }
+                    className={inputClass}
+                  />
+                </Field>
+              </div>
+
+              <MultiSelectDropdown
+                label="Collections"
+                options={collections.map((item) => ({
+                  id: item._id,
+                  label: item.name,
+                }))}
+                selectedIds={form.collectionIds}
+                onChange={(selectedIds) =>
+                  updateForm("collectionIds", selectedIds)
+                }
+                emptyMessage={
+                  <>
+                    No collections available.{" "}
+                    <Link
+                      href="/admin/collections"
+                      className="font-medium text-blue-600 underline"
+                    >
+                      Create a collection
+                    </Link>
+                  </>
+                }
+              />
+            </section>
+
+            <section
+              className={activeWizardStep === 0 ? "space-y-4" : "hidden"}
+            >
+              <div className="mb-5">
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">
+                  02 / Commercial details
+                </p>
+                <h3 className="mt-1 text-lg font-bold tracking-tight text-foreground">
+                  Pricing
+                </h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Set your regular price, costs and optional promotional
+                  pricing.
+                </p>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <Field label="Price *">
+                  <input
+                    required
+                    type="number"
+                    min={0}
+                    step="any"
+                    value={form.price}
+                    onChange={(event) =>
+                      updateForm("price", event.target.value)
+                    }
+                    className={inputClass}
+                  />
+                </Field>
+
+                <Field label="Compare-at Price">
+                  <input
+                    type="number"
+                    min={0}
+                    step="any"
+                    value={form.compareAtPrice}
+                    onChange={(event) =>
+                      updateForm("compareAtPrice", event.target.value)
+                    }
+                    className={inputClass}
+                  />
+                </Field>
+
+                <Field label="Cost Price">
+                  <input
+                    type="number"
+                    min={0}
+                    step="any"
+                    value={form.costPrice}
+                    onChange={(event) =>
+                      updateForm("costPrice", event.target.value)
+                    }
+                    className={inputClass}
+                  />
+                </Field>
+
+                <Field label="Currency">
+                  <input
+                    maxLength={3}
+                    minLength={3}
+                    value={form.currency}
+                    onChange={(event) =>
+                      updateForm("currency", event.target.value.toUpperCase())
+                    }
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="Scheduled sale price">
+                  <input
+                    type="number"
+                    min={0}
+                    step="any"
+                    value={form.salePrice}
+                    onChange={(event) =>
+                      updateForm("salePrice", event.target.value)
+                    }
+                    className={inputClass}
+                    placeholder="Optional"
+                  />
+                </Field>
+                <Field label="Sale starts">
+                  <input
+                    type="datetime-local"
+                    value={form.saleStartsAt}
+                    onChange={(event) =>
+                      updateForm("saleStartsAt", event.target.value)
+                    }
+                    className={inputClass}
+                    disabled={!form.salePrice}
+                  />
+                </Field>
+                <Field label="Sale ends">
+                  <input
+                    type="datetime-local"
+                    value={form.saleEndsAt}
+                    onChange={(event) =>
+                      updateForm("saleEndsAt", event.target.value)
+                    }
+                    className={inputClass}
+                    disabled={!form.salePrice}
+                  />
+                </Field>
+              </div>
+              <p className="text-xs text-gray-500">
+                Leave sale dates blank to make the sale price effective
+                immediately and keep it active until changed.
+              </p>
+            </section>
+
+            <section
+              className={activeWizardStep === 0 ? "space-y-4" : "hidden"}
+            >
+              <div className="mb-5">
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">
+                  03 / Product identity
+                </p>
+                <h3 className="mt-1 text-lg font-bold tracking-tight text-foreground">
+                  Product Identifiers
+                </h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Add SKU, barcode and display order to keep your catalog
+                  organized.
+                </p>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-3">
+                <Field label="SKU">
+                  <input
+                    maxLength={100}
+                    value={form.sku}
+                    onChange={(event) => updateForm("sku", event.target.value)}
+                    className={inputClass}
+                  />
+                </Field>
+
+                <Field label="Barcode">
+                  <input
+                    maxLength={100}
+                    value={form.barcode}
+                    onChange={(event) =>
+                      updateForm("barcode", event.target.value)
+                    }
+                    className={inputClass}
+                  />
+                </Field>
+
+                <Field label="Sort Order">
+                  <input
+                    type="number"
+                    min={-100000}
+                    max={100000}
+                    value={form.sortOrder}
+                    onChange={(event) =>
+                      updateForm("sortOrder", event.target.value)
+                    }
+                    className={inputClass}
+                  />
+                </Field>
+              </div>
+            </section>
+
+            <section
+              className={activeWizardStep === 6 ? "space-y-4" : "hidden"}
+            >
+              <h3 className="border-b pb-2 font-semibold dark:border-gray-700">
+                Inventory
+              </h3>
+
+              {form.type === "VARIABLE" ? (
+                <p className="rounded-lg bg-blue-50 p-3 text-sm text-blue-800 dark:bg-blue-950/30 dark:text-blue-200">
+                  Inventory is managed per variant. Set stock levels for each
+                  option below.
+                </p>
+              ) : (
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={form.trackInventory}
+                    disabled={Boolean(editingId)}
+                    onChange={(event) =>
+                      updateForm("trackInventory", event.target.checked)
+                    }
+                  />
+                  Track inventory
+                </label>
               )}
 
-              <section
-                className={activeWizardStep === 5 ? "space-y-4" : "hidden"}
-              >
-                <h3 className="border-b pb-2 font-semibold dark:border-gray-700">
-                  SEO
-                </h3>
+              {editingId && form.type !== "VARIABLE" && (
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Manage warehouse stock and adjustments on the{" "}
+                  <a
+                    href="/admin/inventory"
+                    className="font-medium text-blue-600 underline dark:text-blue-400"
+                  >
+                    Inventory page
+                  </a>
+                  .
+                </p>
+              )}
 
-                <Field label="SEO Title">
-                  <input
-                    maxLength={70}
-                    value={form.seoTitle}
-                    onChange={(event) =>
-                      updateForm("seoTitle", event.target.value)
-                    }
-                    className={inputClass}
-                  />
-                </Field>
+              {!editingId &&
+                form.type !== "VARIABLE" &&
+                form.trackInventory && (
+                  <>
+                    <Field label="Initial Stock Warehouse *">
+                      <select
+                        required
+                        value={form.inventoryWarehouseId}
+                        disabled={warehousesLoading || warehouses.length === 0}
+                        onChange={(event) =>
+                          updateForm("inventoryWarehouseId", event.target.value)
+                        }
+                        className={inputClass}
+                      >
+                        <option value="">
+                          {warehousesLoading
+                            ? "Loading warehouses..."
+                            : "Select warehouse"}
+                        </option>
+                        {warehouses.map((warehouse) => (
+                          <option key={warehouse._id} value={warehouse._id}>
+                            {warehouse.name} ({warehouse.code})
+                            {warehouse.isDefault ? " — Default" : ""}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                    {warehouseError && (
+                      <p role="alert" className="text-sm text-red-600">
+                        Could not load warehouses: {warehouseError}
+                      </p>
+                    )}
+                    {!warehousesLoading &&
+                      !warehouseError &&
+                      warehouses.length === 0 && (
+                        <p className="text-sm text-amber-700 dark:text-amber-400">
+                          Create an active warehouse before adding an
+                          inventory-tracked product.{" "}
+                          <a
+                            href="/admin/warehouses"
+                            className="font-medium underline"
+                          >
+                            Manage warehouses
+                          </a>
+                        </p>
+                      )}
+                  </>
+                )}
 
-                <Field label="SEO Description">
-                  <textarea
-                    rows={2}
-                    maxLength={320}
-                    value={form.seoDescription}
-                    onChange={(event) =>
-                      updateForm("seoDescription", event.target.value)
-                    }
-                    className={inputClass}
-                  />
-                </Field>
-
-                <Field label="SEO Keywords (comma separated)">
-                  <input
-                    value={form.seoKeywords}
-                    onChange={(event) =>
-                      updateForm("seoKeywords", event.target.value)
-                    }
-                    className={inputClass}
-                  />
-                </Field>
-
-                <Field label="Canonical URL">
-                  <input
-                    type="url"
-                    value={form.canonicalUrl}
-                    onChange={(event) =>
-                      updateForm("canonicalUrl", event.target.value)
-                    }
-                    className={inputClass}
-                  />
-                </Field>
-              </section>
-
-              <section
-                className={`flex flex-wrap gap-6 border-t pt-5 dark:border-gray-700 ${
-                  activeWizardStep === 6 ? "" : "hidden"
-                }`}
-              >
-                <h3 className="w-full border-b pb-2 font-semibold dark:border-gray-700">
-                  Publish
-                </h3>
-                <div className="grid w-full gap-4 md:grid-cols-2">
-                  <Field label="Product status">
-                    <select
-                      value={form.status}
-                      onChange={(event) =>
-                        updateForm(
-                          "status",
-                          event.target.value as ProductStatus,
-                        )
-                      }
-                      className={inputClass}
-                      disabled={Boolean(form.publishAt)}
-                    >
-                      <option value="DRAFT">Draft</option>
-                      <option value="ACTIVE">Active</option>
-                      <option value="INACTIVE">Inactive</option>
-                    </select>
-                  </Field>
-                  <Field label="Store visibility">
-                    <select
-                      value={form.visibility}
-                      onChange={(event) =>
-                        updateForm(
-                          "visibility",
-                          event.target.value as ProductVisibility,
-                        )
-                      }
-                      className={inputClass}
-                    >
-                      <option value="VISIBLE">Visible in storefront</option>
-                      <option value="HIDDEN">Hidden from storefront</option>
-                    </select>
-                  </Field>
-                  <Field label="Schedule publication (optional)">
+              {form.type !== "VARIABLE" && (
+                <div className="grid gap-4 md:grid-cols-3">
+                  <Field label="Stock Quantity">
                     <input
-                      type="datetime-local"
-                      min={toDateTimeLocal(new Date().toISOString())}
-                      value={form.publishAt}
+                      type="number"
+                      min={0}
+                      disabled={!form.trackInventory || Boolean(editingId)}
+                      value={form.stockQuantity}
                       onChange={(event) =>
-                        updateForm("publishAt", event.target.value)
+                        updateForm("stockQuantity", event.target.value)
                       }
                       className={inputClass}
                     />
                   </Field>
-                  <div className="flex items-end">
-                    <p className="text-xs text-gray-500">
-                      Scheduled products stay in Draft and publish automatically
-                      at the chosen time. Visibility controls whether an active
-                      product appears in the storefront.
-                    </p>
-                  </div>
+
+                  <Field label="Low Stock Threshold">
+                    <input
+                      type="number"
+                      min={0}
+                      disabled={!form.trackInventory || Boolean(editingId)}
+                      value={form.lowStockThreshold}
+                      onChange={(event) =>
+                        updateForm("lowStockThreshold", event.target.value)
+                      }
+                      className={inputClass}
+                    />
+                  </Field>
+
+                  <Field label="Inventory Policy">
+                    <select
+                      value={form.inventoryPolicy}
+                      disabled={!form.trackInventory || Boolean(editingId)}
+                      onChange={(event) =>
+                        updateForm(
+                          "inventoryPolicy",
+                          event.target.value as InventoryPolicy,
+                        )
+                      }
+                      className={inputClass}
+                    >
+                      <option value="DENY">Deny when out of stock</option>
+                      <option value="CONTINUE">Continue selling</option>
+                    </select>
+                  </Field>
                 </div>
-                <label className="flex items-center gap-2 text-sm">
+              )}
+            </section>
+
+            <section
+              className={activeWizardStep === 6 ? "space-y-4" : "hidden"}
+            >
+              <h3 className="border-b pb-2 font-semibold dark:border-gray-700">
+                Shipping
+              </h3>
+
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={form.requiresShipping}
+                  onChange={(event) =>
+                    updateForm("requiresShipping", event.target.checked)
+                  }
+                />
+                This product requires shipping
+              </label>
+
+              <div className="space-y-3 rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+                <div>
+                  <h4 className="text-sm font-semibold text-gray-900 dark:text-white">
+                    Minutes Delivery Methods
+                  </h4>
+                  <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                    Select the active delivery methods available for this
+                    product.
+                  </p>
+                </div>
+
+                {deliveryMethodsLoading && (
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Loading delivery methods...
+                  </p>
+                )}
+
+                {deliveryMethodsError && (
+                  <p className="text-sm text-red-600">{deliveryMethodsError}</p>
+                )}
+
+                {!deliveryMethodsLoading &&
+                  !deliveryMethodsError &&
+                  deliveryMethods.length === 0 && (
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      No active delivery methods found. Activate a method in
+                      Delivery Methods settings first.
+                    </p>
+                  )}
+
+                {deliveryMethods.length > 0 && (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {deliveryMethods.map((method) => (
+                      <label
+                        key={method._id}
+                        className="flex items-start gap-3 rounded-lg border border-gray-200 p-3 text-sm dark:border-gray-700"
+                      >
+                        <input
+                          type="checkbox"
+                          className="mt-0.5"
+                          checked={form.deliveryMethodIds.includes(method._id)}
+                          disabled={
+                            form.type === "DIGITAL" || !form.requiresShipping
+                          }
+                          onChange={(event) => {
+                            const selected = event.target.checked
+                              ? [...form.deliveryMethodIds, method._id]
+                              : form.deliveryMethodIds.filter(
+                                  (id) => id !== method._id,
+                                );
+                            updateForm("deliveryMethodIds", selected);
+                          }}
+                        />
+                        <span className="min-w-0">
+                          <span className="block font-medium text-gray-800 dark:text-gray-200">
+                            {method.name}
+                          </span>
+                          <span className="block text-xs text-gray-500">
+                            {method.code} · {method.estimatedMinMinutes}–
+                            {method.estimatedMaxMinutes} minutes
+                          </span>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+
+                {(form.type === "DIGITAL" || !form.requiresShipping) && (
+                  <p className="text-xs text-amber-700 dark:text-amber-400">
+                    Enable shipping and use a non-digital product type to select
+                    delivery methods.
+                  </p>
+                )}
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-3">
+                <Field label="Weight">
+                  <input
+                    type="number"
+                    min={0}
+                    step="any"
+                    disabled={!form.requiresShipping}
+                    value={form.weight}
+                    onChange={(event) =>
+                      updateForm("weight", event.target.value)
+                    }
+                    className={inputClass}
+                  />
+                </Field>
+
+                <Field label="Weight Unit">
+                  <select
+                    disabled={!form.requiresShipping}
+                    value={form.weightUnit}
+                    onChange={(event) =>
+                      updateForm("weightUnit", event.target.value as "g" | "kg")
+                    }
+                    className={inputClass}
+                  >
+                    <option value="g">Gram</option>
+                    <option value="kg">Kilogram</option>
+                  </select>
+                </Field>
+
+                <Field label="Dimension Unit">
+                  <select
+                    disabled={!form.requiresShipping}
+                    value={form.dimensionUnit}
+                    onChange={(event) =>
+                      updateForm(
+                        "dimensionUnit",
+                        event.target.value as "cm" | "m",
+                      )
+                    }
+                    className={inputClass}
+                  >
+                    <option value="cm">Centimeter</option>
+                    <option value="m">Meter</option>
+                  </select>
+                </Field>
+
+                {(["length", "width", "height"] as const).map((key) => (
+                  <Field key={key} label={key[0].toUpperCase() + key.slice(1)}>
+                    <input
+                      type="number"
+                      min={0}
+                      step="any"
+                      disabled={!form.requiresShipping}
+                      value={form[key]}
+                      onChange={(event) => updateForm(key, event.target.value)}
+                      className={inputClass}
+                    />
+                  </Field>
+                ))}
+              </div>
+
+              {form.type === "DIGITAL" && (
+                <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-700">
+                  Digital products cannot require shipping. Disable shipping
+                  before saving.
+                </p>
+              )}
+
+              <div className="space-y-4 rounded-xl border border-gray-200 p-4 dark:border-gray-700">
+                <div>
+                  <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
+                    Return Policy
+                  </h3>
+                  <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                    Choose whether customers can return this product.
+                  </p>
+                </div>
+
+                <label className="flex items-center gap-3 text-sm">
                   <input
                     type="checkbox"
-                    checked={form.featured}
-                    onChange={(event) =>
-                      updateForm("featured", event.target.checked)
-                    }
+                    checked={form.returnable}
+                    onChange={(event) => {
+                      updateForm("returnable", event.target.checked);
+                    }}
                   />
-                  <Star size={16} className="text-amber-500" />
-                  Featured Product
+                  <span className="font-medium text-gray-800 dark:text-gray-200">
+                    Returnable
+                  </span>
                 </label>
-              </section>
 
-              <div className="sticky bottom-0 -mx-4 flex flex-col-reverse justify-between gap-3 border-t border-border bg-card/95 px-4 py-4 backdrop-blur sm:-mx-6 sm:flex-row sm:items-center sm:px-6 lg:-mx-8 lg:px-8">
-                <p className="hidden text-xs text-muted-foreground sm:block">
-                  Your product information is kept in this form until you submit.
+                {!form.returnable && (
+                  <p className="text-xs text-gray-500">
+                    Non-returnable — customers cannot request a return.
+                  </p>
+                )}
+
+                <Field label="Return Window">
+                  <select
+                    value={form.returnWindowDays}
+                    disabled={!form.returnable}
+                    onChange={(event) =>
+                      updateForm(
+                        "returnWindowDays",
+                        event.target.value as "7" | "14" | "30",
+                      )
+                    }
+                    className={inputClass}
+                  >
+                    <option value="7">7 days</option>
+                    <option value="14">14 days</option>
+                    <option value="30">30 days</option>
+                  </select>
+                </Field>
+              </div>
+            </section>
+
+            <section
+              className={activeWizardStep === 2 ? "space-y-4" : "hidden"}
+            >
+              <h3 className="border-b pb-2 font-semibold dark:border-gray-700">
+                Tags and Attributes
+              </h3>
+
+              <Field label="Search keywords (comma separated)">
+                <input
+                  value={form.tagsText}
+                  onChange={(event) =>
+                    updateForm("tagsText", event.target.value)
+                  }
+                  className={inputClass}
+                  placeholder="summer, trending, new"
+                />
+              </Field>
+
+              <MultiSelectDropdown
+                label="Managed product tags"
+                options={managedTags.map((tag) => ({
+                  id: tag._id,
+                  label: tag.name,
+                }))}
+                selectedIds={form.tagIds}
+                onChange={(selectedIds) => updateForm("tagIds", selectedIds)}
+                emptyMessage={
+                  <>
+                    No managed tags available.{" "}
+                    <Link
+                      href="/admin/product-tags"
+                      className="font-medium text-blue-600 underline"
+                    >
+                      Create product tags
+                    </Link>
+                  </>
+                }
+              />
+              {relatedOptionsError.includes("product tags") && (
+                <p className="text-sm text-amber-700">
+                  Tag options may be incomplete.{" "}
+                  <Link
+                    href="/admin/product-tags"
+                    className="font-medium underline"
+                  >
+                    Manage product tags
+                  </Link>
                 </p>
-                <div className="flex flex-wrap justify-end gap-3">
+              )}
+
+              <div className="space-y-3">
+                <div>
+                  <span className={labelClass}>Product attributes</span>
+                  <p className="text-xs text-gray-500">
+                    Choose attribute names here. For variable products, choose
+                    their values in the Variants step.
+                  </p>
+                </div>
+
+                <Field label="Add an attribute">
+                  <select
+                    value=""
+                    onChange={(event) => {
+                      const attribute = attributes.find(
+                        (item) => item._id === event.target.value,
+                      );
+                      if (!attribute) return;
+
+                      const isVariantOption =
+                        form.type === "VARIABLE" &&
+                        (attribute.type === "SELECT" ||
+                          attribute.type === "MULTI_SELECT") &&
+                        attribute.options.length > 0;
+
+                      if (isVariantOption) {
+                        setVariantAttributeIds((current) =>
+                          current.includes(attribute._id)
+                            ? current
+                            : [...current, attribute._id],
+                        );
+                        setVariantSelections((current) => ({
+                          ...current,
+                          [attribute._id]: [],
+                        }));
+                        setVariantDrafts([]);
+                        setVariantBuilderError("");
+                      } else {
+                        updateForm("attributes", {
+                          ...form.attributes,
+                          [attribute.slug]: getAttributeInitialValue(attribute),
+                        });
+                      }
+                    }}
+                    className={inputClass}
+                  >
+                    <option value="">Choose an attribute...</option>
+                    {attributes
+                      .filter(
+                        (attribute) =>
+                          !Object.prototype.hasOwnProperty.call(
+                            form.attributes,
+                            attribute.slug,
+                          ) && !variantAttributeIds.includes(attribute._id),
+                      )
+                      .map((attribute) => (
+                        <option key={attribute._id} value={attribute._id}>
+                          {attribute.name}
+                          {attribute.isVariant ? " — Variant option" : ""}
+                          {attribute.isRequired ? " — Required" : ""}
+                        </option>
+                      ))}
+                  </select>
+                </Field>
+
+                {attributes
+                  .filter(
+                    (attribute) =>
+                      Object.prototype.hasOwnProperty.call(
+                        form.attributes,
+                        attribute.slug,
+                      ) ||
+                      isSelectedVariantAttribute(
+                        form,
+                        attribute,
+                        variantAttributeIds,
+                      ),
+                  )
+                  .map((attribute) => {
+                    const value = form.attributes[attribute.slug];
+                    const updateAttributeValue = (nextValue: unknown) =>
+                      updateForm("attributes", {
+                        ...form.attributes,
+                        [attribute.slug]: nextValue,
+                      });
+
+                    return (
+                      <div
+                        key={attribute._id}
+                        className="grid gap-3 rounded-lg border p-3 dark:border-gray-700 sm:grid-cols-[1fr_auto] sm:items-end"
+                      >
+                        {isSelectedVariantAttribute(
+                          form,
+                          attribute,
+                          variantAttributeIds,
+                        ) ? (
+                          <div>
+                            <span className={labelClass}>{attribute.name}</span>
+                          </div>
+                        ) : (
+                          <Field label={attribute.name}>
+                            {attribute.type === "SELECT" ? (
+                              <select
+                                value={typeof value === "string" ? value : ""}
+                                onChange={(event) =>
+                                  updateAttributeValue(event.target.value)
+                                }
+                                className={inputClass}
+                              >
+                                <option value="">
+                                  Choose {attribute.name}
+                                </option>
+                                {attribute.options.map((option) => (
+                                  <option key={option} value={option}>
+                                    {option}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : attribute.type === "MULTI_SELECT" ? (
+                              <select
+                                multiple
+                                size={Math.min(
+                                  Math.max(attribute.options.length, 2),
+                                  5,
+                                )}
+                                value={
+                                  Array.isArray(value) ? value.map(String) : []
+                                }
+                                onChange={(event) =>
+                                  updateAttributeValue(
+                                    Array.from(
+                                      event.currentTarget.selectedOptions,
+                                      (option) => option.value,
+                                    ),
+                                  )
+                                }
+                                className={inputClass}
+                              >
+                                {attribute.options.map((option) => (
+                                  <option key={option} value={option}>
+                                    {option}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : attribute.type === "BOOLEAN" ? (
+                              <select
+                                value={
+                                  typeof value === "boolean"
+                                    ? String(value)
+                                    : ""
+                                }
+                                onChange={(event) =>
+                                  updateAttributeValue(
+                                    event.target.value === "true",
+                                  )
+                                }
+                                className={inputClass}
+                              >
+                                <option value="">Choose an option</option>
+                                <option value="true">Yes</option>
+                                <option value="false">No</option>
+                              </select>
+                            ) : (
+                              <input
+                                type={
+                                  attribute.type === "NUMBER"
+                                    ? "number"
+                                    : "text"
+                                }
+                                step={
+                                  attribute.type === "NUMBER"
+                                    ? "any"
+                                    : undefined
+                                }
+                                value={
+                                  typeof value === "string" ||
+                                  typeof value === "number"
+                                    ? value
+                                    : ""
+                                }
+                                onChange={(event) =>
+                                  updateAttributeValue(
+                                    attribute.type === "NUMBER" &&
+                                      event.target.value !== ""
+                                      ? Number(event.target.value)
+                                      : event.target.value,
+                                  )
+                                }
+                                className={inputClass}
+                              />
+                            )}
+                          </Field>
+                        )}
+                        <button
+                          type="button"
+                          disabled={attribute.isRequired}
+                          onClick={() => {
+                            const nextAttributes = { ...form.attributes };
+                            delete nextAttributes[attribute.slug];
+                            updateForm("attributes", nextAttributes);
+                            if (
+                              isSelectedVariantAttribute(
+                                form,
+                                attribute,
+                                variantAttributeIds,
+                              )
+                            ) {
+                              setVariantAttributeIds((current) =>
+                                current.filter((id) => id !== attribute._id),
+                              );
+                              setVariantSelections((current) => {
+                                const next = { ...current };
+                                delete next[attribute._id];
+                                return next;
+                              });
+                              setVariantDrafts([]);
+                            }
+                          }}
+                          className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border px-3 text-sm text-gray-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                          aria-label={`Remove ${attribute.name}`}
+                        >
+                          <X size={15} />
+                          Remove
+                        </button>
+                      </div>
+                    );
+                  })}
+
+                {attributes.length === 0 && (
+                  <p className="rounded-lg bg-gray-50 p-3 text-sm text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+                    {relatedOptionsError.includes("attributes")
+                      ? "Could not load active attributes. Existing values will be preserved. "
+                      : "No active attributes found. "}
+                    <Link
+                      href="/admin/attributes/new"
+                      className="font-medium text-blue-600 underline"
+                    >
+                      Create an attribute
+                    </Link>
+                  </p>
+                )}
+
+                {Object.keys(form.attributes).some(
+                  (key) =>
+                    !attributes.some((attribute) => attribute.slug === key),
+                ) && (
+                  <details className="rounded-lg border p-3 text-sm dark:border-gray-700">
+                    <summary className="cursor-pointer font-medium">
+                      Existing custom attributes are preserved
+                    </summary>
+                    <pre className="mt-2 overflow-x-auto whitespace-pre-wrap text-xs text-gray-500">
+                      {JSON.stringify(
+                        Object.fromEntries(
+                          Object.entries(form.attributes).filter(
+                            ([key]) =>
+                              !attributes.some(
+                                (attribute) => attribute.slug === key,
+                              ),
+                          ),
+                        ),
+                        null,
+                        2,
+                      )}
+                    </pre>
+                  </details>
+                )}
+              </div>
+            </section>
+
+            {!editingId && form.type === "VARIABLE" && (
+              <section
+                className={activeWizardStep === 3 ? "space-y-4" : "hidden"}
+              >
+                <div className="border-b pb-2 dark:border-gray-700">
+                  <h3 className="font-semibold">Product Variants</h3>
+                  <p className="mt-1 text-xs text-gray-500">
+                    Attributes selected in the Attributes step appear here.
+                    Choose their values, then set SKU, price, and stock per
+                    variant.
+                  </p>
+                </div>
+
+                {variantAttributes.length === 0 ? (
+                  <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+                    {attributes.some(
+                      (attribute) =>
+                        (attribute.type === "SELECT" ||
+                          attribute.type === "MULTI_SELECT") &&
+                        attribute.options.length > 0,
+                    ) ? (
+                      <>
+                        Add an active variant attribute in the Attributes step
+                        first.
+                      </>
+                    ) : (
+                      <>
+                        Create an active Select or Multi-select attribute marked
+                        as a variant option first.{" "}
+                        <Link
+                          href="/admin/attributes/new"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-medium underline"
+                        >
+                          Create variant attribute
+                        </Link>
+                      </>
+                    )}
+                  </p>
+                ) : (
+                  <>
+                    <div className="space-y-3">
+                      {variantAttributes.map((attribute) => {
+                        const selectedValues =
+                          variantSelections[attribute._id] ?? [];
+
+                        return (
+                          <div
+                            key={attribute._id}
+                            className="rounded-lg border p-3 dark:border-gray-700"
+                          >
+                            <div className="text-sm font-medium">
+                              {attribute.name}
+                              <span className="text-xs font-normal text-gray-500">
+                                {" "}
+                                Choose values
+                              </span>
+                            </div>
+                            <div className="mt-3 flex flex-wrap gap-2">
+                              {attribute.options.map((option) => (
+                                <label
+                                  key={option}
+                                  className="flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm dark:border-gray-700"
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={selectedValues.includes(option)}
+                                    onChange={(event) => {
+                                      setVariantSelections((current) => ({
+                                        ...current,
+                                        [attribute._id]: event.target.checked
+                                          ? [...selectedValues, option]
+                                          : selectedValues.filter(
+                                              (value) => value !== option,
+                                            ),
+                                      }));
+                                      setVariantDrafts([]);
+                                      setVariantBuilderError("");
+                                    }}
+                                  />
+                                  {option}
+                                </label>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={generateVariantDrafts}
+                      className="rounded-lg border border-blue-200 px-4 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-300 dark:hover:bg-blue-950/30"
+                    >
+                      {variantDrafts.length > 0
+                        ? "Regenerate variants"
+                        : "Generate variant combinations"}
+                    </button>
+                  </>
+                )}
+
+                {variantBuilderError && (
+                  <p role="alert" className="text-sm text-red-600">
+                    {variantBuilderError}
+                  </p>
+                )}
+
+                {variantDrafts.length > 0 && (
+                  <div className="space-y-3">
+                    <p className="text-sm font-medium">
+                      {variantDrafts.length} variant
+                      {variantDrafts.length === 1 ? "" : "s"} generated
+                    </p>
+                    {variantDrafts.map((variant, index) => (
+                      <div
+                        key={`${JSON.stringify(variant.options)}-${index}`}
+                        className="space-y-3 rounded-xl border p-4 dark:border-gray-700"
+                      >
+                        <div className="flex items-center justify-between gap-3">
+                          <p className="font-medium">
+                            {Object.entries(variant.options)
+                              .map(([name, value]) => `${name}: ${value}`)
+                              .join(" / ")}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setVariantDrafts((current) =>
+                                current.filter(
+                                  (_, draftIndex) => draftIndex !== index,
+                                ),
+                              )
+                            }
+                            className="inline-flex items-center gap-1 text-xs text-red-600"
+                            aria-label={`Remove variant ${variant.title}`}
+                          >
+                            <X size={14} />
+                            Remove
+                          </button>
+                        </div>
+                        <label className="flex items-center gap-2 text-sm">
+                          <input
+                            type="checkbox"
+                            checked={variant.trackInventory}
+                            onChange={(event) =>
+                              updateVariantDraft(
+                                index,
+                                "trackInventory",
+                                event.target.checked,
+                              )
+                            }
+                          />
+                          Track inventory for this variant
+                        </label>
+                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                          <Field label="Variant title">
+                            <input
+                              required
+                              value={variant.title}
+                              onChange={(event) =>
+                                updateVariantDraft(
+                                  index,
+                                  "title",
+                                  event.target.value,
+                                )
+                              }
+                              className={inputClass}
+                            />
+                          </Field>
+                          <Field label="SKU">
+                            <input
+                              value={variant.sku}
+                              onChange={(event) =>
+                                updateVariantDraft(
+                                  index,
+                                  "sku",
+                                  event.target.value,
+                                )
+                              }
+                              className={inputClass}
+                            />
+                          </Field>
+                          <Field label="Barcode">
+                            <input
+                              value={variant.barcode}
+                              onChange={(event) =>
+                                updateVariantDraft(
+                                  index,
+                                  "barcode",
+                                  event.target.value,
+                                )
+                              }
+                              className={inputClass}
+                            />
+                          </Field>
+                          <Field label="Price">
+                            <input
+                              required
+                              type="number"
+                              min={0}
+                              step="any"
+                              value={variant.price}
+                              onChange={(event) =>
+                                updateVariantDraft(
+                                  index,
+                                  "price",
+                                  event.target.value,
+                                )
+                              }
+                              className={inputClass}
+                            />
+                          </Field>
+                          <Field label="Compare-at price">
+                            <input
+                              type="number"
+                              min={0}
+                              step="any"
+                              value={variant.compareAtPrice}
+                              onChange={(event) =>
+                                updateVariantDraft(
+                                  index,
+                                  "compareAtPrice",
+                                  event.target.value,
+                                )
+                              }
+                              className={inputClass}
+                            />
+                          </Field>
+                          <Field label="Cost price">
+                            <input
+                              type="number"
+                              min={0}
+                              step="any"
+                              value={variant.costPrice}
+                              onChange={(event) =>
+                                updateVariantDraft(
+                                  index,
+                                  "costPrice",
+                                  event.target.value,
+                                )
+                              }
+                              className={inputClass}
+                            />
+                          </Field>
+                          <Field label="Low stock threshold">
+                            <input
+                              type="number"
+                              min={0}
+                              step={1}
+                              disabled={!variant.trackInventory}
+                              value={variant.lowStockThreshold}
+                              onChange={(event) =>
+                                updateVariantDraft(
+                                  index,
+                                  "lowStockThreshold",
+                                  event.target.value,
+                                )
+                              }
+                              className={inputClass}
+                            />
+                          </Field>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <p className="text-xs text-gray-500">
+                  Product and variants are saved in sequence. If a variant
+                  cannot be saved, the product remains available and you can
+                  finish setup from Product Variants.
+                </p>
+              </section>
+            )}
+            {(editingId || form.type !== "VARIABLE") &&
+              activeWizardStep === 3 && (
+                <section className="space-y-3 rounded-xl border p-4 dark:border-gray-700">
+                  <h3 className="font-semibold">Product Variants</h3>
+                  {editingId ? (
+                    <p className="text-sm text-gray-600 dark:text-gray-300">
+                      Manage existing variants after saving product changes.{" "}
+                      <Link
+                        href={`/admin/product-variants?productId=${editingId}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-medium text-blue-600 underline"
+                      >
+                        Open Product Variants
+                      </Link>
+                    </p>
+                  ) : (
+                    <p className="text-sm text-gray-600 dark:text-gray-300">
+                      This is a {form.type.toLowerCase()} product, so it
+                      doesn&apos;t need product variants. Change Product Type to
+                      Variable in Basic Info if this item has options.
+                    </p>
+                  )}
+                </section>
+              )}
+
+            {!editingId && (
+              <section
+                className={activeWizardStep === 4 ? "space-y-4" : "hidden"}
+              >
+                <h3 className="border-b pb-2 font-semibold dark:border-gray-700">
+                  Product Images
+                </h3>
+                <Field label="Images (optional, up to 20 files, 10 MB each)">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={(event) => {
+                      handleImageSelection(
+                        Array.from(event.currentTarget.files ?? []),
+                      );
+                    }}
+                    className={inputClass}
+                  />
+                </Field>
+                {selectedImages.length > 0 && (
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                    {selectedImages.map((file, index) => (
+                      <div
+                        key={`${file.name}-${file.lastModified}-${index}`}
+                        className="overflow-hidden rounded-lg border dark:border-gray-700"
+                      >
+                        <div className="relative aspect-square bg-gray-100 dark:bg-gray-800">
+                          <Image
+                            src={imagePreviews[index] ?? ""}
+                            alt={`Product image preview: ${file.name}`}
+                            fill
+                            unoptimized
+                            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+                            className="object-cover"
+                          />
+                        </div>
+                        <div className="space-y-2 p-2">
+                          <p className="truncate text-xs" title={file.name}>
+                            {file.name}
+                          </p>
+                          <div className="flex items-center justify-between gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setPrimaryImageIndex(index)}
+                              className={`rounded px-2 py-1 text-xs ${
+                                primaryImageIndex === index
+                                  ? "bg-blue-600 text-white"
+                                  : "border dark:border-gray-700"
+                              }`}
+                            >
+                              {primaryImageIndex === index
+                                ? "Primary"
+                                : "Set primary"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const nextPreviews = imagePreviews.filter(
+                                  (_, imageIndex) => imageIndex !== index,
+                                );
+                                const removedPreview = imagePreviews[index];
+                                if (removedPreview) {
+                                  URL.revokeObjectURL(removedPreview);
+                                }
+                                imagePreviewRef.current = nextPreviews;
+                                setSelectedImages((current) =>
+                                  current.filter(
+                                    (_, imageIndex) => imageIndex !== index,
+                                  ),
+                                );
+                                setImagePreviews(nextPreviews);
+                                setPrimaryImageIndex((current) =>
+                                  current === index
+                                    ? 0
+                                    : current > index
+                                      ? current - 1
+                                      : current,
+                                );
+                              }}
+                              aria-label={`Remove ${file.name}`}
+                              className="rounded p-1 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800"
+                            >
+                              <X size={15} />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <p className="text-xs text-gray-500">
+                  Choose image files from your device. Images upload after
+                  product creation; select which one should be primary.
+                </p>
+              </section>
+            )}
+            {editingId && activeWizardStep === 4 && (
+              <section className="space-y-3 rounded-xl border p-4 dark:border-gray-700">
+                <h3 className="font-semibold">Product Images</h3>
+                <p className="text-sm text-gray-600 dark:text-gray-300">
+                  Manage existing product images from the dedicated image
+                  library.{" "}
+                  <Link
+                    href={`/admin/product-images?productId=${editingId}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-blue-600 underline"
+                  >
+                    Open Product Images
+                  </Link>
+                </p>
+              </section>
+            )}
+
+            <section
+              className={activeWizardStep === 5 ? "space-y-4" : "hidden"}
+            >
+              <h3 className="border-b pb-2 font-semibold dark:border-gray-700">
+                SEO
+              </h3>
+
+              <Field label="SEO Title">
+                <input
+                  maxLength={70}
+                  value={form.seoTitle}
+                  onChange={(event) =>
+                    updateForm("seoTitle", event.target.value)
+                  }
+                  className={inputClass}
+                />
+              </Field>
+
+              <Field label="SEO Description">
+                <textarea
+                  rows={2}
+                  maxLength={320}
+                  value={form.seoDescription}
+                  onChange={(event) =>
+                    updateForm("seoDescription", event.target.value)
+                  }
+                  className={inputClass}
+                />
+              </Field>
+
+              <Field label="SEO Keywords (comma separated)">
+                <input
+                  value={form.seoKeywords}
+                  onChange={(event) =>
+                    updateForm("seoKeywords", event.target.value)
+                  }
+                  className={inputClass}
+                />
+              </Field>
+
+              <Field label="Canonical URL">
+                <input
+                  type="url"
+                  value={form.canonicalUrl}
+                  onChange={(event) =>
+                    updateForm("canonicalUrl", event.target.value)
+                  }
+                  className={inputClass}
+                />
+              </Field>
+            </section>
+
+            <section
+              className={`flex flex-wrap gap-6 border-t pt-5 dark:border-gray-700 ${
+                activeWizardStep === 6 ? "" : "hidden"
+              }`}
+            >
+              <h3 className="w-full border-b pb-2 font-semibold dark:border-gray-700">
+                Publish
+              </h3>
+              <div className="grid w-full gap-4 md:grid-cols-2">
+                <Field label="Product status">
+                  <select
+                    value={form.status}
+                    onChange={(event) =>
+                      updateForm("status", event.target.value as ProductStatus)
+                    }
+                    className={inputClass}
+                    disabled={Boolean(form.publishAt)}
+                  >
+                    <option value="DRAFT">Draft</option>
+                    <option value="ACTIVE">Active</option>
+                    <option value="INACTIVE">Inactive</option>
+                  </select>
+                </Field>
+                <Field label="Store visibility">
+                  <select
+                    value={form.visibility}
+                    onChange={(event) =>
+                      updateForm(
+                        "visibility",
+                        event.target.value as ProductVisibility,
+                      )
+                    }
+                    className={inputClass}
+                  >
+                    <option value="VISIBLE">Visible in storefront</option>
+                    <option value="HIDDEN">Hidden from storefront</option>
+                  </select>
+                </Field>
+                <Field label="Schedule publication (optional)">
+                  <input
+                    type="datetime-local"
+                    min={toDateTimeLocal(new Date().toISOString())}
+                    value={form.publishAt}
+                    onChange={(event) =>
+                      updateForm("publishAt", event.target.value)
+                    }
+                    className={inputClass}
+                  />
+                </Field>
+                <div className="flex items-end">
+                  <p className="text-xs text-gray-500">
+                    Scheduled products stay in Draft and publish automatically
+                    at the chosen time. Visibility controls whether an active
+                    product appears in the storefront.
+                  </p>
+                </div>
+              </div>
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={form.featured}
+                  onChange={(event) =>
+                    updateForm("featured", event.target.checked)
+                  }
+                />
+                <Star size={16} className="text-amber-500" />
+                Featured Product
+              </label>
+            </section>
+
+            <div className="sticky bottom-0 -mx-4 flex flex-col-reverse justify-between gap-3 border-t border-border bg-card/95 px-4 py-4 backdrop-blur sm:-mx-6 sm:flex-row sm:items-center sm:px-6 lg:-mx-8 lg:px-8">
+              <p className="hidden text-xs text-muted-foreground sm:block">
+                Your product information is kept in this form until you submit.
+              </p>
+              <div className="flex flex-wrap justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
@@ -3762,10 +3902,10 @@ export default function AdminProductsPage() {
                       : "Create Product"
                     : `Continue to ${PRODUCT_WIZARD_STEPS[activeWizardStep + 1]}`}
                 </button>
-                </div>
               </div>
-            </form>
-          </section>
+            </div>
+          </form>
+        </section>
       )}
     </div>
   );
