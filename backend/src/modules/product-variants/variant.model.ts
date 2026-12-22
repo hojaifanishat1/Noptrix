@@ -16,6 +16,7 @@ export interface ProductVariant {
   barcode?: string;
   options: Map<string, string>;
   optionsKey: string;
+  isDefault: boolean;
   price?: number;
   compareAtPrice?: number;
   costPrice?: number;
@@ -65,6 +66,11 @@ const productVariantSchema = new Schema<ProductVariant>(
     optionsKey: {
       type: String,
       required: true,
+    },
+    isDefault: {
+      type: Boolean,
+      default: false,
+      index: true,
     },
     price: {
       type: Number,

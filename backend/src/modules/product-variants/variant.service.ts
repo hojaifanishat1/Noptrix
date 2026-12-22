@@ -231,6 +231,13 @@ export async function createVariant(
   await ensureUniqueFields(productId, { sku, barcode });
   await ensureUniqueOptions(productId, createOptionsKey(options));
 
+  if (input.isDefault) {
+    await ProductVariantModel.updateMany(
+      { productId: new Types.ObjectId(productId) },
+      { $set: { isDefault: false } },
+    ).exec();
+  }
+
   try {
     return await ProductVariantModel.create({
       ...input,
@@ -240,6 +247,7 @@ export async function createVariant(
       barcode,
       options,
       optionsKey: createOptionsKey(options),
+      isDefault: input.isDefault ?? false,
       trackInventory: input.trackInventory ?? true,
       stockQuantity: 0,
       lowStockThreshold: input.lowStockThreshold ?? 5,
@@ -351,6 +359,16 @@ export async function updateVariant(
   );
 
   const updates: Record<string, unknown> = { ...input };
+
+  if (input.isDefault === true) {
+    await ProductVariantModel.updateMany(
+      {
+        productId: new Types.ObjectId(productId),
+        _id: { $ne: variant._id },
+      },
+      { $set: { isDefault: false } },
+    ).exec();
+  }
 
   if (input.title !== undefined) {
     updates.title = input.title.trim();

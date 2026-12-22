@@ -13,6 +13,7 @@ export interface ProductVariant {
   sku?: string;
   barcode?: string;
   options: ProductOption;
+  isDefault?: boolean;
   price?: number;
   compareAtPrice?: number;
   costPrice?: number;
@@ -30,6 +31,7 @@ export interface VariantInput {
   sku?: string;
   barcode?: string;
   options: ProductOption;
+  isDefault?: boolean;
   price?: number;
   compareAtPrice?: number;
   costPrice?: number;

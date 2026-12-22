@@ -8,6 +8,7 @@ export interface VariantInput {
   sku?: string;
   barcode?: string;
   options: Record<string, string>;
+  isDefault?: boolean;
   price?: number;
   compareAtPrice?: number;
   costPrice?: number;
@@ -28,6 +29,7 @@ export interface ProductVariantRecord {
   sku?: string;
   barcode?: string;
   options: Map<string, string>;
+  isDefault: boolean;
   price?: number;
   compareAtPrice?: number;
   costPrice?: number;

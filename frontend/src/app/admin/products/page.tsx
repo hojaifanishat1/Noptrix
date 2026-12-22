@@ -106,6 +106,7 @@ type FormState = {
 
 type VariantDraft = {
   options: Record<string, string>;
+  isDefault: boolean;
   title: string;
   sku: string;
   barcode: string;
@@ -787,8 +788,9 @@ export default function AdminProductsPage() {
     }
 
     setVariantDrafts(
-      combinations.map((options) => ({
+      combinations.map((options, index) => ({
         options,
+        isDefault: index === 0,
         title: Object.values(options).join(" / "),
         sku: "",
         barcode: "",
@@ -1193,8 +1195,14 @@ export default function AdminProductsPage() {
 
       if (invalidVariant) return;
 
+      if (variantDrafts.filter((draft) => draft.isDefault).length !== 1) {
+        setVariantBuilderError("Select exactly one default variant.");
+        return;
+      }
+
       variantInputs = variantDrafts.map((draft, index) => ({
         title: draft.title.trim(),
+        isDefault: draft.isDefault,
         options: draft.options,
         ...(draft.sku.trim() ? { sku: draft.sku.trim() } : {}),
         ...(draft.barcode.trim() ? { barcode: draft.barcode.trim() } : {}),
@@ -3488,6 +3496,22 @@ export default function AdminProductsPage() {
                             Remove
                           </button>
                         </div>
+                        <label className="flex items-center gap-2 text-sm font-medium text-blue-700 dark:text-blue-300">
+                          <input
+                            type="radio"
+                            name="default-product-variant"
+                            checked={variant.isDefault}
+                            onChange={() =>
+                              setVariantDrafts((current) =>
+                                current.map((draft, draftIndex) => ({
+                                  ...draft,
+                                  isDefault: draftIndex === index,
+                                })),
+                              )
+                            }
+                          />
+                          Set as Default Variant
+                        </label>
                         <label className="flex items-center gap-2 text-sm">
                           <input
                             type="checkbox"

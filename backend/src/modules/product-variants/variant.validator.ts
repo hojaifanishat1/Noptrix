@@ -21,6 +21,7 @@ const variantBodyBaseSchema = z
     sku: z.string().trim().max(100).optional(),
     barcode: z.string().trim().max(100).optional(),
     options: optionsSchema,
+    isDefault: z.boolean().optional(),
     price: z.number().finite().min(0).optional(),
     compareAtPrice: z.number().finite().min(0).optional(),
     costPrice: z.number().finite().min(0).optional(),
