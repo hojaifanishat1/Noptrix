@@ -119,9 +119,13 @@ type VariantDraft = {
 const PRODUCT_WIZARD_STEPS = [
   "Basic Info",
   "Classification",
+  "Pricing",
+  "Identifiers",
+  "Inventory",
   "Attributes",
   "Variants",
   "Images",
+  "Shipping",
   "SEO",
   "Publish",
 ] as const;
@@ -914,18 +918,9 @@ export default function AdminProductsPage() {
   }
 
   function validateWizardStep(step: number): boolean {
-    if (step === 0) {
-      if (form.name.trim().length < 2) {
-        alert("Enter a product name with at least 2 characters.");
-        return false;
-      }
-
-      const priceInput = form.price.trim();
-      const price = priceInput === "" ? Number.NaN : Number(priceInput);
-      if (!Number.isFinite(price) || price < 0) {
-        alert("Enter a valid product price before continuing.");
-        return false;
-      }
+    if (step === 0 && form.name.trim().length < 2) {
+      alert("Enter a product name with at least 2 characters.");
+      return false;
     }
 
     if (step === 1 && !form.categoryId) {
@@ -934,6 +929,27 @@ export default function AdminProductsPage() {
     }
 
     if (step === 2) {
+      const priceInput = form.price.trim();
+      const price = priceInput === "" ? Number.NaN : Number(priceInput);
+
+      if (!Number.isFinite(price) || price < 0) {
+        alert("Enter a valid product price before continuing.");
+        return false;
+      }
+    }
+
+    if (
+      step === 4 &&
+      !editingId &&
+      form.type !== "VARIABLE" &&
+      form.trackInventory &&
+      !form.inventoryWarehouseId
+    ) {
+      alert("Please select an active warehouse for this product's inventory.");
+      return false;
+    }
+
+    if (step === 5) {
       const missingAttribute = attributes.find((attribute) => {
         if (
           !attribute.isRequired ||
@@ -941,6 +957,7 @@ export default function AdminProductsPage() {
         ) {
           return false;
         }
+
         const value = form.attributes[attribute.slug];
         return (
           value === undefined ||
@@ -957,12 +974,17 @@ export default function AdminProductsPage() {
     }
 
     if (
-      step === 3 &&
+      step === 6 &&
       !editingId &&
       form.type === "VARIABLE" &&
       variantDrafts.length === 0
     ) {
       alert("Generate at least one variant before continuing.");
+      return false;
+    }
+
+    if (step === 8 && form.type === "DIGITAL" && form.requiresShipping) {
+      alert("Digital products cannot require shipping.");
       return false;
     }
 
@@ -2253,7 +2275,7 @@ export default function AdminProductsPage() {
             </div>
             <nav
               aria-label="Product creation steps"
-              className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7"
+              className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6"
             >
               {PRODUCT_WIZARD_STEPS.map((step, index) => (
                 <button
@@ -2500,11 +2522,11 @@ export default function AdminProductsPage() {
             </section>
 
             <section
-              className={activeWizardStep === 0 ? "space-y-4" : "hidden"}
+              className={activeWizardStep === 2 ? "space-y-4" : "hidden"}
             >
               <div className="mb-5">
                 <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">
-                  02 / Commercial details
+                  03 / Commercial details
                 </p>
                 <h3 className="mt-1 text-lg font-bold tracking-tight text-foreground">
                   Pricing
@@ -2610,11 +2632,11 @@ export default function AdminProductsPage() {
             </section>
 
             <section
-              className={activeWizardStep === 0 ? "space-y-4" : "hidden"}
+              className={activeWizardStep === 3 ? "space-y-4" : "hidden"}
             >
               <div className="mb-5">
                 <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">
-                  03 / Product identity
+                  04 / Product identity
                 </p>
                 <h3 className="mt-1 text-lg font-bold tracking-tight text-foreground">
                   Product Identifiers
@@ -2662,7 +2684,7 @@ export default function AdminProductsPage() {
             </section>
 
             <section
-              className={activeWizardStep === 6 ? "space-y-4" : "hidden"}
+              className={activeWizardStep === 4 ? "space-y-4" : "hidden"}
             >
               <h3 className="border-b pb-2 font-semibold dark:border-gray-700">
                 Inventory
@@ -2798,7 +2820,7 @@ export default function AdminProductsPage() {
             </section>
 
             <section
-              className={activeWizardStep === 6 ? "space-y-4" : "hidden"}
+              className={activeWizardStep === 8 ? "space-y-4" : "hidden"}
             >
               <h3 className="border-b pb-2 font-semibold dark:border-gray-700">
                 Shipping
@@ -3008,7 +3030,7 @@ export default function AdminProductsPage() {
             </section>
 
             <section
-              className={activeWizardStep === 2 ? "space-y-4" : "hidden"}
+              className={activeWizardStep === 5 ? "space-y-4" : "hidden"}
             >
               <h3 className="border-b pb-2 font-semibold dark:border-gray-700">
                 Tags and Attributes
@@ -3327,7 +3349,7 @@ export default function AdminProductsPage() {
 
             {!editingId && form.type === "VARIABLE" && (
               <section
-                className={activeWizardStep === 3 ? "space-y-4" : "hidden"}
+                className={activeWizardStep === 6 ? "space-y-4" : "hidden"}
               >
                 <div className="border-b pb-2 dark:border-gray-700">
                   <h3 className="font-semibold">Product Variants</h3>
@@ -3600,7 +3622,7 @@ export default function AdminProductsPage() {
               </section>
             )}
             {(editingId || form.type !== "VARIABLE") &&
-              activeWizardStep === 3 && (
+              activeWizardStep === 6 && (
                 <section className="space-y-3 rounded-xl border p-4 dark:border-gray-700">
                   <h3 className="font-semibold">Product Variants</h3>
                   {editingId ? (
@@ -3627,7 +3649,7 @@ export default function AdminProductsPage() {
 
             {!editingId && (
               <section
-                className={activeWizardStep === 4 ? "space-y-4" : "hidden"}
+                className={activeWizardStep === 7 ? "space-y-4" : "hidden"}
               >
                 <h3 className="border-b pb-2 font-semibold dark:border-gray-700">
                   Product Images
@@ -3722,7 +3744,7 @@ export default function AdminProductsPage() {
                 </p>
               </section>
             )}
-            {editingId && activeWizardStep === 4 && (
+            {editingId && activeWizardStep === 7 && (
               <section className="space-y-3 rounded-xl border p-4 dark:border-gray-700">
                 <h3 className="font-semibold">Product Images</h3>
                 <p className="text-sm text-gray-600 dark:text-gray-300">
@@ -3741,7 +3763,7 @@ export default function AdminProductsPage() {
             )}
 
             <section
-              className={activeWizardStep === 5 ? "space-y-4" : "hidden"}
+              className={activeWizardStep === 9 ? "space-y-4" : "hidden"}
             >
               <h3 className="border-b pb-2 font-semibold dark:border-gray-700">
                 SEO
@@ -3794,7 +3816,7 @@ export default function AdminProductsPage() {
 
             <section
               className={`flex flex-wrap gap-6 border-t pt-5 dark:border-gray-700 ${
-                activeWizardStep === 6 ? "" : "hidden"
+                activeWizardStep === 10 ? "" : "hidden"
               }`}
             >
               <h3 className="w-full border-b pb-2 font-semibold dark:border-gray-700">
