@@ -82,8 +82,6 @@ const emptyForm = {
 
 export default function AdminProductVariantsPage() {
   const [products, setProducts] = useState<VariableProduct[]>([]);
-  const [parentProductId, setParentProductId] = useState("");
-  const [childProducts, setChildProducts] = useState<VariableProduct[]>([]);
   const [productId, setProductId] = useState("");
 
   const [variants, setVariants] = useState<ProductVariant[]>([]);
@@ -131,37 +129,9 @@ export default function AdminProductVariantsPage() {
     setError("");
 
     try {
-      const result = await productVariantsAdminApi.getParentProducts();
+      const result = await productVariantsAdminApi.getVariableProducts();
       setProducts(result.items);
 
-      setParentProductId((current) => {
-        if (current && result.items.some((item) => item._id === current)) {
-          return current;
-        }
-        return result.items[0]?._id ?? "";
-      });
-    } catch (requestError) {
-      setError(getErrorMessage(requestError));
-    } finally {
-      setLoadingProducts(false);
-    }
-  }, []);
-
-  const loadChildProducts = useCallback(async () => {
-    if (!parentProductId) {
-      setChildProducts([]);
-      setProductId("");
-      return;
-    }
-
-    setLoadingProducts(true);
-    setError("");
-
-    try {
-      const result =
-        await productVariantsAdminApi.getChildProducts(parentProductId);
-
-      setChildProducts(result.items);
       setProductId((current) => {
         if (current && result.items.some((item) => item._id === current)) {
           return current;
@@ -169,21 +139,17 @@ export default function AdminProductVariantsPage() {
         return result.items[0]?._id ?? "";
       });
     } catch (requestError) {
-      setChildProducts([]);
+      setProducts([]);
       setProductId("");
       setError(getErrorMessage(requestError));
     } finally {
       setLoadingProducts(false);
     }
-  }, [parentProductId]);
+  }, []);
 
   useEffect(() => {
     void Promise.resolve().then(loadProducts);
   }, [loadProducts]);
-
-  useEffect(() => {
-    void Promise.resolve().then(loadChildProducts);
-  }, [loadChildProducts]);
 
   const loadVariants = useCallback(async () => {
     if (!productId) {
@@ -563,7 +529,7 @@ export default function AdminProductVariantsPage() {
     }
   };
 
-  const selectedProduct = childProducts.find((product) => product._id === productId);
+  const selectedProduct = products.find((product) => product._id === productId);
   const selectedStockInventory = stockInventory.find(
     (item) =>
       (typeof item.warehouseId === "string"
@@ -619,109 +585,47 @@ export default function AdminProductVariantsPage() {
           </div>
         </header>
 
-        <section className="space-y-5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-          <label className="block text-sm font-medium text-slate-700">
-            Select Parent Product
-            <select
-              value={parentProductId}
-              disabled={loadingProducts}
-              onChange={(event) => {
-                setParentProductId(event.target.value);
-                setProductId("");
-                setPage(1);
-                setSearch("");
-                setStatus("");
-                setImageManagerOpen(false);
-              }}
-              className={inputClass}
-            >
-              <option value="">
-                {loadingProducts ? "Loading parent products..." : "Select a parent product"}
-              </option>
-              {products.map((product) => (
-                <option key={product._id} value={product._id}>
-                  {product.name}{product.sku ? ` — ${product.sku}` : ""}
+        <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
+            <label className="block flex-1 text-sm font-medium text-slate-700">
+              Select Variable Product
+              <select
+                value={productId}
+                disabled={loadingProducts}
+                onChange={(event) => {
+                  setProductId(event.target.value);
+                  setPage(1);
+                  setSearch("");
+                  setStatus("");
+                  setImageManagerOpen(false);
+                }}
+                className={inputClass}
+              >
+                <option value="">
+                  {loadingProducts ? "Loading variable products..." : "Select a variable product"}
                 </option>
-              ))}
-            </select>
-          </label>
+                {products.map((product) => (
+                  <option key={product._id} value={product._id}>
+                    {product.name}{product.sku ? ` — ${product.sku}` : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-          {parentProductId && (
-            <div>
-              <div className="mb-3">
-                <h2 className="font-semibold text-slate-900">Color Child Products</h2>
-                <p className="mt-1 text-sm text-slate-500">
-                  Select a color to manage its size variants and shared image gallery.
-                </p>
-              </div>
-
-              {loadingProducts ? (
-                <p className="py-6 text-center text-sm text-slate-500">
-                  Loading color products...
-                </p>
-              ) : childProducts.length === 0 ? (
-                <p className="rounded-lg bg-slate-50 p-5 text-sm text-slate-500">
-                  No Color Child Products found under this parent.
-                </p>
-              ) : (
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {childProducts.map((child) => {
-                    const colorValue =
-                      child.attributes?.color ??
-                      child.attributes?.Color ??
-                      child.name;
-
-                    const selected = child._id === productId;
-
-                    return (
-                      <div
-                        key={child._id}
-                        className={`rounded-xl border p-4 ${
-                          selected
-                            ? "border-blue-500 bg-blue-50/50"
-                            : "border-slate-200 bg-white"
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setProductId(child._id);
-                            setPage(1);
-                            setSearch("");
-                            setStatus("");
-                            setImageManagerOpen(false);
-                          }}
-                          className="w-full text-left"
-                        >
-                          <p className="font-semibold text-slate-900">{child.name}</p>
-                          <p className="mt-1 text-sm text-slate-500">
-                            Color: {String(colorValue)}
-                          </p>
-                          {child.sku && (
-                            <p className="mt-1 text-xs text-slate-400">
-                              SKU: {child.sku}
-                            </p>
-                          )}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setProductId(child._id);
-                            setImageManagerOpen(true);
-                          }}
-                          className="mt-4 inline-flex items-center gap-2 rounded-lg border border-violet-200 px-3 py-2 text-sm font-semibold text-violet-700 hover:bg-violet-50"
-                        >
-                          <ImageIcon className="h-4 w-4" />
-                          Manage Images
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
+            {productId && (
+              <button
+                type="button"
+                onClick={() => setImageManagerOpen(true)}
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-violet-200 px-4 text-sm font-semibold text-violet-700 hover:bg-violet-50"
+              >
+                <ImageIcon className="h-4 w-4" />
+                Manage Images
+              </button>
+            )}
+          </div>
+          <p className="text-xs text-slate-500">
+            All Variable products are listed here, including Standalone and Child products. Parent products and Simple products are excluded.
+          </p>
         </section>
 
         {error && (
@@ -744,10 +648,10 @@ export default function AdminProductVariantsPage() {
         {!loadingProducts && products.length === 0 && (
           <section className="rounded-xl border border-amber-200 bg-amber-50 p-6">
             <h2 className="font-semibold text-amber-900">
-              No Parent Products found
+              No Variable Products found
             </h2>
             <p className="mt-1 text-sm text-amber-800">
-              Create a Parent Product in Catalog → Products, then add Color Child Products under it.
+              Create a Variable product in Catalog → Products to manage its options here.
             </p>
           </section>
         )}

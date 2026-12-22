@@ -103,7 +103,7 @@ export interface ProductInput {
   collectionIds?: string[];
   deliveryMethodIds?: string[];
   tagIds?: string[];
-  price: number;
+  price?: number;
   compareAtPrice?: number;
   costPrice?: number;
   salePrice?: number | null;
