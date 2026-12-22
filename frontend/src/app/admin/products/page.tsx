@@ -228,6 +228,7 @@ function getActiveSalePrice(product: Product): number | undefined {
 
   if (
     typeof salePrice !== "number" ||
+    typeof product.price !== "number" ||
     !Number.isFinite(salePrice) ||
     salePrice < 0 ||
     (!Number.isFinite(startsAt) && product.saleStartsAt) ||

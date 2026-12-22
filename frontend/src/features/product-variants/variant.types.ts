@@ -65,7 +65,10 @@ export interface VariableProduct {
   name: string;
   slug: string;
   sku?: string;
-  type: "VARIABLE";
+  type: string;
+  role?: "STANDALONE" | "PARENT" | "CHILD";
+  parentProductId?: string | { _id: string; name?: string };
+  attributes?: Record<string, unknown>;
   status: string;
 }
 

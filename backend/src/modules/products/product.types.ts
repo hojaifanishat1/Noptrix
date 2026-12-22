@@ -114,6 +114,7 @@ export interface ProductListQuery {
   status?: ProductStatus;
   type?: ProductType;
   role?: ProductRole;
+  parentProductId?: string;
 
   categoryId?: string;
   subcategoryId?: string;

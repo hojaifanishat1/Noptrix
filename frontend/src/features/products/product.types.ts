@@ -1,5 +1,7 @@
 export type ProductType = "SIMPLE" | "VARIABLE" | "DIGITAL" | "SERVICE";
 
+export type ProductRole = "STANDALONE" | "PARENT" | "CHILD";
+
 export type ProductStatus = "DRAFT" | "ACTIVE" | "INACTIVE" | "ARCHIVED";
 
 export type ProductVisibility = "VISIBLE" | "HIDDEN";
@@ -40,6 +42,8 @@ export interface Product {
   description?: string;
   shortDescription?: string;
   type: ProductType;
+  role?: ProductRole;
+  parentProductId?: string | ProductReference;
   status: ProductStatus;
   returnable?: boolean;
   returnWindowDays?: 7 | 14 | 30 | null;
@@ -54,7 +58,7 @@ export interface Product {
   brandId?: ProductReference | string;
   collectionIds?: Array<ProductReference | string>;
   deliveryMethodIds?: Array<ProductReference | string>;
-  price: number;
+  price?: number;
   compareAtPrice?: number;
   costPrice?: number;
   salePrice?: number;
@@ -82,6 +86,8 @@ export interface ProductInput {
   slug?: string;
   description?: string;
   shortDescription?: string;
+  role?: ProductRole;
+  parentProductId?: string;
   type?: ProductType;
   status?: ProductStatus;
   returnable?: boolean;
@@ -128,6 +134,8 @@ export interface ProductFilters {
   search?: string;
   status?: ProductStatus;
   type?: ProductType;
+  role?: ProductRole;
+  parentProductId?: string;
   categoryId?: string;
   subcategoryId?: string;
   brandId?: string;

@@ -15,15 +15,13 @@ import type { ProductImage } from "@/features/product-images/image.types";
 
 interface Props {
   productId: string;
-  variantId: string;
-  variantTitle: string;
+  productTitle: string;
   onClose: () => void;
 }
 
 export default function VariantImageManager({
   productId,
-  variantId,
-  variantTitle,
+  productTitle,
   onClose,
 }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -47,17 +45,16 @@ export default function VariantImageManager({
         productId,
         1,
         20,
-        variantId,
       );
       setImages(result.items);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Could not load variant images.",
+        err instanceof Error ? err.message : "Could not load color images.",
       );
     } finally {
       setLoading(false);
     }
-  }, [productId, variantId]);
+  }, [productId]);
 
   useEffect(() => {
     void loadImages();
@@ -108,7 +105,6 @@ export default function VariantImageManager({
     try {
       await productImagesAdminApi.upload(productId, {
         files,
-        variantId,
         alt: alt.trim(),
         primaryIndex,
       });
@@ -116,7 +112,7 @@ export default function VariantImageManager({
       setFiles([]);
       setAlt("");
       setPrimaryIndex(0);
-      setNotice("Variant images uploaded successfully.");
+      setNotice("Color images uploaded successfully.");
       await loadImages();
     } catch (err) {
       setError(
@@ -147,7 +143,7 @@ export default function VariantImageManager({
   };
 
   const deleteImage = async (image: ProductImage) => {
-    if (!window.confirm("Delete this variant image?")) return;
+    if (!window.confirm("Delete this color image?")) return;
 
     setActionId(image._id);
     setError("");
@@ -171,9 +167,9 @@ export default function VariantImageManager({
         <header className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4">
           <div>
             <h2 className="text-lg font-bold text-slate-900">
-              Variant images
+              Color images
             </h2>
-            <p className="mt-1 text-sm text-slate-500">{variantTitle}</p>
+            <p className="mt-1 text-sm text-slate-500">{productTitle}</p>
           </div>
           <button
             type="button"
@@ -213,7 +209,7 @@ export default function VariantImageManager({
               className="flex min-h-28 w-full flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-5 text-sm font-semibold text-slate-600 hover:border-blue-400 hover:bg-blue-50"
             >
               <ImagePlus className="mb-2 h-7 w-7" />
-              Select variant images
+              Select color images
             </button>
 
             <input
@@ -270,7 +266,7 @@ export default function VariantImageManager({
                     value={alt}
                     maxLength={250}
                     onChange={(event) => setAlt(event.target.value)}
-                    placeholder="Describe these variant images"
+                    placeholder="Describe these color images"
                     className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3"
                   />
                 </label>
@@ -288,21 +284,21 @@ export default function VariantImageManager({
           </form>
 
           <section>
-            <h3 className="mb-3 font-semibold text-slate-900">Variant gallery</h3>
+            <h3 className="mb-3 font-semibold text-slate-900">Color gallery</h3>
 
             {loading ? (
               <div className="py-10 text-center text-sm text-slate-500">Loading images...</div>
             ) : images.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-300 py-10 text-center">
                 <ImagePlus className="mx-auto h-8 w-8 text-slate-300" />
-                <p className="mt-2 text-sm text-slate-500">No images uploaded for this variant.</p>
+                <p className="mt-2 text-sm text-slate-500">No images uploaded for this color.</p>
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
                 {images.map((image) => (
                   <article key={image._id} className="overflow-hidden rounded-xl border border-slate-200">
                     <div className="relative aspect-square bg-slate-100">
-                      <img src={image.url} alt={image.alt || variantTitle} className="h-full w-full object-cover" />
+                      <img src={image.url} alt={image.alt || productTitle} className="h-full w-full object-cover" />
                       {image.isPrimary && (
                         <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-amber-400 px-2 py-1 text-xs font-bold text-amber-950">
                           <Star className="h-3 w-3 fill-current" />

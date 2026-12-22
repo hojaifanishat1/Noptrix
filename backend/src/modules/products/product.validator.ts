@@ -313,6 +313,7 @@ export const listProductsSchema = z
         status: z.enum(PRODUCT_STATUSES).optional(),
         type: z.enum(PRODUCT_TYPES).optional(),
         role: z.enum(PRODUCT_ROLES).optional(),
+        parentProductId: objectIdSchema.optional(),
 
         categoryId: objectIdSchema.optional(),
         subcategoryId: objectIdSchema.optional(),

@@ -82,6 +82,8 @@ const emptyForm = {
 
 export default function AdminProductVariantsPage() {
   const [products, setProducts] = useState<VariableProduct[]>([]);
+  const [parentProductId, setParentProductId] = useState("");
+  const [childProducts, setChildProducts] = useState<VariableProduct[]>([]);
   const [productId, setProductId] = useState("");
 
   const [variants, setVariants] = useState<ProductVariant[]>([]);
@@ -122,44 +124,21 @@ export default function AdminProductVariantsPage() {
   const [stockLoading, setStockLoading] = useState(false);
   const [stockSaving, setStockSaving] = useState(false);
   const [stockError, setStockError] = useState("");
-  const [imageManagerVariant, setImageManagerVariant] =
-    useState<ProductVariant | null>(null);
+  const [imageManagerOpen, setImageManagerOpen] = useState(false);
 
   const loadProducts = useCallback(async () => {
     setLoadingProducts(true);
+    setError("");
 
     try {
-      const result = await productVariantsAdminApi.getVariableProducts();
-      const requestedProductId = new URLSearchParams(
-        window.location.search,
-      ).get("productId");
-      let products = result.items;
+      const result = await productVariantsAdminApi.getParentProducts();
+      setProducts(result.items);
 
-      if (
-        requestedProductId &&
-        !products.some((product) => product._id === requestedProductId)
-      ) {
-        const requestedProduct =
-          await productVariantsAdminApi.getProduct(requestedProductId);
-        if (requestedProduct.type === "VARIABLE") {
-          products = [...products, requestedProduct];
-        }
-      }
-
-      setProducts(products);
-
-      setProductId((current) => {
-        if (
-          requestedProductId &&
-          products.some((item) => item._id === requestedProductId)
-        ) {
-          return requestedProductId;
-        }
-        if (current && products.some((item) => item._id === current)) {
+      setParentProductId((current) => {
+        if (current && result.items.some((item) => item._id === current)) {
           return current;
         }
-
-        return products[0]?._id ?? "";
+        return result.items[0]?._id ?? "";
       });
     } catch (requestError) {
       setError(getErrorMessage(requestError));
@@ -168,9 +147,43 @@ export default function AdminProductVariantsPage() {
     }
   }, []);
 
+  const loadChildProducts = useCallback(async () => {
+    if (!parentProductId) {
+      setChildProducts([]);
+      setProductId("");
+      return;
+    }
+
+    setLoadingProducts(true);
+    setError("");
+
+    try {
+      const result =
+        await productVariantsAdminApi.getChildProducts(parentProductId);
+
+      setChildProducts(result.items);
+      setProductId((current) => {
+        if (current && result.items.some((item) => item._id === current)) {
+          return current;
+        }
+        return result.items[0]?._id ?? "";
+      });
+    } catch (requestError) {
+      setChildProducts([]);
+      setProductId("");
+      setError(getErrorMessage(requestError));
+    } finally {
+      setLoadingProducts(false);
+    }
+  }, [parentProductId]);
+
   useEffect(() => {
     void Promise.resolve().then(loadProducts);
   }, [loadProducts]);
+
+  useEffect(() => {
+    void Promise.resolve().then(loadChildProducts);
+  }, [loadChildProducts]);
 
   const loadVariants = useCallback(async () => {
     if (!productId) {
@@ -550,7 +563,7 @@ export default function AdminProductVariantsPage() {
     }
   };
 
-  const selectedProduct = products.find((product) => product._id === productId);
+  const selectedProduct = childProducts.find((product) => product._id === productId);
   const selectedStockInventory = stockInventory.find(
     (item) =>
       (typeof item.warehouseId === "string"
@@ -606,54 +619,109 @@ export default function AdminProductVariantsPage() {
           </div>
         </header>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-          <div className="grid gap-4 md:grid-cols-2">
-            <label className="text-sm font-medium text-slate-700">
-              Select VARIABLE product
-              <select
-                value={productId}
-                disabled={loadingProducts}
-                onChange={(event) => {
-                  setProductId(event.target.value);
-                  setPage(1);
-                  setSearch("");
-                  setStatus("");
-                }}
-                className={inputClass}
-              >
-                <option value="">
-                  {loadingProducts ? "Loading products..." : "Select a product"}
+        <section className="space-y-5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <label className="block text-sm font-medium text-slate-700">
+            Select Parent Product
+            <select
+              value={parentProductId}
+              disabled={loadingProducts}
+              onChange={(event) => {
+                setParentProductId(event.target.value);
+                setProductId("");
+                setPage(1);
+                setSearch("");
+                setStatus("");
+                setImageManagerOpen(false);
+              }}
+              className={inputClass}
+            >
+              <option value="">
+                {loadingProducts ? "Loading parent products..." : "Select a parent product"}
+              </option>
+              {products.map((product) => (
+                <option key={product._id} value={product._id}>
+                  {product.name}{product.sku ? ` — ${product.sku}` : ""}
                 </option>
+              ))}
+            </select>
+          </label>
 
-                {products.map((product) => (
-                  <option key={product._id} value={product._id}>
-                    {product.name}
-                    {product.sku ? ` — ${product.sku}` : ""}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <div className="flex items-end">
-              {selectedProduct ? (
-                <div className="w-full rounded-lg bg-slate-50 px-4 py-3">
-                  <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                    Selected product
-                  </p>
-                  <p className="mt-1 font-semibold text-slate-900">
-                    {selectedProduct.name}
-                  </p>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    {selectedProduct.slug}
-                  </p>
-                </div>
-              ) : (
-                <p className="pb-3 text-sm text-slate-500">
-                  Select a variable product to manage its variants.
+          {parentProductId && (
+            <div>
+              <div className="mb-3">
+                <h2 className="font-semibold text-slate-900">Color Child Products</h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  Select a color to manage its size variants and shared image gallery.
                 </p>
+              </div>
+
+              {loadingProducts ? (
+                <p className="py-6 text-center text-sm text-slate-500">
+                  Loading color products...
+                </p>
+              ) : childProducts.length === 0 ? (
+                <p className="rounded-lg bg-slate-50 p-5 text-sm text-slate-500">
+                  No Color Child Products found under this parent.
+                </p>
+              ) : (
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {childProducts.map((child) => {
+                    const colorValue =
+                      child.attributes?.color ??
+                      child.attributes?.Color ??
+                      child.name;
+
+                    const selected = child._id === productId;
+
+                    return (
+                      <div
+                        key={child._id}
+                        className={`rounded-xl border p-4 ${
+                          selected
+                            ? "border-blue-500 bg-blue-50/50"
+                            : "border-slate-200 bg-white"
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setProductId(child._id);
+                            setPage(1);
+                            setSearch("");
+                            setStatus("");
+                            setImageManagerOpen(false);
+                          }}
+                          className="w-full text-left"
+                        >
+                          <p className="font-semibold text-slate-900">{child.name}</p>
+                          <p className="mt-1 text-sm text-slate-500">
+                            Color: {String(colorValue)}
+                          </p>
+                          {child.sku && (
+                            <p className="mt-1 text-xs text-slate-400">
+                              SKU: {child.sku}
+                            </p>
+                          )}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setProductId(child._id);
+                            setImageManagerOpen(true);
+                          }}
+                          className="mt-4 inline-flex items-center gap-2 rounded-lg border border-violet-200 px-3 py-2 text-sm font-semibold text-violet-700 hover:bg-violet-50"
+                        >
+                          <ImageIcon className="h-4 w-4" />
+                          Manage Images
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
               )}
             </div>
-          </div>
+          )}
         </section>
 
         {error && (
@@ -676,12 +744,10 @@ export default function AdminProductVariantsPage() {
         {!loadingProducts && products.length === 0 && (
           <section className="rounded-xl border border-amber-200 bg-amber-50 p-6">
             <h2 className="font-semibold text-amber-900">
-              No VARIABLE products found
+              No Parent Products found
             </h2>
             <p className="mt-1 text-sm text-amber-800">
-              Variants belong to a VARIABLE product. Create a product with type
-              VARIABLE in Catalog → Products, then select it here to add and
-              manage its variants.
+              Create a Parent Product in Catalog → Products, then add Color Child Products under it.
             </p>
           </section>
         )}
@@ -872,15 +938,7 @@ export default function AdminProductVariantsPage() {
                       header: "Actions",
                       cell: (variant) => (
                         <div className="flex items-center gap-3">
-                          <button
-                            type="button"
-                            disabled={!productId || actionId === variant._id}
-                            onClick={() => setImageManagerVariant(variant)}
-                            className="inline-flex items-center gap-1 font-semibold text-violet-700 hover:underline disabled:opacity-50"
-                          >
-                            <ImageIcon className="h-3.5 w-3.5" />
-                            Images
-                          </button>
+
                           <button
                             type="button"
                             disabled={saving || actionId === variant._id}
@@ -1270,12 +1328,11 @@ export default function AdminProductVariantsPage() {
         </div>
       ), document.body)}
 
-      {imageManagerVariant && productId && (
+      {imageManagerOpen && productId && selectedProduct && (
         <VariantImageManager
           productId={productId}
-          variantId={imageManagerVariant._id}
-          variantTitle={imageManagerVariant.title}
-          onClose={() => setImageManagerVariant(null)}
+          productTitle={selectedProduct.name}
+          onClose={() => setImageManagerOpen(false)}
         />
       )}
 

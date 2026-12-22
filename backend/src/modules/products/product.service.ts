@@ -673,6 +673,16 @@ export async function listProducts(
 
   if (query.type) filter.type = query.type;
 
+  // Admin filters for Parent and Color Child products.
+  // Public storefront must never expose child products directly.
+  if (!options.publicOnly && query.role) {
+    filter.role = query.role;
+  }
+
+  if (query.parentProductId) {
+    filter.parentProductId = query.parentProductId;
+  }
+
   // Minutes storefront: resolve the method by its stable system key.
   // Never depend on the editable delivery method code or display name.
   if (options.publicOnly && query.channel === "MINUTES") {
