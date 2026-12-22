@@ -720,7 +720,7 @@ export default function AdminProductTagsPage() {
 
       {showEditor && createPortal((
         <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-slate-950/50 p-3 sm:p-5">
-          <section className="my-4 w-full max-w-lg overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
+          <section className="my-2 w-full max-w-lg max-h-[calc(100dvh-1rem)] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-card shadow-2xl">
             <header className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
               <div>
                 <h2 className="font-bold">

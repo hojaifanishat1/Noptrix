@@ -1,16 +1,8 @@
 "use client";
 
-import {
-    useEffect,
-} from "react";
-
-import {
-    X,
-} from "lucide-react";
-
-import type {
-    ReactNode,
-} from "react";
+import { useEffect, useId, useRef } from "react";
+import { X } from "lucide-react";
+import type { ReactNode } from "react";
 
 interface ModalProps {
     open: boolean;
@@ -44,124 +36,99 @@ export function Modal({
     closeOnEscape = true,
     showCloseButton = true,
 }: ModalProps) {
+    const titleId = useId();
+    const descriptionId = useId();
+    const dialogRef = useRef<HTMLDivElement>(null);
+
     useEffect(() => {
-        if (!open || !closeOnEscape) {
-            return;
+        if (!open) return;
+
+        const previousOverflow = document.body.style.overflow;
+        const previousPaddingRight = document.body.style.paddingRight;
+        const activeElement = document.activeElement as HTMLElement | null;
+
+        const scrollbarWidth =
+            window.innerWidth - document.documentElement.clientWidth;
+
+        document.body.style.overflow = "hidden";
+
+        if (scrollbarWidth > 0) {
+            document.body.style.paddingRight = `${scrollbarWidth}px`;
         }
 
+        dialogRef.current?.focus();
+
         const handleKeyDown = (event: KeyboardEvent) => {
-            if (event.key === "Escape") {
+            if (event.key === "Escape" && closeOnEscape) {
+                event.preventDefault();
                 onClose();
             }
         };
 
-        document.addEventListener(
-            "keydown",
-            handleKeyDown,
-        );
+        document.addEventListener("keydown", handleKeyDown);
 
         return () => {
-            document.removeEventListener(
-                "keydown",
-                handleKeyDown,
-            );
+            document.removeEventListener("keydown", handleKeyDown);
+            document.body.style.overflow = previousOverflow;
+            document.body.style.paddingRight = previousPaddingRight;
+            activeElement?.focus?.();
         };
     }, [open, closeOnEscape, onClose]);
 
-    useEffect(() => {
-        if (!open) {
-            return;
-        }
-
-        const previousOverflow =
-            document.body.style.overflow;
-
-        document.body.style.overflow = "hidden";
-
-        return () => {
-            document.body.style.overflow =
-                previousOverflow;
-        };
-    }, [open]);
-
-    if (!open) {
-        return null;
-    }
+    if (!open) return null;
 
     return (
         <div
             className="
-                fixed
-                inset-0
-                z-50
-                flex
-                items-center
-                justify-center
-                p-4
+                fixed inset-0 z-[100]
+                flex items-center justify-center
+                overflow-y-auto overscroll-contain
+                bg-black/50 p-2 backdrop-blur-sm
+                sm:p-4
             "
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={
-                title ? "modal-title" : undefined
-            }
+            onMouseDown={(event) => {
+                if (
+                    closeOnOverlayClick &&
+                    event.target === event.currentTarget
+                ) {
+                    onClose();
+                }
+            }}
         >
-            <button
-                type="button"
-                aria-label="Close modal"
-                className="
-                    absolute
-                    inset-0
-                    cursor-default
-                    bg-black/50
-                    backdrop-blur-sm
-                "
-                onClick={() => {
-                    if (closeOnOverlayClick) {
-                        onClose();
-                    }
-                }}
-            />
-
             <div
+                ref={dialogRef}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby={title ? titleId : undefined}
+                aria-describedby={description ? descriptionId : undefined}
+                tabIndex={-1}
                 className={`
-                    relative
-                    z-10
-                    flex
-                    max-h-[90vh]
-                    w-full
-                    flex-col
-                    overflow-hidden
-                    rounded-2xl
-                    border
-                    border-border
-                    bg-card
-                    text-card-foreground
-                    shadow-2xl
+                    relative z-10
+                    flex w-full min-w-0 flex-col
+                    max-h-[calc(100dvh-1rem)]
+                    overflow-hidden overscroll-contain
+                    rounded-xl border border-border
+                    bg-card text-card-foreground shadow-2xl
+                    outline-none
+                    sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl
                     ${sizeClasses[size]}
                 `}
             >
-                {(title || showCloseButton) && (
-                    <div
+                {(title || description || showCloseButton) && (
+                    <header
                         className="
-                            flex
-                            items-start
-                            justify-between
-                            gap-4
-                            border-b
-                            border-border
-                            px-5
-                            py-4
+                            sticky top-0 z-20
+                            flex shrink-0 items-start justify-between gap-3
+                            border-b border-border
+                            bg-card px-4 py-3
+                            sm:px-5 sm:py-4
                         "
                     >
                         <div className="min-w-0">
                             {title && (
                                 <h2
-                                    id="modal-title"
-                                    className="
-                                        text-base
-                                        font-semibold
-                                        text-foreground
-                                    "
+                                    id={titleId}
+                                    className="break-words text-base font-semibold text-foreground sm:text-lg"
                                 >
                                     {title}
                                 </h2>
@@ -169,11 +136,8 @@ export function Modal({
 
                             {description && (
                                 <p
-                                    className="
-                                        mt-1
-                                        text-sm
-                                        text-muted-foreground
-                                    "
+                                    id={descriptionId}
+                                    className="mt-1 break-words text-sm text-muted-foreground"
                                 >
                                     {description}
                                 </p>
@@ -184,41 +148,44 @@ export function Modal({
                             <button
                                 type="button"
                                 onClick={onClose}
+                                aria-label="Close modal"
                                 className="
-                                    shrink-0
-                                    rounded-lg
-                                    p-1.5
+                                    shrink-0 rounded-lg p-2
                                     text-muted-foreground
                                     transition-colors
-                                    hover:bg-muted
-                                    hover:text-foreground
+                                    hover:bg-muted hover:text-foreground
                                     focus-visible:outline-none
                                     focus-visible:ring-2
-                                    focus-visible:ring-primary/30
+                                    focus-visible:ring-primary/40
                                 "
-                                aria-label="Close modal"
                             >
                                 <X className="h-4 w-4" />
                             </button>
                         )}
-                    </div>
+                    </header>
                 )}
 
-                <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
+                <div
+                    className="
+                        min-h-0 flex-1 overflow-x-hidden overflow-y-auto
+                        overscroll-contain px-4 py-4
+                        sm:px-5 sm:py-5
+                    "
+                >
                     {children}
                 </div>
 
                 {footer && (
-                    <div
+                    <footer
                         className="
-                            border-t
-                            border-border
-                            px-5
-                            py-4
+                            sticky bottom-0 z-20 shrink-0
+                            border-t border-border
+                            bg-card px-4 py-3
+                            sm:px-5 sm:py-4
                         "
                     >
                         {footer}
-                    </div>
+                    </footer>
                 )}
             </div>
         </div>

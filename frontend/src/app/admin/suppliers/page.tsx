@@ -732,7 +732,7 @@ export default function SuppliersPage() {
 
       {(modal === "create" || modal === "edit") && (
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4">
-          <div className="my-6 w-full max-w-4xl rounded-2xl bg-white shadow-xl dark:bg-gray-900">
+          <div className="my-auto w-full max-w-4xl max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-2xl bg-white shadow-xl dark:bg-gray-900">
             <div className="sticky top-0 flex items-center justify-between rounded-t-2xl border-b border-gray-200 bg-white px-6 py-4 dark:border-gray-800 dark:bg-gray-900">
               <div>
                 <h2 className="text-lg font-bold text-gray-900 dark:text-white">
@@ -1033,7 +1033,7 @@ export default function SuppliersPage() {
 
       {modal === "details" && selected && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4">
-          <div className="my-6 w-full max-w-2xl rounded-2xl bg-white shadow-xl dark:bg-gray-900">
+          <div className="my-auto w-full max-w-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-2xl bg-white shadow-xl dark:bg-gray-900">
             <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4 dark:border-gray-800">
               <div>
                 <h2 className="text-lg font-bold text-gray-900 dark:text-white">
@@ -1153,7 +1153,7 @@ export default function SuppliersPage() {
 
       {deactivateTarget && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
+          <div className="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900">
             <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-red-100 text-red-600 dark:bg-red-950">
               <Ban className="h-5 w-5" />
             </div>

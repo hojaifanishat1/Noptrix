@@ -698,7 +698,7 @@ export default function AdminInventoryPage() {
             if (event.target === event.currentTarget) closeModal();
           }}
         >
-          <div className="w-full max-w-lg rounded-xl bg-white shadow-xl dark:bg-gray-900">
+          <div className="w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-xl bg-white shadow-xl dark:bg-gray-900">
             <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-800">
               <div>
                 <h2 className="font-semibold text-gray-900 dark:text-white">

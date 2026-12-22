@@ -796,7 +796,7 @@ export default function AdminInvoicesPage() {
 
       {createOpen && (
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-3 py-8">
-          <div className="my-auto w-full max-w-3xl rounded-2xl bg-white shadow-xl dark:bg-gray-900">
+          <div className="my-auto max-h-[calc(100dvh-2rem)] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-2xl bg-white shadow-xl dark:bg-gray-900">
             <div className="flex items-center justify-between border-b border-gray-200 p-5 dark:border-gray-800">
               <div>
                 <h2 className="text-lg font-bold text-gray-900 dark:text-white">
@@ -1085,7 +1085,7 @@ export default function AdminInvoicesPage() {
 
       {selected && (
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-3 py-8">
-          <div className="my-auto w-full max-w-4xl overflow-hidden rounded-2xl bg-white shadow-xl dark:bg-gray-900">
+          <div className="my-auto flex max-h-[calc(100dvh-2rem)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl dark:bg-gray-900">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 p-4 dark:border-gray-800">
               <div>
                 <h2 className="font-bold text-gray-900 dark:text-white">
@@ -1116,7 +1116,7 @@ export default function AdminInvoicesPage() {
               </div>
             </div>
 
-            <div className="max-h-[75vh] overflow-y-auto">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
               <InvoiceDocument invoice={selected} />
             </div>
 

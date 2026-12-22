@@ -582,7 +582,7 @@ export default function FlashSalesPage() {
 
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4">
-          <div className="my-6 w-full max-w-4xl rounded-xl bg-white shadow-xl">
+          <div className="my-auto w-full max-w-4xl max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-xl bg-white shadow-xl">
             <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
               <div>
                 <h2 className="text-lg font-bold text-slate-900">

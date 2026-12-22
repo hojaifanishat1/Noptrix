@@ -1312,7 +1312,7 @@ function EditEmployeeModal({
 
     return (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/50 p-4 backdrop-blur-sm">
-            <div className="mx-auto my-8 w-full max-w-3xl rounded-2xl bg-white shadow-2xl">
+            <div className="mx-auto my-auto max-h-[calc(100dvh-2rem)] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-2xl bg-white shadow-2xl">
                 <div className="flex items-center justify-between border-b border-slate-100 px-6 py-5">
                     <div>
                         <h2 className="text-lg font-bold text-slate-950">
