@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -6,6 +7,7 @@ import {
 } from "react";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 import {
     categoriesAdminApi,
@@ -19,7 +21,6 @@ import {
     type CreateCategoryInput,
 } from "@/features/categories/category.types";
 
-
 /*
 |--------------------------------------------------------------------------
 | Page
@@ -27,82 +28,28 @@ import {
 */
 
 export default function NewCategoryPage() {
-    const [
-        name,
-        setName,
-    ] = useState("");
+    const router = useRouter();
 
-    const [
-        slug,
-        setSlug,
-    ] = useState("");
+    const [name, setName] = useState("");
+    const [slug, setSlug] = useState("");
+    const [description, setDescription] = useState("");
 
-    const [
-        description,
-        setDescription,
-    ] = useState("");
-
-    const [
-        status,
-        setStatus,
-    ] = useState<CategoryStatus>(
+    const [status, setStatus] = useState<CategoryStatus>(
         CATEGORY_STATUSES.ACTIVE,
     );
 
-    const [
-        isFeatured,
-        setIsFeatured,
-    ] = useState(false);
+    const [isFeatured, setIsFeatured] = useState(false);
+    const [sortOrder, setSortOrder] = useState("0");
 
-    const [
-        sortOrder,
-        setSortOrder,
-    ] = useState("0");
+    const [seoTitle, setSeoTitle] = useState("");
+    const [seoDescription, setSeoDescription] = useState("");
+    const [seoKeywords, setSeoKeywords] = useState("");
 
-    const [
-        seoTitle,
-        setSeoTitle,
-    ] = useState("");
+    const [image, setImage] = useState<File | null>(null);
+    const [imagePreview, setImagePreview] = useState<string | null>(null);
 
-    const [
-        seoDescription,
-        setSeoDescription,
-    ] = useState("");
-
-    const [
-        seoKeywords,
-        setSeoKeywords,
-    ] = useState("");
-
-    const [
-        image,
-        setImage,
-    ] = useState<File | null>(
-        null,
-    );
-
-    const [
-        imagePreview,
-        setImagePreview,
-    ] = useState<string | null>(
-        null,
-    );
-
-    const [
-        submitting,
-        setSubmitting,
-    ] = useState(false);
-
-    const [
-        error,
-        setError,
-    ] = useState<string | null>(
-        null,
-    );
-
-
-
-
+    const [submitting, setSubmitting] = useState(false);
+    const [error, setError] = useState<string | null>(null);
 
     /*
     |--------------------------------------------------------------------------
@@ -110,29 +57,19 @@ export default function NewCategoryPage() {
     |--------------------------------------------------------------------------
     */
 
-    const handleNameChange =
-        (
-            value: string,
-        ) => {
-            setName(value);
+    const handleNameChange = (value: string) => {
+        setName(value);
 
-            if (!slug) {
-                setSlug(
-                    value
-                        .toLowerCase()
-                        .trim()
-                        .replace(
-                            /[^a-z0-9]+/g,
-                            "-",
-                        )
-                        .replace(
-                            /^-+|-+$/g,
-                            "",
-                        ),
-                );
-            }
-        };
-
+        if (!slug) {
+            setSlug(
+                value
+                    .toLowerCase()
+                    .trim()
+                    .replace(/[^a-z0-9]+/g, "-")
+                    .replace(/^-+|-+$/g, ""),
+            );
+        }
+    };
 
     /*
     |--------------------------------------------------------------------------
@@ -140,118 +77,88 @@ export default function NewCategoryPage() {
     |--------------------------------------------------------------------------
     */
 
-    const handleSubmit =
-        async (
-            event: FormEvent<HTMLFormElement>,
-        ) => {
-            event.preventDefault();
+    const handleSubmit = async (
+        event: FormEvent<HTMLFormElement>,
+    ) => {
+        event.preventDefault();
 
-            try {
-                setSubmitting(true);
-                setError(null);
+        try {
+            setSubmitting(true);
+            setError(null);
 
-                const keywordList =
-                    seoKeywords
-                        .split(",")
-                        .map(
-                            (keyword) =>
-                                keyword.trim(),
-                        )
-                        .filter(
-                            Boolean,
-                        );
+            const keywordList = seoKeywords
+                .split(",")
+                .map((keyword) => keyword.trim())
+                .filter(Boolean);
 
-                const input: CreateCategoryInput =
-                    {
-                        name:
-                            name.trim(),
+            const input: CreateCategoryInput = {
+                name: name.trim(),
 
-                        slug:
-                            slug.trim() ||
-                            undefined,
+                slug: slug.trim() || undefined,
 
-                        description:
-                            description.trim() ||
-                            undefined,
+                description: description.trim() || undefined,
 
-                        status,
+                status,
 
-                        isFeatured,
+                isFeatured,
 
-                        sortOrder:
-                            Number(
-                                sortOrder,
-                            ),
+                sortOrder: Number(sortOrder),
 
-                        seo:
-                            seoTitle.trim() ||
-                            seoDescription.trim() ||
-                            keywordList.length >
-                                0
-                                ? {
-                                      title:
-                                          seoTitle.trim() ||
-                                          undefined,
+                seo:
+                    seoTitle.trim() ||
+                    seoDescription.trim() ||
+                    keywordList.length > 0
+                        ? {
+                              title: seoTitle.trim() || undefined,
 
-                                      description:
-                                          seoDescription.trim() ||
-                                          undefined,
+                              description:
+                                  seoDescription.trim() || undefined,
 
-                                      keywords:
-                                          keywordList.length >
-                                          0
-                                              ? keywordList
-                                              : undefined,
-                                  }
-                                : undefined,
+                              keywords:
+                                  keywordList.length > 0
+                                      ? keywordList
+                                      : undefined,
+                          }
+                        : undefined,
 
-                        image,
-                    };
+                image,
+            };
 
-                await categoriesAdminApi.create(
-                    input,
-                );
+            await categoriesAdminApi.create(input);
 
-                window.location.href =
-                    "/admin/categories";
-            } catch (
-                requestError
+            // Navigate without a full browser reload.
+            router.push("/admin/categories");
+        } catch (requestError) {
+            if (
+                typeof requestError === "object" &&
+                requestError !== null &&
+                "response" in requestError
             ) {
-                if (
-                    typeof requestError ===
-                        "object" &&
-                    requestError !== null &&
-                    "response" in
-                        requestError
-                ) {
-                    const response = (
-                        requestError as {
-                            response?: {
-                                data?: {
-                                    message?: string;
-                                };
+                const response = (
+                    requestError as {
+                        response?: {
+                            data?: {
+                                message?: string;
                             };
-                        }
-                    ).response;
+                        };
+                    }
+                ).response;
 
-                    setError(
-                        response?.data
-                            ?.message ??
-                            "Failed to create category.",
-                    );
-                } else {
-                    setError(
-                        requestError instanceof
-                            Error
-                            ? requestError.message
-                            : "Failed to create category.",
-                    );
-                }
-            } finally {
-                setSubmitting(false);
+                setError(
+                    response?.data?.message ??
+                        "Failed to create category.",
+                );
+            } else {
+                setError(
+                    requestError instanceof Error
+                        ? requestError.message
+                        : "Failed to create category.",
+                );
             }
-        };
-
+        } finally {
+            setSubmitting(false);
+        }
+    };
 
     /*
     |--------------------------------------------------------------------------
@@ -279,7 +186,6 @@ export default function NewCategoryPage() {
                 </p>
             </div>
 
-
             {/* Error */}
             {error && (
                 <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -287,11 +193,8 @@ export default function NewCategoryPage() {
                 </div>
             )}
 
-
             <form
-                onSubmit={
-                    handleSubmit
-                }
+                onSubmit={handleSubmit}
                 className="space-y-6"
             >
                 {/* Basic Information */}
@@ -312,29 +215,16 @@ export default function NewCategoryPage() {
                             <input
                                 id="category-name"
                                 required
-                                minLength={
-                                    2
-                                }
-                                maxLength={
-                                    120
-                                }
-                                value={
-                                    name
-                                }
-                                onChange={(
-                                    event,
-                                ) =>
-                                    handleNameChange(
-                                        event
-                                            .target
-                                            .value,
-                                    )
+                                minLength={2}
+                                maxLength={120}
+                                value={name}
+                                onChange={(event) =>
+                                    handleNameChange(event.target.value)
                                 }
                                 className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm text-black outline-none focus:border-black"
                                 placeholder="Electronics"
                             />
                         </div>
-
 
                         <div>
                             <label
@@ -346,24 +236,14 @@ export default function NewCategoryPage() {
 
                             <input
                                 id="category-slug"
-                                value={
-                                    slug
-                                }
-                                onChange={(
-                                    event,
-                                ) =>
-                                    setSlug(
-                                        event
-                                            .target
-                                            .value
-                                            .toLowerCase(),
-                                    )
+                                value={slug}
+                                onChange={(event) =>
+                                    setSlug(event.target.value.toLowerCase())
                                 }
                                 className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm text-black outline-none focus:border-black"
                                 placeholder="electronics"
                             />
                         </div>
-
 
                         <div className="md:col-span-2">
                             <label
@@ -375,23 +255,11 @@ export default function NewCategoryPage() {
 
                             <textarea
                                 id="category-description"
-                                rows={
-                                    4
-                                }
-                                maxLength={
-                                    2000
-                                }
-                                value={
-                                    description
-                                }
-                                onChange={(
-                                    event,
-                                ) =>
-                                    setDescription(
-                                        event
-                                            .target
-                                            .value,
-                                    )
+                                rows={4}
+                                maxLength={2000}
+                                value={description}
+                                onChange={(event) =>
+                                    setDescription(event.target.value)
                                 }
                                 className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm text-black outline-none focus:border-black"
                                 placeholder="Describe this category..."
@@ -400,32 +268,24 @@ export default function NewCategoryPage() {
                     </div>
                 </section>
 
-
                 {/* Image */}
                 <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
                     <ImageUploader
                         value={image}
                         previewUrl={imagePreview}
-                        onChange={(
-                            file,
-                        ) => {
+                        onChange={(file) => {
                             setImage(file);
 
                             if (!file) {
-                                setImagePreview(
-                                    null,
-                                );
+                                setImagePreview(null);
                             }
                         }}
                         label="Category Image"
                         description="Upload a category image. The image will be stored securely through Cloudinary."
                         maxSizeMB={10}
-                        disabled={
-                            submitting
-                        }
+                        disabled={submitting}
                     />
                 </section>
-
 
                 {/* Publishing */}
                 <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
@@ -444,34 +304,19 @@ export default function NewCategoryPage() {
 
                             <select
                                 id="category-status"
-                                value={
-                                    status
-                                }
-                                onChange={(
-                                    event,
-                                ) =>
+                                value={status}
+                                onChange={(event) =>
                                     setStatus(
-                                        event
-                                            .target
-                                            .value as CategoryStatus,
+                                        event.target.value as CategoryStatus,
                                     )
                                 }
                                 className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm text-black outline-none focus:border-black"
                             >
-                                <option value="ACTIVE">
-                                    Active
-                                </option>
-
-                                <option value="INACTIVE">
-                                    Inactive
-                                </option>
-
-                                <option value="ARCHIVED">
-                                    Archived
-                                </option>
+                                <option value="ACTIVE">Active</option>
+                                <option value="INACTIVE">Inactive</option>
+                                <option value="ARCHIVED">Archived</option>
                             </select>
                         </div>
-
 
                         <div>
                             <label
@@ -487,37 +332,20 @@ export default function NewCategoryPage() {
                                 min="0"
                                 max="1000000"
                                 step="1"
-                                value={
-                                    sortOrder
-                                }
-                                onChange={(
-                                    event,
-                                ) =>
-                                    setSortOrder(
-                                        event
-                                            .target
-                                            .value,
-                                    )
+                                value={sortOrder}
+                                onChange={(event) =>
+                                    setSortOrder(event.target.value)
                                 }
                                 className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm text-black outline-none focus:border-black"
                             />
                         </div>
 
-
                         <label className="flex items-center gap-3 self-end pb-2">
                             <input
                                 type="checkbox"
-                                checked={
-                                    isFeatured
-                                }
-                                onChange={(
-                                    event,
-                                ) =>
-                                    setIsFeatured(
-                                        event
-                                            .target
-                                            .checked,
-                                    )
+                                checked={isFeatured}
+                                onChange={(event) =>
+                                    setIsFeatured(event.target.checked)
                                 }
                                 className="h-4 w-4"
                             />
@@ -528,7 +356,6 @@ export default function NewCategoryPage() {
                         </label>
                     </div>
                 </section>
-
 
                 {/* SEO */}
                 <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
@@ -547,25 +374,14 @@ export default function NewCategoryPage() {
 
                             <input
                                 id="seo-title"
-                                maxLength={
-                                    70
-                                }
-                                value={
-                                    seoTitle
-                                }
-                                onChange={(
-                                    event,
-                                ) =>
-                                    setSeoTitle(
-                                        event
-                                            .target
-                                            .value,
-                                    )
+                                maxLength={70}
+                                value={seoTitle}
+                                onChange={(event) =>
+                                    setSeoTitle(event.target.value)
                                 }
                                 className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm text-black outline-none focus:border-black"
                             />
                         </div>
-
 
                         <div>
                             <label
@@ -577,28 +393,15 @@ export default function NewCategoryPage() {
 
                             <textarea
                                 id="seo-description"
-                                rows={
-                                    3
-                                }
-                                maxLength={
-                                    320
-                                }
-                                value={
-                                    seoDescription
-                                }
-                                onChange={(
-                                    event,
-                                ) =>
-                                    setSeoDescription(
-                                        event
-                                            .target
-                                            .value,
-                                    )
+                                rows={3}
+                                maxLength={320}
+                                value={seoDescription}
+                                onChange={(event) =>
+                                    setSeoDescription(event.target.value)
                                 }
                                 className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm text-black outline-none focus:border-black"
                             />
                         </div>
-
 
                         <div>
                             <label
@@ -610,17 +413,9 @@ export default function NewCategoryPage() {
 
                             <input
                                 id="seo-keywords"
-                                value={
-                                    seoKeywords
-                                }
-                                onChange={(
-                                    event,
-                                ) =>
-                                    setSeoKeywords(
-                                        event
-                                            .target
-                                            .value,
-                                    )
+                                value={seoKeywords}
+                                onChange={(event) =>
+                                    setSeoKeywords(event.target.value)
                                 }
                                 className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm text-black outline-none focus:border-black"
                                 placeholder="phone, smartphone, mobile"
@@ -633,7 +428,6 @@ export default function NewCategoryPage() {
                     </div>
                 </section>
 
-
                 {/* Actions */}
                 <div className="flex items-center justify-end gap-3">
                     <Link
@@ -645,9 +439,7 @@ export default function NewCategoryPage() {
 
                     <button
                         type="submit"
-                        disabled={
-                            submitting
-                        }
+                        disabled={submitting}
                         className="rounded-lg bg-black px-6 py-2.5 text-sm font-semibold text-white hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         {submitting
