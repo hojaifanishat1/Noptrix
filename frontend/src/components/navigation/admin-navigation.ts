@@ -514,6 +514,13 @@ export const ADMIN_NAVIGATION_SECTIONS: readonly AdminNavigationSection[] = [
         permission: "products.read",
       },
       {
+        id: "product-families",
+        label: "Product Families",
+        href: "/admin/product-families",
+        icon: Boxes,
+        permission: "products.read",
+      },
+      {
         id: "categories",
         label: "Categories",
         href: "/admin/categories",

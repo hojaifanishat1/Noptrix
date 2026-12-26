@@ -51,7 +51,6 @@ import type {
   ProductOption,
   ProductStatus,
   ProductType,
-  ProductRole,
   InventoryPolicy,
   ProductVisibility,
 } from "@/features/products/product.types";
@@ -62,8 +61,6 @@ type FormState = {
   description: string;
   shortDescription: string;
   type: ProductType;
-  role: ProductRole;
-  parentProductId: string;
   status: ProductStatus;
   visibility: ProductVisibility;
   publishAt: string;
@@ -140,8 +137,6 @@ const initialForm: FormState = {
   description: "",
   shortDescription: "",
   type: "SIMPLE",
-  role: "STANDALONE",
-  parentProductId: "",
   status: "DRAFT",
   visibility: "VISIBLE",
   publishAt: "",
@@ -261,8 +256,6 @@ function createForm(product?: Product): FormState {
     description: product.description ?? "",
     shortDescription: product.shortDescription ?? "",
     type: product.type ?? "SIMPLE",
-    role: product.role ?? "STANDALONE",
-    parentProductId: getReferenceId(product.parentProductId),
     status: product.status ?? "DRAFT",
     visibility: product.visibility ?? "VISIBLE",
     publishAt: toDateTimeLocal(product.publishAt),
@@ -467,7 +460,6 @@ export default function AdminProductsPage() {
   const canDelete = hasPermission(user, "products.delete");
 
   const [products, setProducts] = useState<Product[]>([]);
-  const [parentProducts, setParentProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<ProductOption[]>([]);
   const [subcategories, setSubcategories] = useState<ProductOption[]>([]);
   const [brands, setBrands] = useState<ProductOption[]>([]);
@@ -685,29 +677,6 @@ export default function AdminProductsPage() {
     void Promise.resolve().then(loadProducts);
   }, [loadProducts]);
 
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadParentProducts() {
-      try {
-        const result = await productsAdminApi.list({
-          page: 1,
-          limit: 100,
-          role: "PARENT",
-        });
-        if (!cancelled) setParentProducts(result.items ?? []);
-      } catch (error) {
-        if (!cancelled) {
-          console.error("Could not load parent products:", error);
-        }
-      }
-    }
-
-    void loadParentProducts();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   useEffect(() => {
     void Promise.resolve().then(loadOptions);
@@ -962,12 +931,7 @@ export default function AdminProductsPage() {
       return false;
     }
 
-    if (step === 1 && form.role === "CHILD" && !form.parentProductId) {
-      alert("Select a Parent Product for this Child Product.");
-      return false;
-    }
-
-    if (step === 2 && form.role !== "PARENT") {
+    if (step === 2) {
       const priceInput = form.price.trim();
       const price = priceInput === "" ? Number.NaN : Number(priceInput);
 
@@ -979,7 +943,6 @@ export default function AdminProductsPage() {
 
     if (
       step === 4 &&
-      form.role !== "PARENT" &&
       !editingId &&
       form.type !== "VARIABLE" &&
       form.trackInventory &&
@@ -1053,13 +1016,7 @@ export default function AdminProductsPage() {
       return;
     }
 
-    if (form.role === "CHILD" && !form.parentProductId) {
-      alert("Select a Parent Product for this Child Product.");
-      return;
-    }
-
     if (
-      form.role !== "PARENT" &&
       !editingId &&
       form.type !== "VARIABLE" &&
       form.trackInventory &&
@@ -1075,12 +1032,7 @@ export default function AdminProductsPage() {
     }
 
     const priceInput = form.price.trim();
-    const price =
-      form.role === "PARENT"
-        ? 0
-        : priceInput === ""
-          ? Number.NaN
-          : Number(priceInput);
+    const price = priceInput === "" ? Number.NaN : Number(priceInput);
     const compareAtPrice =
       form.compareAtPrice.trim() === ""
         ? undefined
@@ -1094,65 +1046,65 @@ export default function AdminProductsPage() {
     const saleStartsAt = toIsoDateTime(form.saleStartsAt);
     const saleEndsAt = toIsoDateTime(form.saleEndsAt);
 
-    if (form.role !== "PARENT") {
-      if (!Number.isFinite(price) || price < 0) {
-        alert("Please enter a valid product price.");
+
+    if (!Number.isFinite(price) || price < 0) {
+      alert("Please enter a valid product price.");
+      return;
+    }
+
+    if (
+      compareAtPrice !== undefined &&
+      (!Number.isFinite(compareAtPrice) || compareAtPrice <= price)
+    ) {
+      alert("Compare-at price must be greater than the selling price.");
+      return;
+    }
+
+    if (
+      costPrice !== undefined &&
+      (!Number.isFinite(costPrice) || costPrice < 0)
+    ) {
+      alert("Please enter a valid cost price.");
+      return;
+    }
+
+    if (salePrice !== undefined) {
+      if (!Number.isFinite(salePrice) || salePrice < 0) {
+        alert("Please enter a valid sale price.");
         return;
       }
 
-      if (
-        compareAtPrice !== undefined &&
-        (!Number.isFinite(compareAtPrice) || compareAtPrice <= price)
-      ) {
-        alert("Compare-at price must be greater than the selling price.");
-        return;
-      }
-
-      if (
-        costPrice !== undefined &&
-        (!Number.isFinite(costPrice) || costPrice < 0)
-      ) {
-        alert("Please enter a valid cost price.");
-        return;
-      }
-
-      if (salePrice !== undefined) {
-        if (!Number.isFinite(salePrice) || salePrice < 0) {
-          alert("Please enter a valid sale price.");
-          return;
-        }
-
-        if (salePrice >= price) {
-          alert("Sale price must be below the regular price.");
-          return;
-        }
-      }
-
-      if (
-        form.salePrice.trim() &&
-        ((form.saleStartsAt && !saleStartsAt) || (form.saleEndsAt && !saleEndsAt))
-      ) {
-        alert("Enter valid sale start and end dates.");
-        return;
-      }
-
-      if (
-        !form.salePrice.trim() &&
-        (form.saleStartsAt.trim() || form.saleEndsAt.trim())
-      ) {
-        alert("Set a sale price before scheduling sale dates.");
-        return;
-      }
-
-      if (
-        saleStartsAt &&
-        saleEndsAt &&
-        new Date(saleStartsAt) >= new Date(saleEndsAt)
-      ) {
-        alert("Sale end time must be later than its start time.");
+      if (salePrice >= price) {
+        alert("Sale price must be below the regular price.");
         return;
       }
     }
+
+    if (
+      form.salePrice.trim() &&
+      ((form.saleStartsAt && !saleStartsAt) || (form.saleEndsAt && !saleEndsAt))
+    ) {
+      alert("Enter valid sale start and end dates.");
+      return;
+    }
+
+    if (
+      !form.salePrice.trim() &&
+      (form.saleStartsAt.trim() || form.saleEndsAt.trim())
+    ) {
+      alert("Set a sale price before scheduling sale dates.");
+      return;
+    }
+
+    if (
+      saleStartsAt &&
+      saleEndsAt &&
+      new Date(saleStartsAt) >= new Date(saleEndsAt)
+    ) {
+      alert("Sale end time must be later than its start time.");
+      return;
+    }
+    
 
     if (form.publishAt && (!publishAt || new Date(publishAt) <= new Date())) {
       alert("Scheduled publish time must be in the future.");
@@ -1278,7 +1230,6 @@ export default function AdminProductsPage() {
     const stockQuantity = numberOrUndefined(form.stockQuantity);
 
     if (
-      form.role !== "PARENT" &&
       !editingId &&
       form.type !== "VARIABLE" &&
       form.trackInventory &&
@@ -1294,10 +1245,6 @@ export default function AdminProductsPage() {
       description: form.description.trim() || undefined,
       shortDescription: form.shortDescription.trim() || undefined,
       type: form.type,
-      role: form.role,
-      ...(form.role === "CHILD"
-        ? { parentProductId: form.parentProductId }
-        : {}),
       status: publishAt ? "DRAFT" : form.status,
       visibility: form.visibility,
       publishAt: publishAt ?? (editingId && !form.publishAt ? null : undefined),
@@ -1309,34 +1256,23 @@ export default function AdminProductsPage() {
       brandId: form.brandId || undefined,
       collectionIds: form.collectionIds,
       tagIds: form.tagIds,
-      ...(form.role !== "PARENT"
-        ? {
-            price,
-            compareAtPrice,
-            costPrice,
-            salePrice:
-              salePrice ?? (editingId && !form.salePrice.trim() ? null : undefined),
-            saleStartsAt:
-              saleStartsAt ?? (editingId && !form.saleStartsAt ? null : undefined),
-            saleEndsAt:
-              saleEndsAt ?? (editingId && !form.saleEndsAt ? null : undefined),
-          }
-        : {}),
+      price,
+      compareAtPrice,
+      costPrice,
+      salePrice:
+        salePrice ?? (editingId && !form.salePrice.trim() ? null : undefined),
+      saleStartsAt:
+        saleStartsAt ?? (editingId && !form.saleStartsAt ? null : undefined),
+      saleEndsAt:
+        saleEndsAt ?? (editingId && !form.saleEndsAt ? null : undefined),
       currency: form.currency.trim().toUpperCase(),
       ...(!editingId
         ? {
             trackInventory:
-              form.role === "PARENT" || form.type === "VARIABLE"
-                ? false
-                : form.trackInventory,
+              form.type === "VARIABLE" ? false : form.trackInventory,
             stockQuantity:
-              form.role === "PARENT" || form.type === "VARIABLE"
-                ? 0
-                : stockQuantity,
-            lowStockThreshold:
-              form.role === "PARENT"
-                ? 0
-                : numberOrUndefined(form.lowStockThreshold),
+              form.type === "VARIABLE" ? 0 : stockQuantity,
+            lowStockThreshold: numberOrUndefined(form.lowStockThreshold),
             inventoryPolicy: form.inventoryPolicy,
           }
         : {}),
@@ -1396,9 +1332,7 @@ export default function AdminProductsPage() {
           ...payload,
           ...(shouldPublishAfterSetup ? { status: "DRAFT" as const } : {}),
           inventoryWarehouseId:
-            form.role !== "PARENT" &&
-            form.type !== "VARIABLE" &&
-            form.trackInventory
+            form.type !== "VARIABLE" && form.trackInventory
               ? form.inventoryWarehouseId
               : undefined,
         });
@@ -2436,45 +2370,10 @@ export default function AdminProductsPage() {
                   />
                 </Field>
 
-                <Field label="Product Role">
-                  <select
-                    value={form.role}
-                    disabled={Boolean(editingId)}
-                    onChange={(event) => {
-                      const role = event.target.value as ProductRole;
-                      setForm((current) => ({
-                        ...current,
-                        role,
-                        parentProductId:
-                          role === "CHILD" ? current.parentProductId : "",
-                        type:
-                          role === "PARENT"
-                            ? "SIMPLE"
-                            : current.type === "VARIABLE" || current.type === "SIMPLE"
-                              ? current.type
-                              : "SIMPLE",
-                        trackInventory:
-                          role === "PARENT" ? false : current.trackInventory,
-                        stockQuantity:
-                          role === "PARENT" ? "0" : current.stockQuantity,
-                      }));
-                      setVariantAttributeIds([]);
-                      setVariantSelections({});
-                      setVariantDrafts([]);
-                      setVariantBuilderError("");
-                    }}
-                    className={inputClass}
-                  >
-                    <option value="STANDALONE">Standalone Product</option>
-                    <option value="PARENT">Parent Product</option>
-                    <option value="CHILD">Child Product</option>
-                  </select>
-                </Field>
 
                 <Field label="Product Type">
                   <select
                     value={form.type}
-                    disabled={form.role === "PARENT"}
                     onChange={(event) =>
                       changeProductType(event.target.value as ProductType)
                     }
@@ -2482,39 +2381,10 @@ export default function AdminProductsPage() {
                   >
                     <option value="SIMPLE">Simple</option>
                     <option value="VARIABLE">Variable</option>
-                    {form.role === "STANDALONE" && (
-                      <>
-                        <option value="DIGITAL">Digital</option>
-                        <option value="SERVICE">Service</option>
-                      </>
-                    )}
+                    <option value="DIGITAL">Digital</option>
+                    <option value="SERVICE">Service</option>
                   </select>
                 </Field>
-
-                {form.role === "CHILD" && (
-                  <Field label="Parent Product *">
-                    <select
-                      required
-                      value={form.parentProductId}
-                      onChange={(event) =>
-                        updateForm("parentProductId", event.target.value)
-                      }
-                      className={inputClass}
-                    >
-                      <option value="">Select parent product</option>
-                      {parentProducts.map((parent) => (
-                        <option key={parent._id} value={parent._id}>
-                          {parent.name}
-                        </option>
-                      ))}
-                    </select>
-                    {parentProducts.length === 0 && (
-                      <p className="mt-1 text-xs text-amber-600">
-                        Create a Parent Product first.
-                      </p>
-                    )}
-                  </Field>
-                )}
               </div>
 
               <Field label="Short Description">
@@ -2666,7 +2536,7 @@ export default function AdminProductsPage() {
 
             <section
               className={
-                activeWizardStep === 2 && form.role !== "PARENT"
+                activeWizardStep === 2
                   ? "space-y-4"
                   : "hidden"
               }
@@ -2832,7 +2702,7 @@ export default function AdminProductsPage() {
 
             <section
               className={
-                activeWizardStep === 4 && form.role !== "PARENT"
+                activeWizardStep === 4
                   ? "space-y-4"
                   : "hidden"
               }

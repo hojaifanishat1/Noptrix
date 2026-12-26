@@ -11,14 +11,12 @@ import {
   INVENTORY_POLICIES,
   PRODUCT_STATUSES,
   PRODUCT_TYPES,
-  PRODUCT_ROLES,
   PRODUCT_VISIBILITIES,
   type InventoryPolicy,
   type ProductSEO,
   type ProductShipping,
   type ProductStatus,
   type ProductType,
-  type ProductRole,
   type ProductVisibility,
 } from "./product.types";
 
@@ -29,8 +27,6 @@ export interface Product {
   description?: string;
   shortDescription?: string;
 
-  role: ProductRole;
-  parentProductId?: Types.ObjectId;
   type: ProductType;
   status: ProductStatus;
   visibility: ProductVisibility;
@@ -142,20 +138,6 @@ const productSchema = new Schema<Product>(
       type: String,
       trim: true,
       maxlength: 500,
-    },
-
-    role: {
-      type: String,
-      enum: PRODUCT_ROLES,
-      default: "STANDALONE",
-      required: true,
-      index: true,
-    },
-
-    parentProductId: {
-      type: Schema.Types.ObjectId,
-      ref: "Product",
-      index: true,
     },
 
     type: {

@@ -282,7 +282,6 @@ export async function getSearchSuggestions(
 
   const products = await ProductModel.find({
     status: "ACTIVE",
-    role: { $ne: "CHILD" },
     price: { $exists: true },
     $and: [
       {

@@ -4,7 +4,6 @@ import {
   INVENTORY_POLICIES,
   PRODUCT_STATUSES,
   PRODUCT_TYPES,
-  PRODUCT_ROLES,
   PRODUCT_VISIBILITIES,
 } from "./product.types";
 
@@ -51,8 +50,6 @@ const productBaseSchema = z
     description: z.string().trim().max(30000).optional(),
     shortDescription: z.string().trim().max(500).optional(),
 
-    role: z.enum(PRODUCT_ROLES).optional(),
-    parentProductId: objectIdSchema.optional(),
     type: z.enum(PRODUCT_TYPES).optional(),
     status: z.enum(PRODUCT_STATUSES).optional(),
     visibility: z.enum(PRODUCT_VISIBILITIES).optional(),
@@ -138,7 +135,6 @@ export const createProductSchema = z
         }
 
         if (
-          data.role !== "PARENT" &&
           data.trackInventory !== false &&
           !data.inventoryWarehouseId
         ) {
@@ -312,8 +308,6 @@ export const listProductsSchema = z
 
         status: z.enum(PRODUCT_STATUSES).optional(),
         type: z.enum(PRODUCT_TYPES).optional(),
-        role: z.enum(PRODUCT_ROLES).optional(),
-        parentProductId: objectIdSchema.optional(),
 
         categoryId: objectIdSchema.optional(),
         subcategoryId: objectIdSchema.optional(),

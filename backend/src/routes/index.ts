@@ -27,6 +27,7 @@ import productVariantRoutes from "../modules/product-variants/variant.routes";
 import productTagRoutes from "../modules/product-tags/tag.routes";
 import productImageRoutes from "../modules/product-images/image.routes";
 import productRoutes from "../modules/products/product.routes";
+import productFamilyRoutes from "../modules/product-families/product-family.routes";
 import searchRoutes from "../modules/search/search.routes";
 import subcategoryRoutes from "../modules/subcategories/subcategory.routes";
 import sellerApplicationRoutes from "../modules/seller-applications/seller-application.routes";
@@ -350,6 +351,7 @@ router.use("/brands", brandRoutes);
 router.use("/categories", categoryRoutes);
 
 router.use("/products", productRoutes);
+router.use("/product-families", productFamilyRoutes);
 router.use("/search", searchRoutes);
 
 router.use("/product-images", productImageRoutes);

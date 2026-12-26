@@ -68,34 +68,6 @@ async function getPurchasableItem(input: AddCartItemInput) {
     throw ApiError.badRequest("Product is not available for purchase");
   }
 
-  const role = product.role ?? "STANDALONE";
-
-  if (role === "PARENT") {
-    throw ApiError.badRequest(
-      "Select a color before adding this product to your cart.",
-    );
-  }
-
-  if (role === "CHILD") {
-    if (!product.parentProductId) {
-      throw ApiError.badRequest("This child product has no valid parent.");
-    }
-
-    const parent = await ProductModel.findById(product.parentProductId).lean();
-
-    if (
-      !parent ||
-      parent.role !== "PARENT" ||
-      parent.status !== "ACTIVE" ||
-      parent.archivedAt ||
-      parent.visibility === "HIDDEN"
-    ) {
-      throw ApiError.badRequest(
-        "This product is no longer available for purchase.",
-      );
-    }
-  }
-
   let variant: InstanceType<typeof ProductVariantModel> | null = null;
 
   if (input.variantId) {

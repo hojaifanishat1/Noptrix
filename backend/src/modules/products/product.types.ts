@@ -10,8 +10,6 @@ export const PRODUCT_TYPES = [
 
 export type ProductType = (typeof PRODUCT_TYPES)[number];
 
-export const PRODUCT_ROLES = ["STANDALONE", "PARENT", "CHILD"] as const;
-export type ProductRole = (typeof PRODUCT_ROLES)[number];
 
 
 export const PRODUCT_STATUSES = [
@@ -53,8 +51,6 @@ export interface ProductInput {
   description?: string;
   shortDescription?: string;
 
-  role?: ProductRole;
-  parentProductId?: string;
   type?: ProductType;
   status?: ProductStatus;
   visibility?: ProductVisibility;
@@ -113,8 +109,6 @@ export interface ProductListQuery {
 
   status?: ProductStatus;
   type?: ProductType;
-  role?: ProductRole;
-  parentProductId?: string;
 
   categoryId?: string;
   subcategoryId?: string;

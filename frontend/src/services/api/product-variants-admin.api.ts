@@ -19,41 +19,6 @@ export const productVariantsAdminApi = {
     return response.data.data;
   },
 
-  async getParentProducts(): Promise<ProductListResult> {
-    const response = await apiClient.get<ApiResponse<ProductListResult>>(
-      "/products",
-      {
-        params: {
-          role: "PARENT",
-          limit: 100,
-          page: 1,
-          sortBy: "name",
-          sortOrder: "asc",
-        },
-      },
-    );
-
-    return response.data.data;
-  },
-
-  async getChildProducts(parentProductId: string): Promise<ProductListResult> {
-    const response = await apiClient.get<ApiResponse<ProductListResult>>(
-      "/products",
-      {
-        params: {
-          role: "CHILD",
-          parentProductId,
-          limit: 100,
-          page: 1,
-          sortBy: "name",
-          sortOrder: "asc",
-        },
-      },
-    );
-
-    return response.data.data;
-  },
-
   async getVariableProducts(): Promise<ProductListResult> {
     const response = await apiClient.get<ApiResponse<ProductListResult>>(
       "/products",

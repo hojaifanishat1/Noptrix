@@ -532,7 +532,7 @@ export async function assertStockReferences(
   assertObjectId(warehouseIdString);
 
   const product = await ProductModel.findById(productIdString)
-    .select("_id role type trackInventory")
+    .select("_id type trackInventory")
     .session(session ?? null)
     .lean()
     .exec();
@@ -545,13 +545,6 @@ export async function assertStockReferences(
   if (!product) {
     throw ApiError.notFound("Product not found.");
   }
-
-    if ((product.role ?? "STANDALONE") === "PARENT") {
-      throw ApiError.badRequest(
-        "Parent products cannot have inventory or stock movements.",
-        { code: "PARENT_INVENTORY_NOT_ALLOWED" },
-      );
-    }
 
   if (!product.trackInventory && product.type !== "VARIABLE") {
     throw ApiError.badRequest(

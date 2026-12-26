@@ -624,7 +624,7 @@ export default function AdminProductVariantsPage() {
             )}
           </div>
           <p className="text-xs text-slate-500">
-            All Variable products are listed here, including Standalone and Child products. Parent products and Simple products are excluded.
+            All Variable products are listed here. Simple, Digital and Service products are excluded.
           </p>
         </section>
 

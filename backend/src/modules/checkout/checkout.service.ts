@@ -103,42 +103,7 @@ const getPurchasableItem = async (
     );
   }
 
-  const role = product.role ?? "STANDALONE";
-  let returnPolicyProduct = product;
-
-  if (role === "PARENT") {
-    throw ApiError.badRequest(
-      `Select a color for "${product.name}" before checkout.`,
-    );
-  }
-
-  if (role === "CHILD") {
-    if (!product.parentProductId) {
-      throw ApiError.badRequest(
-        `Product "${product.name}" has no valid parent.`,
-      );
-    }
-
-    let parentQuery = ProductModel.findById(product.parentProductId);
-
-    if (session) parentQuery = parentQuery.session(session);
-
-    const parent = await parentQuery;
-
-    if (
-      !parent ||
-      parent.role !== "PARENT" ||
-      parent.status !== "ACTIVE" ||
-      parent.archivedAt ||
-      parent.visibility === "HIDDEN"
-    ) {
-      throw ApiError.badRequest(
-        `Product "${product.name}" is no longer available.`,
-      );
-    }
-
-    returnPolicyProduct = parent;
-  }
+  const returnPolicyProduct = product;
 
   let variant: ProductVariantDocument | null = null;
 
