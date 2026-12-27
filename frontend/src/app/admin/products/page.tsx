@@ -190,9 +190,28 @@ function errorMessage(error: unknown): string {
   if (typeof error === "object" && error !== null && "response" in error) {
     const response = (
       error as {
-        response?: { data?: { message?: string } };
+        response?: {
+          data?: {
+            message?: string;
+            errors?: Array<{
+              target?: string;
+              field?: string;
+              message?: string;
+            }>;
+          };
+        };
       }
     ).response;
+
+    const errors = response?.data?.errors;
+
+    if (errors?.length) {
+      return errors
+        .map((item) =>
+          [item.target, item.field, item.message].filter(Boolean).join(". "),
+        )
+        .join("\n");
+    }
 
     return response?.data?.message ?? "Something went wrong.";
   }
