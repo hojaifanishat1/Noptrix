@@ -434,6 +434,7 @@ function isSelectedVariantAttribute(
 ): boolean {
   return (
     form.type === "VARIABLE" &&
+    attribute.isVariant === true &&
     selectedVariantAttributeIds.includes(attribute._id)
   );
 }
@@ -441,16 +442,29 @@ function isSelectedVariantAttribute(
 function getVariantCombinations(
   selections: Array<{ name: string; values: string[] }>,
 ): Array<Record<string, string>> {
-  return selections.reduce<Array<Record<string, string>>>(
-    (combinations, selection) =>
-      combinations.flatMap((combination) =>
-        selection.values.map((value) => ({
+  let combinations: Array<Record<string, string>> = [{}];
+
+  for (const selection of selections) {
+    const next: Array<Record<string, string>> = [];
+
+    for (const combination of combinations) {
+      for (const value of selection.values) {
+        next.push({
           ...combination,
           [selection.name]: value,
-        })),
-      ),
-    [{}],
-  );
+        });
+
+        // Stop early: 101 is enough to trigger the 100-variant limit.
+        if (next.length > 100) {
+          return next;
+        }
+      }
+    }
+
+    combinations = next;
+  }
+
+  return combinations;
 }
 
 export default function AdminProductsPage() {
@@ -677,7 +691,6 @@ export default function AdminProductsPage() {
     void Promise.resolve().then(loadProducts);
   }, [loadProducts]);
 
-
   useEffect(() => {
     void Promise.resolve().then(loadOptions);
   }, [loadOptions]);
@@ -708,6 +721,7 @@ export default function AdminProductsPage() {
       attributes.filter(
         (attribute) =>
           form.type === "VARIABLE" &&
+          attribute.isVariant === true &&
           variantAttributeIds.includes(attribute._id) &&
           (attribute.type === "SELECT" || attribute.type === "MULTI_SELECT") &&
           attribute.options.length > 0,
@@ -725,6 +739,7 @@ export default function AdminProductsPage() {
     if (type === "VARIABLE") {
       const variantAttributesToMove = attributes.filter(
         (attribute) =>
+          attribute.isVariant === true &&
           (attribute.type === "SELECT" || attribute.type === "MULTI_SELECT") &&
           Object.prototype.hasOwnProperty.call(form.attributes, attribute.slug),
       );
@@ -734,12 +749,26 @@ export default function AdminProductsPage() {
         delete nextAttributes[attribute.slug];
       }
 
+      const nextSelections: Record<string, string[]> = {
+        ...variantSelections,
+      };
+
+      for (const attribute of variantAttributesToMove) {
+        const value = form.attributes[attribute.slug];
+        nextSelections[attribute._id] = Array.isArray(value)
+          ? value.map(String)
+          : typeof value === "string" && value
+            ? [value]
+            : [];
+      }
+
       setVariantAttributeIds((current) => [
         ...new Set([
           ...current,
           ...variantAttributesToMove.map((attribute) => attribute._id),
         ]),
       ]);
+      setVariantSelections(nextSelections);
       setForm((current) => ({ ...current, type, attributes: nextAttributes }));
     } else {
       const nextAttributes = { ...form.attributes };
@@ -747,8 +776,13 @@ export default function AdminProductsPage() {
       for (const attributeId of variantAttributeIds) {
         const attribute = attributes.find((item) => item._id === attributeId);
         if (attribute) {
-          nextAttributes[attribute.slug] ??=
-            getAttributeInitialValue(attribute);
+          const selectedValues = variantSelections[attributeId] ?? [];
+          nextAttributes[attribute.slug] =
+            selectedValues.length > 0
+              ? attribute.type === "MULTI_SELECT"
+                ? selectedValues
+                : selectedValues[0]
+              : getAttributeInitialValue(attribute);
         }
       }
 
@@ -1046,7 +1080,6 @@ export default function AdminProductsPage() {
     const saleStartsAt = toIsoDateTime(form.saleStartsAt);
     const saleEndsAt = toIsoDateTime(form.saleEndsAt);
 
-
     if (!Number.isFinite(price) || price < 0) {
       alert("Please enter a valid product price.");
       return;
@@ -1104,7 +1137,6 @@ export default function AdminProductsPage() {
       alert("Sale end time must be later than its start time.");
       return;
     }
-    
 
     if (form.publishAt && (!publishAt || new Date(publishAt) <= new Date())) {
       alert("Scheduled publish time must be in the future.");
@@ -1270,8 +1302,7 @@ export default function AdminProductsPage() {
         ? {
             trackInventory:
               form.type === "VARIABLE" ? false : form.trackInventory,
-            stockQuantity:
-              form.type === "VARIABLE" ? 0 : stockQuantity,
+            stockQuantity: form.type === "VARIABLE" ? 0 : stockQuantity,
             lowStockThreshold: numberOrUndefined(form.lowStockThreshold),
             inventoryPolicy: form.inventoryPolicy,
           }
@@ -2370,7 +2401,6 @@ export default function AdminProductsPage() {
                   />
                 </Field>
 
-
                 <Field label="Product Type">
                   <select
                     value={form.type}
@@ -2535,11 +2565,7 @@ export default function AdminProductsPage() {
             </section>
 
             <section
-              className={
-                activeWizardStep === 2
-                  ? "space-y-4"
-                  : "hidden"
-              }
+              className={activeWizardStep === 2 ? "space-y-4" : "hidden"}
             >
               <div className="mb-5">
                 <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">
@@ -2701,11 +2727,7 @@ export default function AdminProductsPage() {
             </section>
 
             <section
-              className={
-                activeWizardStep === 4
-                  ? "space-y-4"
-                  : "hidden"
-              }
+              className={activeWizardStep === 4 ? "space-y-4" : "hidden"}
             >
               <h3 className="border-b pb-2 font-semibold dark:border-gray-700">
                 Inventory
@@ -3120,6 +3142,7 @@ export default function AdminProductsPage() {
 
                       const isVariantOption =
                         form.type === "VARIABLE" &&
+                        attribute.isVariant === true &&
                         (attribute.type === "SELECT" ||
                           attribute.type === "MULTI_SELECT") &&
                         attribute.options.length > 0;
